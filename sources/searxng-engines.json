@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "engines": [
+    {
+      "sourceId": "down423",
+      "name": "aiya423down",
+      "engine": "xpath",
+      "categories": [
+        "general"
+      ],
+      "search_url": "https://www.423down.com/search/{query}",
+      "results_xpath": "//ul[@class='excerpt']/li[@data-postid]",
+      "url_xpath": "./h2/a/@href",
+      "title_xpath": "./h2/a",
+      "content_xpath": ".//div[@class='note']",
+      "paging": false,
+      "disabled": false,
+      "timeout": 5,
+      "shortcut": "rsa423"
+    },
+    {
+      "sourceId": "ghxi",
+      "name": "aiyaghxi",
+      "engine": "xpath",
+      "categories": [
+        "general"
+      ],
+      "search_url": "https://www.ghxi.com/?s={query}",
+      "results_xpath": "//div[@class='article-item']",
+      "url_xpath": ".//h3/a/@href",
+      "title_xpath": ".//h3/a",
+      "content_xpath": ".//p[@class='article-item__excerpt']",
+      "paging": false,
+      "disabled": false,
+      "timeout": 5,
+      "shortcut": "rsaghxi"
+    }
+  ]
+}

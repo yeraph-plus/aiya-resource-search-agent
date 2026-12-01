@@ -1,0 +1,170 @@
+{
+  "recordedOn": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "milestone": "R2 local prototype; full acceptance not completed",
+  "aiSearch": "deferred_by_user",
+  "keywordSamples": {
+    "report": "2026-11-30T08-15-27-278Z-app-samples-e6618278-a362-4ded-b7f6-1a32ceaf9788.json",
+    "cases": 6,
+    "repetitions": 2,
+    "executed": 12,
+    "nonempty": 12,
+    "firstSourceCorrect": 12,
+    "provisionalTitleRelated": 12,
+    "modelCalls": 0,
+    "latencyMs": {
+      "min": 364,
+      "median": 461,
+      "max": 1085
+    },
+    "reviewMethod": "coding-agent review of top3 titles and URLs; repeated top3 lists were identical",
+    "exactMatchAcceptance": "not_established"
+  },
+  "modelSamples": {
+    "fixedCases": 2,
+    "repetitions": 1,
+    "executed": 2,
+    "nonempty": 2,
+    "firstSourceCorrect": 2,
+    "provisionalTitleRelated": 2,
+    "additionalBrowserRecheck": 1,
+    "runs": [
+      {
+        "report": "2026-11-30T08-16-17-222Z-agent-4690b6e1-d79b-460d-bd6f-89a4789b454a.json",
+        "elapsedMs": 29009,
+        "reviewStatus": "not_recorded",
+        "firstSource": "nyaa",
+        "modelCalls": 2,
+        "neurons": 361.0908966064453,
+        "callLatenciesMs": [
+          8701,
+          19493
+        ],
+        "transportAndUsageObserved": true,
+        "scope": "candidate cards only; does not establish intent-suite accuracy"
+      },
+      {
+        "report": "2026-11-30T08-16-47-023Z-agent-92ed1ce5-b3a9-41c1-a0ab-c49b8a45d685.json",
+        "elapsedMs": 23319,
+        "reviewStatus": "not_recorded",
+        "firstSource": "steam",
+        "modelCalls": 2,
+        "neurons": 263.2363510131836,
+        "callLatenciesMs": [
+          12542,
+          10336
+        ],
+        "transportAndUsageObserved": true,
+        "scope": "candidate cards only; does not establish intent-suite accuracy"
+      },
+      {
+        "report": "2026-11-30T08-25-02-958Z-agent-9e81aff5-af6a-4f92-9472-35296eb3bda8.json",
+        "elapsedMs": 15836,
+        "reviewStatus": "accepted",
+        "firstSource": "steam",
+        "modelCalls": 2,
+        "neurons": 226.3727264404297,
+        "callLatenciesMs": [
+          7668,
+          7717
+        ],
+        "transportAndUsageObserved": true,
+        "scope": "candidate cards only; does not establish intent-suite accuracy"
+      }
+    ],
+    "totalCalls": 6,
+    "actualNeurons": 850.6999740600586,
+    "accountRemaining": "not_measured"
+  },
+  "targetedHadesRecheck": {
+    "report": "2026-11-30T08-24-28-001Z-agent-5b372e5f-b263-4209-b0a1-84090d605861.json",
+    "firstTitle": "Hades",
+    "firstUrl": "https://store.steampowered.com/app/1145360",
+    "retainsSequelCandidates": true,
+    "modelCalls": 0,
+    "scope": "exact normalized title priority only"
+  },
+  "manualFindings": [
+    {
+      "caseId": "A01/A02",
+      "finding": "Relevant anime release titles exist, mixed seasons, episodes, audio and subtitles; details and files not checked"
+    },
+    {
+      "caseId": "A03",
+      "finding": "Base game and soundtrack both returned; official shop host does not prove requested edition"
+    },
+    {
+      "caseId": "A04",
+      "finding": "Original source placed Hades II before Hades; exact-title-first ranking adjusted and verified once"
+    },
+    {
+      "caseId": "A05",
+      "finding": "Blender website and developer blog appear; no detail fetch or freshness check"
+    },
+    {
+      "caseId": "A06",
+      "finding": "First two results are calibreapp.com performance software, third is kovidgoyal/calibre; title substring check overstates precision"
+    }
+  ],
+  "modelStabilityDiagnostic": {
+    "case": "M02",
+    "defaultTimeoutMs": 20000,
+    "defaultOutcome": "timeout at 20023ms without status or usage",
+    "extendedTimeoutMs": 45000,
+    "extendedOutcome": "structure and semantic gold comparison passed",
+    "actualElapsedMs": 12629,
+    "actualNeurons": 191.94088745117188,
+    "inference": "Actual success was below the original timeout; variability observed, benefit of raising timeout not established"
+  },
+  "sourceDiagnostics": {
+    "bing": "Direct upstream proxy requests also produced unrelated or empty controls; cause unknown, no parser fix claimed",
+    "enabled": [
+      "nyaa",
+      "steam",
+      "mwmbl"
+    ],
+    "bangumi": "One search POST returned502; not enabled",
+    "openlibrary": "SSL certificate validation failure; not enabled",
+    "qwant": "access denied; not enabled"
+  },
+  "browserChecks": {
+    "realApp": [
+      "keyword game official query and cards",
+      "intelligent Stardew Valley query, progress and cards",
+      "controls restored after completion"
+    ],
+    "localFixture": [
+      "stop works with cleared required textarea",
+      "backend abort signal observed after stop",
+      "failure SSE shows a visible message and restores controls"
+    ],
+    "fixtureExternalCalls": 0,
+    "mobileViewport": "not_tested"
+  },
+  "offlineVerification": {
+    "command": "npm run verify",
+    "compilerTypecheck": "not_run",
+    "fullAcceptanceCases": 28,
+    "fullAcceptanceStatus": "not_run",
+    "original48ModelBatch": "incomplete",
+    "status": "passed",
+    "tests": 67,
+    "pass": 67,
+    "fail": 0,
+    "syntaxFiles": 25,
+    "syntaxTypeScriptFiles": 24,
+    "syntaxJavaScriptFiles": 1,
+    "jsonFiles": 13,
+    "localLinks": 46,
+    "externalCalls": 0,
+    "report": "2026-11-30T08-34-20-932Z-offline-1a303ed3-e85a-452f-aca2-0eff121bd1c3.json"
+  },
+  "notImplemented": [
+    "detail fetch and verification",
+    "file availability verification",
+    "comment extraction",
+    "public deployment and auth",
+    "shared atomic quota",
+    "full source catalog migration"
+  ]
+}

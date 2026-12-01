@@ -1,0 +1,88 @@
+{
+  "recordedOn": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "kind": "R3 planning reference; not an implementation or live integration test",
+  "authorization": "User explicitly requested read-only hah-client reference for container, administrator and optional site integration patterns.",
+  "referenceProject": "../hah-client",
+  "files": [
+    {
+      "path": "../hah-client/README.md",
+      "sha256": "fd14c3705f9139ebbbd91b59001013190e33727e7496cc715e881e3083957212"
+    },
+    {
+      "path": "../hah-client/compose.yaml",
+      "sha256": "4946f9be9421900b8274e3f5b3e51770bc6966952f18efdc2fbb81bfb18838cc"
+    },
+    {
+      "path": "../hah-client/docker/web.Dockerfile",
+      "sha256": "4b1a75e3fbe2582b6cae9fd63c96a56e83ec5b37a508e71a547b3e57c5f472b0"
+    },
+    {
+      "path": "../hah-client/backend/app/aiya_core_integration.py",
+      "sha256": "8b4b30af3ee464dc77e15cc8a22edf8390fb6bdfd39e4b2c2c993255a39de5ea"
+    },
+    {
+      "path": "../hah-client/backend/app/settings_store.py",
+      "sha256": "c1dec696a765ab625de0a5621759b1ab4f9fab67a833d23222563ccc68495418"
+    },
+    {
+      "path": "../hah-client/backend/app/security.py",
+      "sha256": "1e6781cc1a8a90d4f9b3eb996930adf53679f12728ee2145edeae80bfcc34b5c"
+    },
+    {
+      "path": "../hah-client/backend/tests/test_core_integration.py",
+      "sha256": "9c812f23911c450ffaa9a49b14b672255e764ecd7856f09b9a4a5e81ce4b3412"
+    }
+  ],
+  "observations": [
+    {
+      "topic": "container",
+      "fact": "hah-client uses one published application image with web and worker roles, durable data/cache volumes, and health checks.",
+      "adoption": "Search application plans one Node runtime plus SearXNG, not the downloader worker topology."
+    },
+    {
+      "topic": "settings",
+      "fact": "hah-client has one admin and durable settings; some integration credentials are environment configuration.",
+      "adoption": "Search application moves everyday model/search/integration configuration to the authenticated backend settings API and UI; minimal deployment secrets remain outside DB."
+    },
+    {
+      "topic": "identity",
+      "fact": "hah-client reads a received site cookie, issues a ticket with user bearer, then redeems it using a service key. README recommends a same-hostname reverse-proxy path.",
+      "difference": "User requested subdomain deployment. Existing cookie delivery, bridge callback and revalidation support are not verified by this read."
+    },
+    {
+      "topic": "billing",
+      "fact": "Observed integration endpoint suffixes are /auth/tickets, /auth/tickets/redeem, /credits/spend and /credits/balance; spend accepts amount/source/ref/dedupe and optional meter.",
+      "limit": "Reference tests use a fake main site. Refund, dedupe retention and a persistent external identity-revalidation contract have not been verified."
+    },
+    {
+      "topic": "hidden integration",
+      "fact": "hah-client exposes an environment master switch defaulting off and can fall back from core to guest when configuration is missing.",
+      "adoption": "Retain default-hidden capability, but selected core mode must fail closed for charged search when configuration is invalid."
+    }
+  ],
+  "planningDecisions": {
+    "runtime": "containerized Node app plus private SearXNG; one app replica",
+    "storage": "SQLite for settings, scores, credentials and bounded usage/billing metadata; browser IndexedDB for full chat history",
+    "modelKeys": "Configured by deployment administrator; no visitor BYOK feature in R3",
+    "sourceSelection": "Hard capability filters, then effective manual rating descending, stable sourceId for ties; default 3 new sites per round, concurrency 2",
+    "sourceAuthority": "DB for business metadata and manual assessments; released recipes for executors; SearXNG settings generated from released recipes",
+    "defaultMainSiteIntegration": "hidden and disabled at deployment level",
+    "implementation": "not_started_by_this_planning_batch"
+  },
+  "externalDocumentation": [
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36"
+  ],
+  "actions": {
+    "hahClientModified": false,
+    "mainSiteModified": false,
+    "dockerMutations": 0,
+    "externalInferenceCalls": 0,
+    "mainSiteChargeCalls": 0,
+    "deploymentPerformed": false
+  }
+}

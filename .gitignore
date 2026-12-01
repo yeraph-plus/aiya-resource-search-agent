@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+.secrets/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.wrangler/
+dist/
+coverage/
+eval/runs/
+*.log
+
+
+docker/searxng/settings.yml
+
+# runtime data (SQLite, master key, bootstrap password) and frontend build
+data/

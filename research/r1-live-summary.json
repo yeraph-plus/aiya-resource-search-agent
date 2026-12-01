@@ -1,0 +1,280 @@
+{
+  "recordedOn": "2026-11-30",
+  "status": "partial",
+  "provider": "cloudflare",
+  "model": {
+    "id": "@cf/qwen/qwen3.8-27b",
+    "smokeIntentPassed": true,
+    "smokeToolRoundtripPassed": true,
+    "fullGoldEvaluationsCompleted": 0,
+    "attemptedBatchCases": 1,
+    "batchFailure": "20_second_timeout_before_response",
+    "subsequentControlledSmoke": "intent_passed_then_HTTP_429_on_tool_request",
+    "stopRule": "no_more_inference_after_HTTP_429",
+    "knownReturnedNeurons": 318.75905990600586,
+    "timeoutConservativeReserve": 850,
+    "accountWideRemaining": "user_reported_snapshot_only_not_live_api_read",
+    "accountUsageReadAttempt": {
+      "api": "Cloudflare GraphQL aiInferenceAdaptiveGroups",
+      "schemaConfirmed": true,
+      "dailyUsagePermission": "denied",
+      "inferenceRequestsAfter429": 0
+    },
+    "accountUsageUserReport": {
+      "reportedOn": "2026-11-30",
+      "timezone": "Asia/Shanghai",
+      "source": "user_dashboard_report",
+      "usedNeurons": 318.76,
+      "dailyIncludedNeurons": 10000,
+      "remainingAtReportedObservation": 9681.24,
+      "dailyAllowanceExhaustedAtObservation": false,
+      "matchesRoundedReturnedUsage": true,
+      "limitations": [
+        "Exact observation timestamp not provided",
+        "Not an ongoing account usage read or a reservation",
+        "HTTP429 cause remains undetermined"
+      ]
+    }
+  },
+  "reasoningEffort": "low",
+  "search": {
+    "version": "2026.11.15+2d500cb6b",
+    "host": "127.0.0.1",
+    "port": 8797,
+    "engine": "bing",
+    "proxyEnabled": true,
+    "requests": 24,
+    "nonempty": 23,
+    "empty": 1,
+    "top3RelatedRequests": 2,
+    "top3IrrelevantRequests": 21,
+    "relatedCaseIds": [
+      "Q11"
+    ],
+    "detailIdentityVerified": false,
+    "sourceFailureDiagnostics": {
+      "directGoogleBrave": "timeout",
+      "proxiedGoogle": "HTTP403",
+      "proxiedBrave": "HTTP405",
+      "duckduckgo": "unresponsive"
+    },
+    "causeOfBingRelevanceProblem": "undetermined; observed configuration only",
+    "reviews": [
+      {
+        "id": "Q01",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q02",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q03",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q04",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q05",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q06",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q07",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q08",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q09",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q10",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q11",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "related_candidate",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q12",
+        "repeat": 1,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q01",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q02",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q03",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q04",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q05",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "empty",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q06",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q07",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q08",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q09",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q10",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q11",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "related_candidate",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      },
+      {
+        "id": "Q12",
+        "repeat": 2,
+        "scope": "top_3_titles_and_cropped_snippets",
+        "verdict": "irrelevant_top_3",
+        "detailFieldsVerified": false,
+        "commentsRead": false
+      }
+    ],
+    "shortQueryDiagnostic": {
+      "subjects": [
+        "葬送的芙莉莲",
+        "Stardew Valley",
+        "calibre"
+      ],
+      "requests": 3,
+      "top3Related": 0,
+      "interpretation": "The three controlled short-title checks were also irrelevant; long keyword strings alone do not explain the observed issue."
+    }
+  },
+  "artifacts": {
+    "smoke": "eval/runs/2026-11-30T06-47-46-950Z-model-29c06659-9779-4ce8-bf44-31a4b7cc064b.json",
+    "failedModelBatch": "eval/runs/2026-11-30T06-53-07-251Z-model-batch-846865ae-0a2b-4a1c-aff4-46991e945ce3.json",
+    "rateLimitedSmoke": "eval/runs/2026-11-30T06-56-50-538Z-model-473b6b4f-496e-4a44-beb9-b4775d881ef6.json",
+    "searchBatch": "eval/runs/2026-11-30T06-55-08-431Z-search-batch-99717dc0-cfde-445b-90f5-3f3a7251a0c0.json",
+    "shortQueryDiagnostic": "eval/runs/2026-11-30T07-01-18-050Z-short-query-diagnostic-51307a1c-6a68-4361-af6a-56458008673b.json"
+  },
+  "limits": [
+    "not 48 completed model gold evaluations",
+    "not an end-to-end agent or resource availability test",
+    "top3 relevance is not proof of full candidate identity or download availability",
+    "local neuron guard is not an account-wide or shared service quota"
+  ]
+}

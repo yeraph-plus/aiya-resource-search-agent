@@ -1,0 +1,160 @@
+{
+  "recordedOn": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "milestone": "R2b source expansion and parallel candidate listing",
+  "userPolicy": "Homonyms, sequels, soundtracks and versions are listed together. Review IDs prioritize but do not hide candidates. Unique URLs remain separate; final cap stays eight.",
+  "aiSearch": "deferred_by_user",
+  "enabledSources": [
+    "nyaa",
+    "steam",
+    "mwmbl",
+    "down423",
+    "ghxi"
+  ],
+  "customEngineRecipes": {
+    "file": "sources/searxng-engines.json",
+    "adapter": "SearXNG xpath",
+    "engines": [
+      "aiya423down",
+      "aiyaghxi"
+    ],
+    "secretAndProxyPreserved": true,
+    "startupEngineRegistrationChecked": true
+  },
+  "keywordSamples": {
+    "reports": [
+      "2026-11-30T09-28-10-341Z-app-samples-f1258ffa-9af2-4a26-af1b-6847d6e5c5d8.json"
+    ],
+    "cases": 4,
+    "repetitions": 1,
+    "executed": 4,
+    "firstSourceCorrect": 4,
+    "nonempty": 4,
+    "provisionalTop3TitleRelated": 4,
+    "modelCalls": 0,
+    "scope": "title and URL observations only; no details or files"
+  },
+  "modelSamples": {
+    "reports": [
+      "2026-11-30T09-28-29-208Z-app-samples-8df75071-20c7-4cdd-ad03-5046f8e8d3d1.json",
+      "2026-11-30T09-32-51-772Z-app-samples-d3401c98-5091-4d7f-90d7-d6a5b65dbc5e.json"
+    ],
+    "cases": 3,
+    "executed": 3,
+    "semanticFieldsPassed": 3,
+    "firstSourceCorrect": 3,
+    "runs": [
+      {
+        "caseId": "B05",
+        "report": "2026-11-30T09-28-29-245Z-agent-941d5deb-34be-411f-8ec7-2293ef1470c7.json",
+        "firstSourceCorrect": true,
+        "semanticFields": [],
+        "elapsedMs": 38700,
+        "reviewStatus": "accepted",
+        "reason": "no_match",
+        "resultCount": 8,
+        "actualModelCalls": 2,
+        "reportedNeurons": 485.55450439453125,
+        "unreportedCalls": 0,
+        "unreportedNeuronsReservation": 0,
+        "callLatenciesMs": [
+          18211,
+          20002
+        ]
+      },
+      {
+        "caseId": "B06",
+        "report": "2026-11-30T09-29-08-733Z-agent-9c5f93f3-d79c-446f-a96f-8c6c6d09ba02.json",
+        "firstSourceCorrect": true,
+        "semanticFields": [],
+        "elapsedMs": 60017,
+        "reviewStatus": "fallback",
+        "reason": "budget_exhausted",
+        "resultCount": 8,
+        "actualModelCalls": 2,
+        "reportedNeurons": 218.30908203125,
+        "unreportedCalls": 1,
+        "unreportedNeuronsReservation": 815,
+        "callLatenciesMs": [
+          34691,
+          24202
+        ]
+      },
+      {
+        "caseId": "B07",
+        "report": "2026-11-30T09-32-51-803Z-agent-b1c02132-e2dd-4b58-90c3-666e42fcbcd6.json",
+        "firstSourceCorrect": true,
+        "semanticFields": [],
+        "elapsedMs": 59251,
+        "reviewStatus": "accepted",
+        "reason": "no_match",
+        "resultCount": 8,
+        "actualModelCalls": 2,
+        "reportedNeurons": 546.8818054199219,
+        "unreportedCalls": 0,
+        "unreportedNeuronsReservation": 0,
+        "callLatenciesMs": [
+          33948,
+          23898
+        ]
+      }
+    ],
+    "actualCalls": 6,
+    "reportedNeurons": 1250.7453918457031,
+    "unreportedCalls": 1,
+    "conservativeReservation": 815,
+    "limitation": "One review exhausted the old 60-second overall deadline; candidate cards were preserved. Two original cases were retained and only the unattempted B07 was resumed. Not a full intent-accuracy estimate."
+  },
+  "timingChange": {
+    "implemented": true,
+    "understandingTimeoutMs": 45000,
+    "optionalReviewTimeoutMs": 25000,
+    "reviewRequiresRemainingMs": 30000,
+    "totalMs": 60000,
+    "liveSamplesBeforeThisChange": true,
+    "verifiedBy": [
+      "slow-understanding workflow fixture preserves cards without another model call",
+      "optional review timeout is scoped and restored after success or error",
+      "no retry after review error"
+    ]
+  },
+  "browserCheck": {
+    "query": "7-Zip",
+    "mode": "keyword",
+    "selectedSource": "down423",
+    "visibleCards": 4,
+    "versionsListedInSeparateCards": true,
+    "allFiveSourcesVisible": true,
+    "modelCalls": 0
+  },
+  "unenabledSource": {
+    "id": "acgrip",
+    "result": "one 10-second search page request timed out",
+    "generalAvailability": "not_established"
+  },
+  "offlineVerification": {
+    "command": "npm run verify",
+    "tests": 78,
+    "pass": 78,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "status": "passed",
+    "syntaxFiles": 29,
+    "syntaxTypeScriptFiles": 28,
+    "syntaxJavaScriptFiles": 1,
+    "jsonFiles": 16,
+    "localLinks": 63,
+    "expandedAppCases": 7,
+    "managedSearchEngines": 2,
+    "externalCalls": 0,
+    "compilerTypecheck": "not_run",
+    "fullAcceptanceCases": 28,
+    "fullAcceptanceStatus": "not_run"
+  },
+  "nextSteps": [
+    "expand a few more media-specific sources with live checks",
+    "source-level timeout and empty-result diagnostics",
+    "public service identity, shared quota and deployment planning; no deployment in this batch"
+  ]
+}

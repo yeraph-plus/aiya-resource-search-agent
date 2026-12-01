@@ -1,0 +1,156 @@
+{
+  "version": 2,
+  "status": "R2 expanded pilot; variants displayed together; search snippets only",
+  "sources": [
+    {
+      "id": "nyaa",
+      "name": "Nyaa 动漫资源",
+      "enabled": true,
+      "mediaTypes": [
+        "anime"
+      ],
+      "tasks": [
+        "resource"
+      ],
+      "resourceKinds": [
+        "full_work",
+        "subtitle",
+        "collection"
+      ],
+      "deliveries": [
+        "torrent",
+        "magnet"
+      ],
+      "priority": 10,
+      "access": "searchable",
+      "engine": "nyaa",
+      "allowedHosts": [
+        "nyaa.si"
+      ],
+      "role": "resource_candidates",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "steam",
+      "name": "Steam 游戏商店",
+      "enabled": true,
+      "mediaTypes": [
+        "game"
+      ],
+      "tasks": [
+        "identity",
+        "resource",
+        "official"
+      ],
+      "resourceKinds": [
+        "full_work"
+      ],
+      "deliveries": [
+        "store"
+      ],
+      "priority": 10,
+      "access": "searchable",
+      "engine": "steam",
+      "allowedHosts": [
+        "store.steampowered.com"
+      ],
+      "role": "official_store",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "mwmbl",
+      "name": "MWMBL 网页发现",
+      "enabled": true,
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series",
+        "game",
+        "comic",
+        "book",
+        "audio",
+        "gallery",
+        "software"
+      ],
+      "tasks": [
+        "identity",
+        "resource",
+        "official",
+        "profile",
+        "discussion"
+      ],
+      "resourceKinds": [
+        "full_work",
+        "subtitle",
+        "patch",
+        "mod",
+        "collection"
+      ],
+      "deliveries": [
+        "page"
+      ],
+      "priority": 100,
+      "access": "searchable",
+      "engine": "mwmbl",
+      "allowedHosts": [],
+      "role": "web_discovery",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "down423",
+      "name": "423Down 软件资源",
+      "enabled": true,
+      "mediaTypes": [
+        "software"
+      ],
+      "tasks": [
+        "resource",
+        "profile"
+      ],
+      "resourceKinds": [
+        "full_work",
+        "patch",
+        "collection"
+      ],
+      "deliveries": [
+        "page"
+      ],
+      "priority": 10,
+      "access": "searchable",
+      "engine": "aiya423down",
+      "allowedHosts": [
+        "www.423down.com"
+      ],
+      "role": "resource_candidates",
+      "verifiedOn": "2026-11-30"
+    },
+    {
+      "id": "ghxi",
+      "name": "果核剥壳 软件资源",
+      "enabled": true,
+      "mediaTypes": [
+        "software"
+      ],
+      "tasks": [
+        "resource",
+        "profile"
+      ],
+      "resourceKinds": [
+        "full_work",
+        "patch",
+        "collection"
+      ],
+      "deliveries": [
+        "page"
+      ],
+      "priority": 20,
+      "access": "searchable",
+      "engine": "aiyaghxi",
+      "allowedHosts": [
+        "www.ghxi.com"
+      ],
+      "role": "resource_candidates",
+      "verifiedOn": "2026-11-30"
+    }
+  ]
+}

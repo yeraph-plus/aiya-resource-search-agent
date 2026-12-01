@@ -1,0 +1,140 @@
+{
+  "version": "r1.1",
+  "status": "not_run",
+  "purpose": "Fixed real-title search observations. Query terms are requests to investigate, not assertions that matching resources exist. No universal gold URLs or guaranteed positive result counts.",
+  "cases": [
+    {
+      "id": "Q01",
+      "mediaType": "anime",
+      "query": "葬送的芙莉莲 动画 第一季 官方 作品介绍",
+      "checks": [
+        "identity",
+        "season"
+      ],
+      "review": "第一季的身份依据；不能把后续季的同标题页直接算命中",
+      "status": "not_run"
+    },
+    {
+      "id": "Q02",
+      "mediaType": "anime",
+      "query": "葬送的芙莉莲 第一季 简体中文字幕 字幕",
+      "checks": [
+        "subtitle",
+        "language",
+        "season"
+      ],
+      "review": "区分独立字幕与完整视频；未查看字幕文件时不声称验证文件内容",
+      "status": "not_run"
+    },
+    {
+      "id": "Q03",
+      "mediaType": "anime",
+      "query": "STEINS;GATE 动画 官方 作品介绍",
+      "checks": [
+        "media",
+        "alias"
+      ],
+      "review": "区分同名游戏与动画，记录观察到的标题／别名依据",
+      "status": "not_run"
+    },
+    {
+      "id": "Q04",
+      "mediaType": "anime",
+      "query": "狼与香辛料 2024 动画 官方 作品介绍",
+      "checks": [
+        "year",
+        "edition"
+      ],
+      "review": "核对年份与动画版本；不能仅凭标题判定版本一致",
+      "status": "not_run"
+    },
+    {
+      "id": "Q05",
+      "mediaType": "film",
+      "query": "流浪地球 2019 电影 作品介绍",
+      "checks": [
+        "media",
+        "year"
+      ],
+      "review": "区分续作、同名原著与目标电影",
+      "status": "not_run"
+    },
+    {
+      "id": "Q06",
+      "mediaType": "series",
+      "query": "三体 2023 电视剧 官方 作品介绍",
+      "checks": [
+        "media",
+        "year"
+      ],
+      "review": "区分图书、动画与电视剧；年份必须有来源证据",
+      "status": "not_run"
+    },
+    {
+      "id": "Q07",
+      "mediaType": "game",
+      "query": "Stardew Valley Linux 官方 游戏",
+      "checks": [
+        "platform",
+        "official"
+      ],
+      "review": "核对官方来源及Linux平台依据，不从游戏名推断平台",
+      "status": "not_run"
+    },
+    {
+      "id": "Q08",
+      "mediaType": "game",
+      "query": "Stardew Valley SMAPI 模组 兼容性 讨论",
+      "checks": [
+        "mod",
+        "discussion"
+      ],
+      "review": "区分模组、加载器与完整游戏；讨论摘要不等于读过评论全文",
+      "status": "not_run"
+    },
+    {
+      "id": "Q09",
+      "mediaType": "book",
+      "query": "Pride and Prejudice Jane Austen Project Gutenberg EPUB",
+      "checks": [
+        "author",
+        "delivery"
+      ],
+      "review": "核对作者、图书身份及实际电子书入口，不把搜索导航当作文件验证",
+      "status": "not_run"
+    },
+    {
+      "id": "Q10",
+      "mediaType": "book",
+      "query": "三体 刘慈欣 图书 出版社 作品介绍",
+      "checks": [
+        "media",
+        "author"
+      ],
+      "review": "区分影视改编与图书；与Q06对照观察媒体混淆",
+      "status": "not_run"
+    },
+    {
+      "id": "Q11",
+      "mediaType": "software",
+      "query": "Blender Linux official download",
+      "checks": [
+        "official",
+        "platform"
+      ],
+      "review": "核对官网域名和Linux下载页面依据，避免第三方下载站冒充官网",
+      "status": "not_run"
+    },
+    {
+      "id": "Q12",
+      "mediaType": "software",
+      "query": "calibre Windows official download",
+      "checks": [
+        "official",
+        "platform"
+      ],
+      "review": "核对官网域名及Windows下载入口，不把页面摘要当成安装包校验",
+      "status": "not_run"
+    }
+  ]
+}

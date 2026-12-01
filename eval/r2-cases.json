@@ -1,0 +1,113 @@
+{
+  "version": "r2.1",
+  "keywordRepetitions": 2,
+  "modelRepetitions": 1,
+  "cases": [
+    {
+      "id": "A01",
+      "mode": "keyword",
+      "query": "Frieren",
+      "mediaType": "anime",
+      "task": "resource",
+      "expectedFirstSource": "nyaa",
+      "titleTerms": [
+        "Frieren",
+        "フリーレン",
+        "芙莉"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A02",
+      "mode": "keyword",
+      "query": "葬送的芙莉莲",
+      "mediaType": "anime",
+      "task": "resource",
+      "expectedFirstSource": "nyaa",
+      "titleTerms": [
+        "Frieren",
+        "フリーレン",
+        "芙莉"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A03",
+      "mode": "keyword",
+      "query": "Stardew Valley",
+      "mediaType": "game",
+      "task": "official",
+      "expectedFirstSource": "steam",
+      "titleTerms": [
+        "Stardew Valley"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A04",
+      "mode": "keyword",
+      "query": "Hades",
+      "mediaType": "game",
+      "task": "official",
+      "expectedFirstSource": "steam",
+      "titleTerms": [
+        "Hades"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A05",
+      "mode": "keyword",
+      "query": "Blender",
+      "mediaType": "software",
+      "task": "official",
+      "expectedFirstSource": "mwmbl",
+      "titleTerms": [
+        "Blender"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A06",
+      "mode": "keyword",
+      "query": "calibre",
+      "mediaType": "software",
+      "task": "official",
+      "expectedFirstSource": "mwmbl",
+      "titleTerms": [
+        "calibre"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A07",
+      "mode": "model",
+      "query": "帮我找动漫 Frieren 的资源候选",
+      "expectedFirstSource": "nyaa",
+      "titleTerms": [
+        "Frieren",
+        "フリーレン",
+        "芙莉"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    },
+    {
+      "id": "A08",
+      "mode": "model",
+      "query": "找游戏 Stardew Valley 的官方入口",
+      "expectedFirstSource": "steam",
+      "titleTerms": [
+        "Stardew Valley"
+      ],
+      "status": "not_run",
+      "reviewScope": "top3 title relevance only; files, versions and availability remain unverified"
+    }
+  ]
+}

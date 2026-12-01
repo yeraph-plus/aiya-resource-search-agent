@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "expiresAfterDays": 30,
+  "neutralValue": 1,
+  "description": "本项目来源访问体验评分；与作品相关性、官方身份和可用性统计分开。旧 demo 评分不自动导入。null 为未评。",
+  "dimensions": {
+    "cleanliness": {
+      "label": "广告干扰",
+      "weight": 0.2,
+      "anchors": [
+        "干扰严重或诱导按钮占主体",
+        "有广告，需关闭或绕过",
+        "正文清楚，无明显广告干扰"
+      ]
+    },
+    "directness": {
+      "label": "跳转情况",
+      "weight": 0.2,
+      "anchors": [
+        "跳转到不相干或仿冒页面",
+        "需要额外中转才能到内容",
+        "链接可直接到对应内容页"
+      ]
+    },
+    "accessibility": {
+      "label": "访问门槛",
+      "weight": 0.2,
+      "anchors": [
+        "验证／付费／邀请阻挡目标内容",
+        "需登录或有限制，但仍可取得部分内容",
+        "匿名可访问本次目标内容"
+      ]
+    },
+    "titleClarity": {
+      "label": "标题规范",
+      "weight": 0.2,
+      "anchors": [
+        "堆词／乱码或标题与页面内容不符",
+        "目标名称可辨，但信息混杂",
+        "目标名称清楚，版本等差异有标注"
+      ]
+    },
+    "linkIntegrity": {
+      "label": "链接落地情况",
+      "weight": 0.2,
+      "anchors": [
+        "抽查链接多数失效或落错页面",
+        "抽查链接部分有效或存在异常",
+        "抽查链接多数能到对应内容页"
+      ]
+    }
+  },
+  "profiles": {
+    "nyaa": {
+      "reviewedOn": null,
+      "reviewer": null,
+      "basis": "unrated",
+      "evidence": [],
+      "note": "尚未按本项目五维标准抽查；现有搜索样本不证明广告、跳转或落地质量。",
+      "values": {
+        "cleanliness": null,
+        "directness": null,
+        "accessibility": null,
+        "titleClarity": null,
+        "linkIntegrity": null
+      }
+    },
+    "steam": {
+      "reviewedOn": null,
+      "reviewer": null,
+      "basis": "unrated",
+      "evidence": [],
+      "note": "尚未按本项目五维标准抽查；现有搜索样本不证明广告、跳转或落地质量。",
+      "values": {
+        "cleanliness": null,
+        "directness": null,
+        "accessibility": null,
+        "titleClarity": null,
+        "linkIntegrity": null
+      }
+    },
+    "mwmbl": {
+      "reviewedOn": null,
+      "reviewer": null,
+      "basis": "unrated",
+      "evidence": [],
+      "note": "尚未按本项目五维标准抽查；现有搜索样本不证明广告、跳转或落地质量。",
+      "values": {
+        "cleanliness": null,
+        "directness": null,
+        "accessibility": null,
+        "titleClarity": null,
+        "linkIntegrity": null
+      }
+    },
+    "down423": {
+      "reviewedOn": null,
+      "reviewer": null,
+      "basis": "unrated",
+      "evidence": [],
+      "note": "尚未按本项目五维标准抽查；现有搜索样本不证明广告、跳转或落地质量。",
+      "values": {
+        "cleanliness": null,
+        "directness": null,
+        "accessibility": null,
+        "titleClarity": null,
+        "linkIntegrity": null
+      }
+    },
+    "ghxi": {
+      "reviewedOn": null,
+      "reviewer": null,
+      "basis": "unrated",
+      "evidence": [],
+      "note": "尚未按本项目五维标准抽查；现有搜索样本不证明广告、跳转或落地质量。",
+      "values": {
+        "cleanliness": null,
+        "directness": null,
+        "accessibility": null,
+        "titleClarity": null,
+        "linkIntegrity": null
+      }
+    }
+  }
+}

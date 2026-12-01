@@ -1,0 +1,115 @@
+{
+  "id": "cloudflare-ai-search",
+  "evaluatedOn": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "decision": "deferred_by_user",
+  "implemented": false,
+  "cloudResourcesCreated": 0,
+  "inferenceRequestsThisAssessment": 0,
+  "roles": [
+    {
+      "id": "indexed_corpus",
+      "purpose": "Retrieve a bounded curated public corpus; retain original URLs and freshness provenance",
+      "status": "deferred"
+    },
+    {
+      "id": "site_agent_search",
+      "purpose": "Query opted-in third-party site Search for Agents endpoints selected by the router",
+      "status": "deferred"
+    }
+  ],
+  "notProvided": [
+    "Open-web discovery without previously connected content",
+    "Managed full-site crawling of arbitrary third-party domains",
+    "Verified current resource links or review conclusions from vector scores"
+  ],
+  "accountCheck": {
+    "operation": "list_instances_in_default_namespace",
+    "method": "GET",
+    "httpStatus": 403,
+    "errorCodes": [
+      10000
+    ],
+    "authenticationOrPermissionFailure": true,
+    "instanceCount": null,
+    "cloudWrites": 0,
+    "limitation": "Cannot confirm project token access or account provisioning; no permission change made"
+  },
+  "billing": {
+    "startsOn": "2026-12-01",
+    "sourceId": "S15",
+    "separateFromWorkersAiDailyNeurons": true,
+    "includedPerAccountMonth": {
+      "ingestionTokens": 5000000,
+      "storageGbMonth": 10,
+      "semanticQueries": 1000,
+      "fullTextQueries": 1000
+    },
+    "generationAndRewriteBilledByApplicableService": true,
+    "freePlanHardStopVerified": false
+  },
+  "proposedPilot": {
+    "status": "deferred",
+    "dependsOn": [
+      "An authorized project AI Search instance and appropriately scoped access",
+      "A manually reviewed manifest of 40 public documents with original URLs and timestamps"
+    ],
+    "documentCount": 40,
+    "mediaGroups": [
+      "anime",
+      "film_tv",
+      "game",
+      "book",
+      "software"
+    ],
+    "documentsPerGroup": 8,
+    "queryCount": 12,
+    "queryGroups": {
+      "identity_and_alias": 4,
+      "hard_constraints": 3,
+      "freshness": 2,
+      "outside_corpus": 3
+    },
+    "retrievalModes": [
+      "keyword",
+      "hybrid"
+    ],
+    "repetitions": 2,
+    "plannedSearchRequests": 48,
+    "maximumIncludingDiagnostics": 60,
+    "generation": false,
+    "queryRewrite": false,
+    "reranking": false,
+    "liveWebBaseline": "Evaluate separately; do not compare closed-corpus recall directly with open-web recall",
+    "metrics": [
+      "Relevant unique original documents in top3",
+      "Same-identity/version/language/platform match",
+      "Hard-filter violations",
+      "Correct reporting of outside-corpus queries",
+      "Original citation resolution and source timestamp fidelity",
+      "Latency and search/ingestion/model usage separately"
+    ],
+    "releaseGates": [
+      "No hard source/exclusion violation",
+      "Every displayed citation resolves to the original manifest record",
+      "Outside-corpus queries do not claim absence from the open web",
+      "Publish per-case evidence before deciding on default routing"
+    ]
+  },
+  "sources": [
+    "S14",
+    "S15",
+    "S16",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
+    "S22",
+    "S23",
+    "S24",
+    "S25"
+  ],
+  "deferredOn": "2026-11-30",
+  "deferralReason": "User moved AI Search to a later iteration; no further investigation, integration or pilot in the current batch."
+}

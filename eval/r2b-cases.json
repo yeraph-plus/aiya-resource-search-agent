@@ -1,0 +1,151 @@
+{
+  "version": "r2.2-expanded",
+  "keywordRepetitions": 1,
+  "modelRepetitions": 1,
+  "cases": [
+    {
+      "id": "B01",
+      "mode": "keyword",
+      "query": "7-Zip",
+      "mediaType": "software",
+      "task": "resource",
+      "expectedFirstSource": "down423",
+      "titleTerms": [
+        "7-Zip",
+        "7-zip"
+      ],
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B02",
+      "mode": "keyword",
+      "query": "VLC",
+      "mediaType": "software",
+      "task": "resource",
+      "expectedFirstSource": "down423",
+      "titleTerms": [
+        "VLC"
+      ],
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B03",
+      "mode": "keyword",
+      "query": "7-Zip",
+      "mediaType": "software",
+      "task": "resource",
+      "sourceId": "ghxi",
+      "expectedFirstSource": "ghxi",
+      "titleTerms": [
+        "7-Zip",
+        "7-zip"
+      ],
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B04",
+      "mode": "keyword",
+      "query": "calibre",
+      "mediaType": "software",
+      "task": "resource",
+      "sourceId": "ghxi",
+      "expectedFirstSource": "ghxi",
+      "titleTerms": [
+        "calibre"
+      ],
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B05",
+      "mode": "model",
+      "query": "只在果核剥壳找软件 7-Zip 资源，其他版本也列出。",
+      "expectedFirstSource": "ghxi",
+      "titleTerms": [
+        "7-Zip",
+        "7-zip"
+      ],
+      "expectedIntent": {
+        "subject": "7-Zip",
+        "mediaTypes": [
+          "software"
+        ],
+        "task": "resource",
+        "constraints.siteScope": "only",
+        "constraints.siteIds": [
+          "ghxi"
+        ],
+        "constraints.excludedSiteIds": [],
+        "needsClarification": false
+      },
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B06",
+      "mode": "model",
+      "query": "找游戏 Hades 官方入口，但不要查 Steam。",
+      "expectedFirstSource": "mwmbl",
+      "titleTerms": [
+        "Hades"
+      ],
+      "expectedIntent": {
+        "subject": "Hades",
+        "mediaTypes": [
+          "game"
+        ],
+        "task": "official",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [
+          "steam"
+        ],
+        "needsClarification": false
+      },
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    },
+    {
+      "id": "B07",
+      "mode": "model",
+      "query": "改找动漫 Frieren，取消只查 Steam，排除 Steam，其他版本也都列出。",
+      "messages": [
+        {
+          "role": "user",
+          "content": "帮我找游戏 Hades，只在 Steam 搜。"
+        },
+        {
+          "role": "assistant",
+          "content": "可以按该范围搜索。"
+        },
+        {
+          "role": "user",
+          "content": "改找动漫 Frieren，取消只查 Steam，排除 Steam，其他版本也都列出。"
+        }
+      ],
+      "expectedFirstSource": "nyaa",
+      "titleTerms": [
+        "Frieren",
+        "芙莉"
+      ],
+      "expectedIntent": {
+        "subject": "Frieren",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [
+          "steam"
+        ],
+        "needsClarification": false
+      },
+      "status": "not_run",
+      "reviewScope": "source selection and explicit intent fields; variants retained; no file or detail verification"
+    }
+  ]
+}

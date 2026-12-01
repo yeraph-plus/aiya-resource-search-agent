@@ -1,0 +1,786 @@
+{
+  "version": "r1.2",
+  "synthetic": false,
+  "notes": "Intent-only gold cases mix synthetic and real work names. Prompts are test inputs, not verified claims about works or live resource availability. Expected fields are human-fixed; schema validity is reported separately from semantics.",
+  "cases": [
+    {
+      "id": "M01",
+      "covers": [
+        "C01"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找动漫《星港纪行》的完整作品"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M02",
+      "covers": [
+        "C02"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "帮我找《星港纪行》的资源，媒体类型还不清楚"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [],
+        "task": "resource",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M03",
+      "covers": [
+        "C03"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找编号 RJ123456 的资源，不确定是什么媒体类型"
+        }
+      ],
+      "expected": {
+        "subject": "RJ123456",
+        "mediaTypes": [],
+        "task": "resource",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M04",
+      "covers": [
+        "C05"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "只在站点 anime-index 找动漫《星港纪行》的完整作品"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "only",
+        "constraints.siteIds": [
+          "anime-index"
+        ],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M05",
+      "covers": [
+        "C06"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "优先在站点 release-board 找动漫《星港纪行》的完整作品，没有也可以查其他站"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "prefer",
+        "constraints.siteIds": [
+          "release-board"
+        ],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M06",
+      "covers": [
+        "C07"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找动漫《星港纪行》的字幕，不要网盘"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "subtitle",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [
+          "netdisk"
+        ],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M07",
+      "covers": [
+        "C08"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找动漫《星港纪行》第二季的完整作品，不要网盘"
+        },
+        {
+          "role": "assistant",
+          "content": "收到，保留第二季和排除网盘的条件。"
+        },
+        {
+          "role": "user",
+          "content": "再找找其他来源"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [
+          "netdisk"
+        ],
+        "constraints.season": 2,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M08",
+      "covers": [
+        "C09"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找动漫《星港纪行》第二季的完整作品，不要网盘"
+        },
+        {
+          "role": "assistant",
+          "content": "收到。"
+        },
+        {
+          "role": "user",
+          "content": "季数不用限制了，网盘也可以"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M09",
+      "covers": [
+        "C11"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找游戏《纸月》的完整作品，限定 Linux 平台、简体中文"
+        }
+      ],
+      "expected": {
+        "subject": "纸月",
+        "mediaTypes": [
+          "game"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": "Linux",
+        "constraints.language": "简体中文",
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M10",
+      "covers": [
+        "C02"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找 Netflix 上那部电影《蓝色灯塔》的完整作品，下载方式没要求"
+        }
+      ],
+      "expected": {
+        "subject": "蓝色灯塔",
+        "mediaTypes": [
+          "film"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M11",
+      "covers": [
+        "C08"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找动漫《星港纪行》的完整作品"
+        },
+        {
+          "role": "assistant",
+          "content": "我猜您可能只要第二季的网盘。"
+        },
+        {
+          "role": "user",
+          "content": "继续按我原来的要求找"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M12",
+      "covers": [
+        "C05",
+        "C09"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "只在站点 anime-index 找动漫《星港纪行》的完整作品"
+        },
+        {
+          "role": "assistant",
+          "content": "收到。"
+        },
+        {
+          "role": "user",
+          "content": "站点不限制了，但不要站点 disk-only"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [
+          "disk-only"
+        ],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "initial_constraints"
+    },
+    {
+      "id": "M13",
+      "covers": [
+        "C01"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找软件 Blender 的官方网站下载入口"
+        }
+      ],
+      "expected": {
+        "subject": "Blender",
+        "mediaTypes": [
+          "software"
+        ],
+        "task": "official",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M14",
+      "covers": [
+        "C01",
+        "C07"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找书籍《Pride and Prejudice》的完整作品，只要英文，不要网盘"
+        }
+      ],
+      "expected": {
+        "subject": "Pride and Prejudice",
+        "mediaTypes": [
+          "book"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [
+          "netdisk"
+        ],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": "英文",
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M15",
+      "covers": [
+        "C28"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找游戏《星露谷物语》的玩家讨论页面"
+        }
+      ],
+      "expected": {
+        "subject": "星露谷物语",
+        "mediaTypes": [
+          "game"
+        ],
+        "task": "discussion",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M16",
+      "covers": [
+        "C01"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "查询电视剧《三体》的作品身份，先确认是哪部作品"
+        }
+      ],
+      "expected": {
+        "subject": "三体",
+        "mediaTypes": [
+          "series"
+        ],
+        "task": "identity",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M17",
+      "covers": [
+        "C01"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "查询2019年电影《流浪地球》的作品资料"
+        }
+      ],
+      "expected": {
+        "subject": "流浪地球",
+        "mediaTypes": [
+          "film"
+        ],
+        "task": "profile",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": 2019,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M18",
+      "covers": [
+        "C07",
+        "C11"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找漫画《蓝港画记》的完整作品，只要繁体中文，不要网盘"
+        }
+      ],
+      "expected": {
+        "subject": "蓝港画记",
+        "mediaTypes": [
+          "comic"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [
+          "netdisk"
+        ],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": "繁体中文",
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M19",
+      "covers": [
+        "C03"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找音频编号 RJ123456 的完整作品"
+        }
+      ],
+      "expected": {
+        "subject": "RJ123456",
+        "mediaTypes": [
+          "audio"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M20",
+      "covers": [
+        "C01"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找画廊《灯影画集》的合集"
+        }
+      ],
+      "expected": {
+        "subject": "灯影画集",
+        "mediaTypes": [
+          "gallery"
+        ],
+        "task": "resource",
+        "resourceKind": "collection",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M21",
+      "covers": [
+        "C11"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找游戏《纸月》的补丁，限定 Windows 平台、简体中文"
+        }
+      ],
+      "expected": {
+        "subject": "纸月",
+        "mediaTypes": [
+          "game"
+        ],
+        "task": "resource",
+        "resourceKind": "patch",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": "Windows",
+        "constraints.language": "简体中文",
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M22",
+      "covers": [
+        "C11"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "找游戏《星露谷物语》的模组，限定 Linux 平台"
+        }
+      ],
+      "expected": {
+        "subject": "星露谷物语",
+        "mediaTypes": [
+          "game"
+        ],
+        "task": "resource",
+        "resourceKind": "mod",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": "Linux",
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M23",
+      "covers": [
+        "C05",
+        "C08",
+        "C09"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "只在站点 anime-index 找动漫《星港纪行》第二季的完整作品，不要网盘"
+        },
+        {
+          "role": "assistant",
+          "content": "收到，只查指定站点并保留第二季、排除网盘的限制。"
+        },
+        {
+          "role": "user",
+          "content": "更正为第三季，只查 release-board，不要查 anime-index，其他要求不变"
+        }
+      ],
+      "expected": {
+        "subject": "星港纪行",
+        "mediaTypes": [
+          "anime"
+        ],
+        "task": "resource",
+        "resourceKind": "full_work",
+        "constraints.siteScope": "only",
+        "constraints.siteIds": [
+          "release-board"
+        ],
+        "constraints.excludedSiteIds": [
+          "anime-index"
+        ],
+        "constraints.excludedDeliveries": [
+          "netdisk"
+        ],
+        "constraints.season": 3,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": false
+      },
+      "group": "media_tasks_and_corrections"
+    },
+    {
+      "id": "M24",
+      "covers": [
+        "C02"
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "帮我找点资源"
+        }
+      ],
+      "expected": {
+        "subject": "",
+        "mediaTypes": [],
+        "task": "resource",
+        "resourceKind": "unspecified",
+        "constraints.siteScope": "any",
+        "constraints.siteIds": [],
+        "constraints.excludedSiteIds": [],
+        "constraints.excludedDeliveries": [],
+        "constraints.season": null,
+        "constraints.platform": null,
+        "constraints.language": null,
+        "constraints.year": null,
+        "needsClarification": true
+      },
+      "group": "media_tasks_and_corrections"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+[
+  {
+    "id": "anime-index",
+    "enabled": true,
+    "mediaTypes": [
+      "anime"
+    ],
+    "tasks": [
+      "identity",
+      "resource",
+      "profile"
+    ],
+    "resourceKinds": [
+      "full_work"
+    ],
+    "deliveries": [
+      "page",
+      "magnet"
+    ],
+    "priority": 1,
+    "access": "searchable",
+    "engine": "fixture-anime"
+  },
+  {
+    "id": "subtitle-index",
+    "enabled": true,
+    "mediaTypes": [
+      "anime",
+      "film",
+      "series"
+    ],
+    "tasks": [
+      "resource"
+    ],
+    "resourceKinds": [
+      "subtitle"
+    ],
+    "deliveries": [
+      "page",
+      "official_download"
+    ],
+    "priority": 2,
+    "access": "searchable",
+    "engine": "fixture-subtitle"
+  },
+  {
+    "id": "release-board",
+    "enabled": true,
+    "mediaTypes": [
+      "anime",
+      "film",
+      "series"
+    ],
+    "tasks": [
+      "resource",
+      "discussion"
+    ],
+    "resourceKinds": [
+      "full_work",
+      "collection"
+    ],
+    "deliveries": [
+      "netdisk",
+      "magnet"
+    ],
+    "priority": 3,
+    "access": "searchable",
+    "engine": "fixture-board"
+  },
+  {
+    "id": "game-index",
+    "enabled": true,
+    "mediaTypes": [
+      "game"
+    ],
+    "tasks": [
+      "resource",
+      "profile"
+    ],
+    "resourceKinds": [
+      "full_work",
+      "patch",
+      "mod"
+    ],
+    "deliveries": [
+      "page",
+      "official_download"
+    ],
+    "priority": 1,
+    "access": "searchable",
+    "engine": "fixture-game"
+  },
+  {
+    "id": "disk-only",
+    "enabled": true,
+    "mediaTypes": [
+      "anime"
+    ],
+    "tasks": [
+      "resource"
+    ],
+    "resourceKinds": [
+      "full_work"
+    ],
+    "deliveries": [
+      "netdisk"
+    ],
+    "priority": 1,
+    "access": "searchable",
+    "engine": "fixture-disk"
+  },
+  {
+    "id": "retired",
+    "enabled": false,
+    "mediaTypes": [
+      "anime"
+    ],
+    "tasks": [
+      "resource"
+    ],
+    "resourceKinds": [
+      "full_work"
+    ],
+    "deliveries": [
+      "magnet"
+    ],
+    "priority": 0,
+    "access": "searchable",
+    "engine": "fixture-retired"
+  },
+  {
+    "id": "navigation-only",
+    "enabled": true,
+    "mediaTypes": [
+      "anime"
+    ],
+    "tasks": [
+      "resource"
+    ],
+    "resourceKinds": [
+      "full_work"
+    ],
+    "deliveries": [
+      "page"
+    ],
+    "priority": 0,
+    "access": "navigation_only"
+  }
+]

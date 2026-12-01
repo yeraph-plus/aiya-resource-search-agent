@@ -1,0 +1,788 @@
+{
+  "schemaVersion": 1,
+  "recordedOn": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "method": "Official public pages fetched read-only over HTTP. Initial research used host urllib when web returned no usable content; AI Search pages were also verified with the web tool on 2026-11-30. Source-specific account checks and inference evidence are recorded separately in the R1 summary and AI Search evaluation. Credentials and account identifiers are omitted. R2 SearXNG engine pages and Bangumi OpenAPI were fetched read-only with host urllib; actual engine and endpoint behavior is recorded separately in research/r2-live-summary.json.",
+  "sources": [
+    {
+      "id": "S1",
+      "title": "SearXNG Search API",
+      "url": "https://docs.searxng.org/dev/search_api.html",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "observedVersion": "2026.11.29+254cb8159",
+      "supports": [
+        "Search HTTP endpoints and output formats",
+        "JSON must be enabled in instance settings; disabled formats return 403",
+        "Query syntax support depends on the upstream search engine"
+      ],
+      "limits": [
+        "Does not verify our instance configuration or legacy engine-selection experiments"
+      ]
+    },
+    {
+      "id": "S2",
+      "title": "Qwen Function Calling",
+      "url": "https://qwen.readthedocs.io/en/latest/framework/function_call.html",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Model tool-call proposals are executed by the application",
+        "Tool templates and service interfaces affect integration"
+      ],
+      "limits": [
+        "Generic Qwen documentation does not prove a specific hosted model's behavior"
+      ]
+    },
+    {
+      "id": "S3",
+      "title": "Dify Agent node",
+      "url": "https://docs.dify.ai/en/cloud/use-dify/nodes/agent",
+      "requestedUrl": "https://docs.dify.ai/en/use-dify/nodes/agent",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Agent as a workflow node",
+        "Function Calling and ReAct strategy descriptions"
+      ],
+      "limits": [
+        "No installed Dify version, deployment or plugin compatibility was tested"
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "Cloudflare Workers AI Pricing",
+      "url": "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Daily free allocation listed as 10000 Neurons",
+        "Daily reset at 00:00 UTC",
+        "Paid-plan overage and model-specific billing requirements exist"
+      ],
+      "limits": [
+        "Not an account entitlement check",
+        "Not an estimate of users served or workload cost",
+        "Recheck before deployment"
+      ],
+      "r1Recheck": {
+        "verifiedOn": "2026-11-30",
+        "httpStatus": 200,
+        "qwen27NeuronsPerMillionInputTokens": 40909,
+        "qwen27NeuronsPerMillionOutputTokens": 290909,
+        "limits": [
+          "Not account-wide remaining allowance",
+          "Returned usage is logged separately from conservative reservations"
+        ]
+      }
+    },
+    {
+      "id": "S5",
+      "title": "Cloudflare Workers AI Models",
+      "url": "https://developers.cloudflare.com/workers-ai/models/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Catalog contains links for qwen3.8-27b and qwen3-30b-a3b-fp8"
+      ],
+      "limits": [
+        "Catalog presence does not prove free account access or measured task performance"
+      ]
+    },
+    {
+      "id": "S6",
+      "title": "Cloudflare qwen3.8-27b model card",
+      "url": "https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Model ID @cf/qwen/qwen3.8-27b",
+        "Model card labels Function calling as supported",
+        "Model-specific options and usage schema are documented"
+      ],
+      "limits": [
+        "No account API call, function-call loop or quota consumption was tested"
+      ],
+      "r1Recheck": {
+        "verifiedOn": "2026-11-30",
+        "httpStatus": 200,
+        "supports": [
+          "reasoning_effort low/medium/xhigh; default xhigh",
+          "max_completion_tokens documented; max_tokens deprecated"
+        ],
+        "limits": [
+          "A successful first sample is not a reliability or capacity result"
+        ]
+      }
+    },
+    {
+      "id": "S7",
+      "title": "Cloudflare OpenAI compatible API endpoints",
+      "url": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Workers AI provides a Chat Completions compatible endpoint and configurable base URL"
+      ],
+      "limits": [
+        "Compatibility is not a guarantee that all models accept every parameter or endpoint"
+      ],
+      "r1Recheck": {
+        "verifiedOn": "2026-11-30",
+        "httpStatus": 200,
+        "supports": [
+          "Compatible chat endpoint path /client/v4/accounts/{account_id}/ai/v1/chat/completions"
+        ],
+        "limits": [
+          "No authenticated request or account capability check"
+        ]
+      }
+    },
+    {
+      "id": "S8",
+      "title": "Groq models, limits and tool-use references",
+      "urls": [
+        "https://console.groq.com/docs/models",
+        "https://console.groq.com/docs/rate-limits",
+        "https://console.groq.com/docs/tool-use"
+      ],
+      "status": "unavailable",
+      "httpStatus": 403,
+      "supports": [],
+      "limits": [
+        "All three pages returned 403 to host HTTP access",
+        "No model name, free quota or tool capability is asserted from these pages"
+      ]
+    },
+    {
+      "id": "S9",
+      "title": "Qwen-Agent repository README",
+      "url": "https://raw.githubusercontent.com/QwenLM/Qwen-Agent/main/README.md",
+      "status": "unavailable",
+      "error": "Connection reset by peer, WinError 10054",
+      "supports": [],
+      "limits": [
+        "No current repository contents or package version verified"
+      ]
+    },
+    {
+      "id": "S10",
+      "title": "Qwen-Agent official framework guide",
+      "url": "https://qwen.readthedocs.io/en/latest/framework/qwen_agent.html",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Qwen-Agent provides framework support for tool use and planning",
+        "The guide describes encapsulated tool-call templates and parsers"
+      ],
+      "limits": [
+        "No installation or hosted-provider interoperability test"
+      ]
+    },
+    {
+      "id": "S11",
+      "title": "Node.js 24 TypeScript documentation",
+      "url": "https://nodejs.org/docs/latest-v24.x/api/typescript.html",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Native type stripping is documented for running TypeScript containing erasable syntax",
+        "Type stripping is not a compiler typecheck"
+      ],
+      "limits": [
+        "Our tests run on installed Node v24.20.0",
+        "No TypeScript compiler is installed or run in R1"
+      ]
+    },
+    {
+      "id": "S12",
+      "title": "SearXNG official container installation",
+      "url": "https://docs.searxng.org/admin/installation-docker.html",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Container serves on port 8080",
+        "settings.yml config supported"
+      ],
+      "limits": [
+        "Local image pinned to its existing 2026-11-15 digest, not asserted as newest"
+      ]
+    },
+    {
+      "id": "S13",
+      "title": "Cloudflare account models catalog (authenticated read)",
+      "urlTemplate": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/models/search",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Selected Qwen 27B listed as text generation with function calling",
+        "Catalog says selected reasoning model does not support max_tokens"
+      ],
+      "limits": [
+        "Account ID and token omitted",
+        "Catalog read not an account billing or quota check"
+      ]
+    },
+    {
+      "id": "S14",
+      "title": "Cloudflare AI Search overview",
+      "url": "https://developers.cloudflare.com/ai-search/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Managed retrieval over content supplied to an instance; available on all plans",
+        "Hybrid search, metadata filtering, REST and Workers interfaces are documented"
+      ],
+      "limits": [
+        "Not an open-web search index; no project instance provisioned"
+      ]
+    },
+    {
+      "id": "S15",
+      "title": "Cloudflare AI Search limits and pricing",
+      "url": "https://developers.cloudflare.com/ai-search/platform/limits-pricing/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Billing begins December 1, 2026",
+        "Monthly account inclusion: 5 million ingestion tokens, 10 GB-month storage, 1000 semantic queries and 1000 full-text queries",
+        "Overage: base ingestion USD0.75/million tokens, storage USD2/GB-month, semantic/vector/hybrid USD0.75/1000 queries, full-text USD0.10/1000 queries",
+        "Workers AI embedding and reranking are included in AI Search usage; generation, query rewriting and file summaries use the applicable account or gateway separately",
+        "Workers Free has 500 managed-crawl pages/day; 5 custom metadata fields and first 64 UTF-8 bytes per filterable string"
+      ],
+      "limits": [
+        "Pricing page does not establish this account billing state or a free-plan hard-stop; not a replacement for application quotas"
+      ]
+    },
+    {
+      "id": "S16",
+      "title": "Cloudflare AI Search Website data source",
+      "url": "https://developers.cloudflare.com/ai-search/configuration/data-source/website/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Managed website crawling is limited to domains onboarded to the same Cloudflare account",
+        "Supports raw HTML or browser-rendered pages, path filters and content selectors",
+        "WAF and bot restrictions still apply"
+      ],
+      "limits": [
+        "Does not permit arbitrary third-party full-site crawling through this data source"
+      ]
+    },
+    {
+      "id": "S17",
+      "title": "Cloudflare AI Search Search REST API",
+      "url": "https://developers.cloudflare.com/ai-search/api/search/rest-api/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Search returns chunks; chat completions adds response generation",
+        "Current API paths use /ai-search/namespaces/{namespace}/instances/{id}/search",
+        "Authentication guide specifies AI Search:Edit and AI Search:Run permissions"
+      ],
+      "limits": [
+        "Project token list request returned HTTP403; neither search nor generation tested"
+      ]
+    },
+    {
+      "id": "S18",
+      "title": "Cloudflare AI Search metadata filtering",
+      "url": "https://developers.cloudflare.com/ai-search/configuration/retrieval/filtering/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Filters are applied before retrieval",
+        "Dedicated current filter guide uses scalar operators including $eq, $ne, $in and $nin, and implicit AND",
+        "Stored arrays are not indexed or filterable; strings filter on first 64 UTF-8 bytes"
+      ],
+      "limits": [
+        "Some binding parameter descriptions still describe a different filter shape; live contract verification remains required"
+      ]
+    },
+    {
+      "id": "S19",
+      "title": "Cloudflare AI Search syncing",
+      "url": "https://developers.cloudflare.com/ai-search/configuration/indexing/syncing/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "External sources sync every 24 hours by default; configurable interval minimum 15 minutes",
+        "Manual syncs have a 30-second cooldown; completion is asynchronous",
+        "Built-in uploads begin indexing individually without scheduled sync jobs",
+        "Inactive external sources can pause after 31 days without search traffic"
+      ],
+      "limits": [
+        "Sync interval is not a freshness guarantee; crawl cache and processing latency also apply"
+      ]
+    },
+    {
+      "id": "S20",
+      "title": "Cloudflare AI Search bring your own generation model",
+      "url": "https://developers.cloudflare.com/ai-search/how-to/bring-your-own-generation-model/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Retrieved search chunks can be passed to an external generation model",
+        "Model-provider integration through AI Gateway is also documented"
+      ],
+      "limits": [
+        "No proof that our selected Groq or Workers AI model is accepted by an AI Search generation setting; search-only integration avoids that assumption"
+      ]
+    },
+    {
+      "id": "S21",
+      "title": "Cloudflare AI Search fetch and index single web pages",
+      "url": "https://developers.cloudflare.com/ai-search/how-to/fetch-and-index-web-pages/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Browser Run content fetch plus Items upload can index a small selected set of pages",
+        "Page collection and upload are distinct from managed full-site crawling"
+      ],
+      "limits": [
+        "External fetching, access policy, source updates and any separately called Browser Run service remain application concerns; no upload performed"
+      ]
+    },
+    {
+      "id": "S22",
+      "title": "Cloudflare AI Search Instances REST API",
+      "url": "https://developers.cloudflare.com/ai-search/api/instances/rest-api/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Documented GET list endpoint within an account namespace",
+        "Documented instance-management and sync-job APIs"
+      ],
+      "limits": [
+        "Only a read-only GET list was attempted using project credentials; HTTP403 code10000, no instance count obtained"
+      ]
+    },
+    {
+      "id": "S23",
+      "title": "Cloudflare AI Search Workers search binding",
+      "url": "https://developers.cloudflare.com/ai-search/api/search/workers-binding/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "search accepts query or messages, retrieval type and bounded max_num_results",
+        "Query rewriting and reranking can be explicitly disabled",
+        "Chunks contain source item keys, timestamps and scores; cross-instance results identify their instance"
+      ],
+      "limits": [
+        "Documentation only; response-to-project evidence mapping is not implemented"
+      ]
+    },
+    {
+      "id": "S24",
+      "title": "Cloudflare Search for Agents",
+      "url": "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Site owners can enable a public /.well-known/search endpoint that retrieves their indexed content as Markdown",
+        "Discovery uses agent:endpoint metadata; GET q is supported",
+        "Beta on all plans; WAF and AI Crawl Control still apply",
+        "Defaults include 24-hour sync and 48-hour similarity cache"
+      ],
+      "limits": [
+        "Third-party sites must enable this themselves; support among collected resource sites is untested"
+      ]
+    },
+    {
+      "id": "S25",
+      "title": "Cloudflare AI Search metadata attributes",
+      "url": "https://developers.cloudflare.com/ai-search/configuration/indexing/metadata/",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "verifiedOn": "2026-11-30",
+      "supports": [
+        "Built-in attributes and custom field extraction are documented",
+        "Custom metadata fields require index configuration and suitable source metadata"
+      ],
+      "limits": [
+        "The proposed five-field project mapping has not been uploaded or tested"
+      ]
+    },
+    {
+      "id": "S26",
+      "title": "SearXNG engine overview",
+      "url": "https://docs.searxng.org/dev/engines/engine_overview.html",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Official engine documentation entry point and engine-specific references"
+      ],
+      "limits": [
+        "Registered engines were separately discovered from our running instance; documentation does not prove live health or relevance"
+      ]
+    },
+    {
+      "id": "S27",
+      "title": "SearXNG MWMBL engine",
+      "url": "https://docs.searxng.org/dev/engines/online/mwmbl.html",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Official documentation for the built-in mwmbl engine"
+      ],
+      "limits": [
+        "Our Blender and calibre requests establish only sampled behavior; homonyms remain"
+      ]
+    },
+    {
+      "id": "S28",
+      "title": "Bangumi public API and OpenAPI schema",
+      "url": "https://bangumi.github.io/api/",
+      "schemaUrl": "https://bangumi.github.io/api/dist.json",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Public API documentation and OpenAPI shape for a possible identity source"
+      ],
+      "limits": [
+        "One live POST search request returned HTTP502; no adapter implemented or source enabled"
+      ]
+    },
+    {
+      "id": "S29",
+      "title": "SearXNG XPath engine documentation",
+      "url": "https://docs.searxng.org/dev/engines/xpath.html",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Documented search_url query substitution and result/title/URL/content XPath configuration"
+      ],
+      "limits": [
+        "Pinned instance required explicit unique shortcut names; actual recipes were tested separately"
+      ]
+    },
+    {
+      "id": "S30",
+      "title": "423Down public search page",
+      "url": "https://www.423down.com/search/7-Zip",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Observed result-list structure and public title/page links for a bounded XPath recipe"
+      ],
+      "limits": [
+        "Not a stable API contract; page changes and unrelated results remain possible",
+        "Titles are upstream observations, not version or file verification"
+      ]
+    },
+    {
+      "id": "S31",
+      "title": "果核剥壳 public search page",
+      "url": "https://www.ghxi.com/?s=7-Zip",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "supports": [
+        "Observed article-item search results and public title/page links for a bounded XPath recipe"
+      ],
+      "limits": [
+        "Not a stable API contract; results can include news or related entries",
+        "No downloads or detail pages were fetched"
+      ]
+    },
+    {
+      "id": "S32",
+      "title": "Docker Compose startup order",
+      "url": "https://docs.docker.com/compose/how-tos/startup-order/",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Read-only host urllib GET; web tool searches and opens returned no usable content during this batch. No credentials or cookies sent.",
+      "supports": [
+        "service_healthy can gate initial dependent-service startup using healthchecks",
+        "Dependency startup gating does not replace runtime outage handling"
+      ],
+      "limits": [
+        "Planning reference only; no application image or Compose deployment tested in R3"
+      ]
+    },
+    {
+      "id": "S33",
+      "title": "Docker Compose secrets",
+      "url": "https://docs.docker.com/compose/how-tos/use-secrets/",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Read-only host urllib GET; web tool searches and opens returned no usable content during this batch. No credentials or cookies sent.",
+      "supports": [
+        "Compose can expose granted secrets as files under /run/secrets",
+        "Local source-file custody and permissions remain a deployer responsibility"
+      ],
+      "limits": [
+        "No claim that Compose encrypts source files or that the new application secret store is implemented"
+      ]
+    },
+    {
+      "id": "S34",
+      "title": "SearXNG engines settings",
+      "url": "https://docs.searxng.org/admin/settings/settings_engines.html",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Read-only host urllib GET; web tool searches and opens returned no usable content during this batch. No credentials or cookies sent.",
+      "supports": [
+        "Engine names, shortcuts, timeouts and engine configuration are separate from application business metadata",
+        "disabled and inactive have different engine-registration and preference semantics"
+      ],
+      "limits": [
+        "Current documentation must be checked against the pinned project image; backend switches are not implemented yet"
+      ]
+    },
+    {
+      "id": "S35",
+      "title": "SearXNG settings and engine inclusion",
+      "url": "https://docs.searxng.org/admin/settings/settings.html",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Read-only host urllib GET; web tool searches and opens returned no usable content during this batch. No credentials or cookies sent.",
+      "supports": [
+        "use_default_settings supports controlled overrides",
+        "keep_only can restrict included built-in engines"
+      ],
+      "limits": [
+        "No new settings generated or container restarted; compatibility still needs controlled validation"
+      ]
+    },
+    {
+      "id": "S36",
+      "title": "MDN Set-Cookie header",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+      "retrievedOn": "2026-11-30",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Read-only host urllib GET; web tool searches and opens returned no usable content during this batch. No credentials or cookies sent.",
+      "supports": [
+        "A cookie without Domain is host-only and is not sent to sibling subdomains",
+        "__Host- cookies require Secure, Path=/ and no Domain"
+      ],
+      "limits": [
+        "Cookie scope documentation does not prove that the main site exposes a subdomain ticket bridge or revocation endpoint"
+      ]
+    },
+    {
+      "id": "S37",
+      "title": "Preact 11 release announcement",
+      "url": "https://preactjs.com/blog/preact-11",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web fetch, read-only, no credentials.",
+      "observedVersion": "11.x, published 2026-09-29",
+      "supports": [
+        "Preact 11 is an incremental update over Preact X with hydration, ref forwarding and Object.is hook equality changes",
+        "First-party packages (signals, preact-iso, preset-vite) support Preact 11"
+      ],
+      "limits": [
+        "Announcement only; API details come from the upgrade guide S38"
+      ]
+    },
+    {
+      "id": "S38",
+      "title": "Preact 11 upgrade guide",
+      "url": "https://preactjs.com/guide/v11/upgrade-guide",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web fetch, read-only, no credentials.",
+      "supports": [
+        "Browser baseline without polyfills: Chrome >=71, Safari >=12.1, Firefox >=69, Edge >=79",
+        "Core and add-ons are distributed only as ESM .mjs; CJS/UMD bundles removed",
+        "useRef requires an initial value; useEffect cleanup deferred until after paint; third render() argument removed",
+        "Minimum TypeScript 5.1 for types; JSX namespace reduced",
+        "preact/compat adds use(), useEffectEvent() and getServerSnapshot for useSyncExternalStore"
+      ],
+      "limits": [
+        "Guide assumes a bundler or import map; our strict CSP requires an extra hash for an inline import map (S46)"
+      ]
+    },
+    {
+      "id": "S39",
+      "title": "Preact no-build workflows (import maps)",
+      "url": "https://preactjs.com/guide/v10/no-build-workflows/",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web search result summary (preact.nodejs.cn mirror) of the official guide; not re-fetched from preactjs.com.",
+      "supports": [
+        "Official guidance recommends import maps for no-build usage, mapping bare specifiers to ESM files",
+        "htm/preact must use ?external=preact so Preact stays a singleton"
+      ],
+      "limits": [
+        "Examples use CDN URLs; project CSP only allows self-hosted files",
+        "Page is under the v10 path; applicability to 11 confirmed by ESM-only distribution in S38"
+      ]
+    },
+    {
+      "id": "S40",
+      "title": "npm registry metadata and unpacked dist files",
+      "url": "https://www.npmjs.com/package/preact",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "method": "npm view for versions; npm pack of preact@11.2.0 and htm@3.1.1 into a temporary directory, inspected and deleted; unpkg read-only fetch of hooks/src/index.d.ts and @preact/signals dist. No install into the project.",
+      "observedVersion": "preact 11.2.0, htm 3.1.1, @preact/signals 2.11.4, idb 8.0.4, alpinejs 3.17.5, vue 3.5.46, lit 3.3.3, solid-js 2.0.4",
+      "supports": [
+        "preact/dist/preact.mjs has no imports; hooks/dist/hooks.mjs has one bare import from \"preact\"; htm/preact/index.mjs imports \"preact\" and \"htm\"",
+        "gzip sizes: preact.mjs 4997 B, hooks.mjs 1589 B, htm.mjs 654 B",
+        "preact/hooks 11.2.0 exports useState, useReducer, useRef, useEffect, useLayoutEffect, useImperativeHandle, useCallback, useMemo, useContext, useDebugValue, useErrorBoundary, useId; no useSyncExternalStore",
+        "@preact/signals dist imports preact, preact/hooks and @preact/signals-core",
+        "Licenses: preact MIT, htm Apache-2.0"
+      ],
+      "limits": [
+        "Sizes are local gzip of unpacked files, not a network measurement",
+        "htms tagged-template contents are typed as any; no type checking of templates"
+      ]
+    },
+    {
+      "id": "S41",
+      "title": "Alpine.js CSP build",
+      "url": "https://alpinejs.dev/advanced/csp",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web search result summary of the official page.",
+      "supports": [
+        "Default Alpine build uses Function declarations and violates unsafe-eval policies",
+        "@alpinejs/csp works without unsafe-eval but disallows arrow functions, template literals, destructuring, spread, globals and nested assignment; requires Alpine.data"
+      ],
+      "limits": [
+        "Expression subset is too restrictive for the planned admin forms"
+      ]
+    },
+    {
+      "id": "S42",
+      "title": "Vue 3 and Content Security Policy",
+      "url": "https://docs.ams.report-uri.com/frameworks/vue",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "method": "Web search result summary (third-party docs and Stack Overflow 68677237); not fetched from vuejs.org.",
+      "supports": [
+        "Vue full build compiles templates with new Function and needs unsafe-eval",
+        "Runtime-only build is CSP-safe but requires build-time template precompilation"
+      ],
+      "limits": [
+        "Third-party summary; Vue official security page not re-read in this batch"
+      ]
+    },
+    {
+      "id": "S43",
+      "title": "Node.js native TypeScript type stripping status",
+      "url": "https://nodejs.org/api/typescript.html",
+      "retrievedOn": "2026-12-01",
+      "status": "secondary",
+      "method": "Web search result summaries (three third-party articles), nodejs.org not fetched directly in this batch.",
+      "observedVersion": "Stable in v24.12.0 / v25.2.0; --experimental-transform-types removed in v26.0.0",
+      "supports": [
+        "Type stripping is stable since Node 24.12 and matches the project engines floor",
+        "Only erasable syntax runs; enums, namespaces, parameter properties and decorators are not supported"
+      ],
+      "limits": [
+        "Secondary sources; confirm against nodejs.org before changing the engines floor"
+      ]
+    },
+    {
+      "id": "S44",
+      "title": "node:sqlite stability",
+      "url": "https://nodejs.org/api/sqlite.html",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "method": "Web search results including a nodejs.org nightly docs mirror and two third-party write-ups; local check: node:sqlite opened an in-memory database on Node v24.20.0.",
+      "observedVersion": "Stability 1.2 Release candidate since v24.15.0",
+      "supports": [
+        "No native build step or extra dependency; synchronous API",
+        "No .transaction() helper; wrapper must be written",
+        "No ExperimentalWarning on Node 24.15 or later"
+      ],
+      "limits": [
+        "Release candidate, not stable; synchronous calls block the event loop under heavy queries"
+      ]
+    },
+    {
+      "id": "S45",
+      "title": "TC39 proposal: type annotations",
+      "url": "https://github.com/tc39/proposal-type-annotations",
+      "retrievedOn": "2026-12-01",
+      "status": "secondary",
+      "method": "Web search results (LinkedIn post citing TC39 notes and Hacker News thread 46124157); proposal repository not fetched directly.",
+      "observedVersion": "Stage 1",
+      "supports": [
+        "Browsers do not execute TypeScript; frontend code must be JavaScript or be built"
+      ],
+      "limits": [
+        "Stage status not verified from the TC39 notes in this batch"
+      ]
+    },
+    {
+      "id": "S46",
+      "title": "Import maps under Content Security Policy",
+      "url": "https://learn.microsoft.com/aspnet/core/blazor/security/content-security-policy",
+      "retrievedOn": "2026-12-01",
+      "status": "secondary",
+      "method": "Web search result summaries of five third-party articles about Blazor import maps and CSP; the mechanism (inline import map script needs nonce or hash) is generic.",
+      "supports": [
+        "An inline import map is governed by script-src and is blocked without unsafe-inline, a nonce or a 'sha256-' hash of its exact text"
+      ],
+      "limits": [
+        "Not yet verified in this project with its own CSP header; listed as pending test in docs/17"
+      ]
+    },
+    {
+      "id": "S47",
+      "title": "shadcn/ui installation (supported frameworks)",
+      "url": "https://ui.shadcn.com/docs/installation",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web fetch, read-only; project init and component add via shadcn@4.23.1 CLI through the local proxy.",
+      "observedVersion": "shadcn CLI 4.23.1, style radix-nova, base color neutral",
+      "supports": [
+        "Official templates are React frameworks only: next, vite, start, react-router, astro, plus laravel",
+        "Init validates Vite, Tailwind v4 and the import alias, writes components.json, lib/utils.ts and theme CSS variables"
+      ],
+      "limits": [
+        "No official Preact support; community ports exist but were not evaluated"
+      ]
+    },
+    {
+      "id": "S48",
+      "title": "shadcn/ui Vite installation guide",
+      "url": "https://ui.shadcn.com/docs/installation/vite",
+      "retrievedOn": "2026-12-01",
+      "status": "retrieved",
+      "httpStatus": 200,
+      "method": "Web fetch, read-only.",
+      "supports": [
+        "Existing project path: add tailwindcss and @tailwindcss/vite, tsconfig paths alias @/*, @types/node, then npx shadcn init and npx shadcn add"
+      ],
+      "limits": [
+        "Guide assumes src/ at project root; this project keeps sources under web/src and configures the alias accordingly"
+      ]
+    }
+  ],
+  "lastUpdatedOn": "2026-12-01",
+  "updatedOn": "2026-12-01"
+}

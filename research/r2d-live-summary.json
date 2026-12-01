@@ -1,0 +1,144 @@
+{
+  "recordedOn": "2026-11-30",
+  "timezone": "Asia/Shanghai",
+  "milestone": "R2d source experience ratings and deterministic candidate ordering",
+  "rankingPolicy": "source-order-r1",
+  "ratingStatus": {
+    "catalogSites": 155,
+    "profiles": 5,
+    "ratedSites": 0,
+    "unratedSites": 155,
+    "historicalRatingsImported": false
+  },
+  "keywordSamples": {
+    "report": "2026-11-30T11-20-23-418Z-ranking-samples-d82d6c79-66a6-4747-a4e8-af8ff9cc04dd.json",
+    "executed": 5,
+    "structuralChecksPassed": 5,
+    "searchCalls": 5,
+    "modelCalls": 0,
+    "provisionalTop3TitleRelated": 5,
+    "cases": [
+      {
+        "id": "A01",
+        "firstSource": "nyaa",
+        "checks": {
+          "firstSource": true,
+          "zeroModelCalls": true,
+          "boundedSearch": true,
+          "nonempty": true,
+          "onlyScope": true,
+          "metadata": true,
+          "literalTitleTiers": true,
+          "counts": true
+        },
+        "elapsedMs": 2486,
+        "retainedUnique": 8,
+        "displayed": 8
+      },
+      {
+        "id": "A04",
+        "firstSource": "steam",
+        "checks": {
+          "firstSource": true,
+          "zeroModelCalls": true,
+          "boundedSearch": true,
+          "nonempty": true,
+          "onlyScope": true,
+          "metadata": true,
+          "literalTitleTiers": true,
+          "counts": true
+        },
+        "elapsedMs": 1516,
+        "retainedUnique": 8,
+        "displayed": 8
+      },
+      {
+        "id": "A05",
+        "firstSource": "mwmbl",
+        "checks": {
+          "firstSource": true,
+          "zeroModelCalls": true,
+          "boundedSearch": true,
+          "nonempty": true,
+          "onlyScope": true,
+          "metadata": true,
+          "literalTitleTiers": true,
+          "counts": true
+        },
+        "elapsedMs": 1566,
+        "retainedUnique": 8,
+        "displayed": 8
+      },
+      {
+        "id": "B01",
+        "firstSource": "down423",
+        "checks": {
+          "firstSource": true,
+          "zeroModelCalls": true,
+          "boundedSearch": true,
+          "nonempty": true,
+          "onlyScope": true,
+          "metadata": true,
+          "literalTitleTiers": true,
+          "counts": true
+        },
+        "elapsedMs": 1124,
+        "retainedUnique": 4,
+        "displayed": 4
+      },
+      {
+        "id": "B03",
+        "firstSource": "ghxi",
+        "checks": {
+          "firstSource": true,
+          "zeroModelCalls": true,
+          "boundedSearch": true,
+          "nonempty": true,
+          "onlyScope": true,
+          "metadata": true,
+          "literalTitleTiers": true,
+          "counts": true
+        },
+        "elapsedMs": 677,
+        "retainedUnique": 8,
+        "displayed": 8
+      }
+    ],
+    "minElapsedMs": 677,
+    "maxElapsedMs": 2486,
+    "medianElapsedMs": 1516,
+    "liveExpansionExercised": false,
+    "manualTitleReview": "All five top-three groups include a literal related title. Hades sequel and soundtrack remain visible; MWMBL and ghxi still return unrelated entries. No precise identity or version acceptance inferred."
+  },
+  "browserCheck": {
+    "query": "7-Zip",
+    "sourceId": "down423",
+    "cards": 4,
+    "observed": [
+      "Unrated labels",
+      "Expanded title-match and neutral-source explanation",
+      "Release, beta, SFX tool and old version retained as separate links"
+    ],
+    "additionalKeywordRequests": 1
+  },
+  "inference": {
+    "newCalls": 0,
+    "neuronsConsumedByThisBatch": 0,
+    "modelRankingLiveRetested": false
+  },
+  "scope": "No source access-experience assessment, health score, detail or file verification, comments extraction, public deployment or AI Search integration.",
+  "offlineVerification": {
+    "command": "npm run verify",
+    "tests": 94,
+    "passed": 94,
+    "failed": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "syntaxFiles": 36,
+    "jsonFiles": 19,
+    "localLinks": 89,
+    "externalCalls": 0,
+    "compilerTypecheck": "not_run",
+    "fullApplicationAcceptance": "28 scenarios remain not_run"
+  }
+}

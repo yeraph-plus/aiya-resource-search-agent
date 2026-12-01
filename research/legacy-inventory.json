@@ -1,0 +1,570 @@
+{
+  "schemaVersion": 1,
+  "recordedOn": "2026-11-29",
+  "timezone": "Asia/Shanghai",
+  "method": "Read-only JSON inventory; no source availability probe and no source enabled in the new application. Counts refer to entries, not distinct sites. Matching hostname is only a maintenance clue.",
+  "catalogs": [
+    {
+      "id": "publisher",
+      "path": "publisher/skills/_shared/sources/catalog.json",
+      "sha256": "2aff747b6d58dfbf2a5e3129115258afdf2a26b9813530233bd842efd50055b5",
+      "count": 57,
+      "enabled": {
+        "true": 51,
+        "false": 6
+      },
+      "kind": {
+        "unspecified": 57
+      },
+      "access": {
+        "chrome": 23,
+        "http": 34
+      }
+    },
+    {
+      "id": "worker",
+      "path": "resource-chat-for-worker/sources.json",
+      "sha256": "8a86c3cd61493d3b41e217a8dc5fb03fcd6ef5ef2bc800f9ec1b494cdbfc4475",
+      "count": 95,
+      "enabled": {
+        "true": 94,
+        "false": 1
+      },
+      "kind": {
+        "data": 3,
+        "engine": 13,
+        "official": 4,
+        "searchable": 7,
+        "social": 3,
+        "stream": 65
+      },
+      "access": {
+        "unspecified": 95
+      }
+    },
+    {
+      "id": "probe",
+      "path": "search-agent-probe/registry/sources",
+      "count": 26,
+      "access": {
+        "direct": 7,
+        "linkout": 10,
+        "proxy": 9
+      },
+      "biz": {
+        "stream": 3,
+        "download": 7,
+        "store": 5,
+        "info": 5,
+        "social": 6
+      },
+      "files": [
+        {
+          "path": "search-agent-probe/registry/sources/010-maccms-lzi.json",
+          "sha256": "fb1aecaf61d8bb857df9dd206fbb92244ae152281dde2a443869e5d536c00ea3"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/011-maccms-ffzy.json",
+          "sha256": "a8e04a6b8bc516f1127c40cecb9d2cfbac442b3214c151f454ea3f24e32b5875"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/012-maccms-dytt.json",
+          "sha256": "6ef620044fc846b41fc255a8492772af43669f08585938fcde245dcc3c7e5e4b"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/020-btbtla.json",
+          "sha256": "91e25738d97dbfd633752814c233c559b9d18e41cae7c323ec59bdf0964b0649"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/021-dmhy.json",
+          "sha256": "6661f95c0f27d704499a025050fd37f8c9ac6f8017e96a13fb7c4e5e29b05c41"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/030-prowlarr.json",
+          "sha256": "a076ff2401d0109e74deb7a2a9e55e26697bd0f121ecd843360ffd537c8ec563"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/201-xl720.json",
+          "sha256": "8338cd865d19ac3dd44ed6c0e4ba3ef7168f4dc1252e784b3f659e779e4d3b17"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/301-steam.json",
+          "sha256": "0e52fcc5104ea5d090752aefbabff55d04eb742b896bc5369dc00e31e436744c"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/302-dlsite.json",
+          "sha256": "a8454972a4181ceb5bf88e2a1b083ac4a93aca052701714ac1f18ada42e4c46d"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/303-patreon.json",
+          "sha256": "6b8c7a1ed9cafc0cc892f37423155c0dcc54453132c051b197ab63f1158db102"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/304-fanbox.json",
+          "sha256": "ed6d437eda704dd60f67602b818ae4931aab1082fc8d054ae1b18860f03a382c"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/311-bangumi.json",
+          "sha256": "3ee8086b29b41db198b001dc262aba7ed2259f3d3777b796a112ddb0a1f551b2"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/312-imdb.json",
+          "sha256": "98b5e354c55def644d59d0c161873aed1f5cf616f2fb8d9f62ca99cb3d062df1"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/313-douban.json",
+          "sha256": "692d3af0f935b27edd0aeedec98315b6a0b7d7bf109371b3e1a1e85220652c6c"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/314-qidian.json",
+          "sha256": "ecdaa221e4bbb9863ab7a91a058ac11eb8aa75979c09a068053c2c8fc0c75445"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/315-syosetu.json",
+          "sha256": "9bbaadf185424986ac7792cb4eef6308e210cd1f6067faaa61a3ec912b79e675"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/316-wikipedia.json",
+          "sha256": "8b5675940d1994e9fa1dd2cdb1903efd8e1670e0bb2b34c0308a7cd4dce750c4"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/321-bilibili.json",
+          "sha256": "d42e31277117c91abab4173350fd0d7921817ad7c8ea49c746bedb662d95cc39"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/322-x.json",
+          "sha256": "7f96f90e36db922503b3bf9079b46857417e68a10b0b6b4db93c0a2d4576026e"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/323-weibo.json",
+          "sha256": "087e2c7129616df962761bbd3e18331cb60dc21e300434fd92cef4778435171f"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/324-pixiv.json",
+          "sha256": "45023605de7514ccd996972f432c565bd578d35171094ef94eb1521b90900e2c"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/325-youtube.json",
+          "sha256": "32d3c6cab3d43c322cf60c519d3a8d7e7e810dbe10f7ba2de9359c53ee27770a"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/326-instagram.json",
+          "sha256": "e691d6717d0e5b16f449507a1a714fcadb0ace967479cb8836326e55d85a4497"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/327-f95zone.json",
+          "sha256": "8214a3c86ef9f0cdb26b8e1c895d6a0d8e4bc938f2524cc63f29588db2da6bbe"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/328-nyaa.json",
+          "sha256": "b99a9a829223e457eef1561fa9e73a08e461726b3f68d49067e101ce685a6c3d"
+        },
+        {
+          "path": "search-agent-probe/registry/sources/341-netdisk.json",
+          "sha256": "30de3b5fd22d88b86c3935c4f3daf895486fd8480b3f06e17f0165a44082acec"
+        }
+      ]
+    }
+  ],
+  "overlappingHostnames": [
+    {
+      "hostname": "423down.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "down423"
+        },
+        {
+          "catalog": "worker",
+          "id": "down423"
+        }
+      ]
+    },
+    {
+      "hostname": "acg.rip",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "acgrip"
+        },
+        {
+          "catalog": "worker",
+          "id": "acgrip"
+        }
+      ]
+    },
+    {
+      "hostname": "bgm.tv",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "bangumi"
+        },
+        {
+          "catalog": "worker",
+          "id": "bgm"
+        },
+        {
+          "catalog": "probe",
+          "id": "bangumi"
+        }
+      ]
+    },
+    {
+      "hostname": "bilibili.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "bilibili"
+        },
+        {
+          "catalog": "worker",
+          "id": "bilibili"
+        },
+        {
+          "catalog": "probe",
+          "id": "bilibili"
+        }
+      ]
+    },
+    {
+      "hostname": "booth.pm",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "booth"
+        },
+        {
+          "catalog": "worker",
+          "id": "booth"
+        }
+      ]
+    },
+    {
+      "hostname": "btbtla.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "btbtla"
+        },
+        {
+          "catalog": "worker",
+          "id": "btbtla"
+        },
+        {
+          "catalog": "probe",
+          "id": "btbtla"
+        }
+      ]
+    },
+    {
+      "hostname": "cilixiong.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "cilixiong"
+        },
+        {
+          "catalog": "worker",
+          "id": "cilixiong"
+        }
+      ]
+    },
+    {
+      "hostname": "dlsite.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "dlsite"
+        },
+        {
+          "catalog": "worker",
+          "id": "dlsite"
+        },
+        {
+          "catalog": "probe",
+          "id": "dlsite"
+        }
+      ]
+    },
+    {
+      "hostname": "f95zone.to",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "f95zone"
+        },
+        {
+          "catalog": "worker",
+          "id": "f95zone"
+        },
+        {
+          "catalog": "probe",
+          "id": "f95zone"
+        }
+      ]
+    },
+    {
+      "hostname": "gugeso.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "gugeso"
+        },
+        {
+          "catalog": "worker",
+          "id": "gugeso"
+        }
+      ]
+    },
+    {
+      "hostname": "hacg.me",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "hacg"
+        },
+        {
+          "catalog": "worker",
+          "id": "hacg"
+        }
+      ]
+    },
+    {
+      "hostname": "imdb.com",
+      "entries": [
+        {
+          "catalog": "worker",
+          "id": "imdb"
+        },
+        {
+          "catalog": "probe",
+          "id": "imdb"
+        }
+      ]
+    },
+    {
+      "hostname": "instagram.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "instagram"
+        },
+        {
+          "catalog": "worker",
+          "id": "instagram"
+        },
+        {
+          "catalog": "probe",
+          "id": "instagram"
+        }
+      ]
+    },
+    {
+      "hostname": "kchai.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "kchai"
+        },
+        {
+          "catalog": "worker",
+          "id": "kchai"
+        }
+      ]
+    },
+    {
+      "hostname": "mjf2020.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "mjf2020"
+        },
+        {
+          "catalog": "worker",
+          "id": "mjf2020"
+        }
+      ]
+    },
+    {
+      "hostname": "nyaa.si",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "nyaa"
+        },
+        {
+          "catalog": "worker",
+          "id": "nyaa"
+        },
+        {
+          "catalog": "probe",
+          "id": "nyaa"
+        }
+      ]
+    },
+    {
+      "hostname": "pixiv.net",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "pixiv"
+        },
+        {
+          "catalog": "probe",
+          "id": "pixiv"
+        }
+      ]
+    },
+    {
+      "hostname": "share.dmhy.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "dmhy"
+        },
+        {
+          "catalog": "worker",
+          "id": "dmhy"
+        },
+        {
+          "catalog": "probe",
+          "id": "dmhy"
+        }
+      ]
+    },
+    {
+      "hostname": "store.steampowered.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "steam"
+        },
+        {
+          "catalog": "worker",
+          "id": "steam"
+        },
+        {
+          "catalog": "probe",
+          "id": "steam"
+        }
+      ]
+    },
+    {
+      "hostname": "subhd.tv",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "subhd"
+        },
+        {
+          "catalog": "worker",
+          "id": "subhd"
+        }
+      ]
+    },
+    {
+      "hostname": "sukebei.nyaa.si",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "sukebei"
+        },
+        {
+          "catalog": "worker",
+          "id": "sukebei"
+        }
+      ]
+    },
+    {
+      "hostname": "vndb.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "vndb"
+        },
+        {
+          "catalog": "worker",
+          "id": "vndb"
+        }
+      ]
+    },
+    {
+      "hostname": "weibo.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "weibo"
+        },
+        {
+          "catalog": "worker",
+          "id": "weibo"
+        },
+        {
+          "catalog": "probe",
+          "id": "weibo"
+        }
+      ]
+    },
+    {
+      "hostname": "x.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "official-sns"
+        },
+        {
+          "catalog": "publisher",
+          "id": "x"
+        },
+        {
+          "catalog": "worker",
+          "id": "x"
+        },
+        {
+          "catalog": "probe",
+          "id": "xtwitter"
+        }
+      ]
+    },
+    {
+      "hostname": "ylts.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "ylts"
+        },
+        {
+          "catalog": "worker",
+          "id": "ylts"
+        }
+      ]
+    },
+    {
+      "hostname": "youtube.com",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "youtube"
+        },
+        {
+          "catalog": "probe",
+          "id": "youtube"
+        }
+      ]
+    },
+    {
+      "hostname": "zimuku.org",
+      "entries": [
+        {
+          "catalog": "publisher",
+          "id": "zimuku"
+        },
+        {
+          "catalog": "worker",
+          "id": "zimuku"
+        }
+      ]
+    }
+  ]
+}

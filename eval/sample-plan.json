@@ -1,0 +1,58 @@
+{
+  "id": "r1-first-live-2026-11-30",
+  "status": "partial",
+  "modelCases": "eval/model-cases.json",
+  "searchCases": "eval/search-cases.json",
+  "modelCount": 24,
+  "modelRepetitions": 2,
+  "searchCount": 12,
+  "searchRepetitions": 2,
+  "toolRoundtrips": 3,
+  "maxEnginesPerSearch": 3,
+  "singleModelFirst": true,
+  "phases": [
+    {
+      "id": "smoke",
+      "modelHttpRequests": 3,
+      "searchHttpRequests": 1,
+      "gate": "Stop before the full batch on transport, schema, semantic, tool-roundtrip, or engine-validation failure. A valid empty search response is transport success only; select a known indexable sample for usefulness review."
+    },
+    {
+      "id": "model",
+      "intentEvaluations": 48,
+      "nominalModelHttpRequests": 48,
+      "maxModelHttpRequestsWithRepair": 96
+    },
+    {
+      "id": "tool",
+      "roundtrips": 3,
+      "modelHttpRequests": 6
+    },
+    {
+      "id": "search",
+      "queries": 24,
+      "maxSearchEngineTasks": 72
+    }
+  ],
+  "totals": {
+    "nominalModelHttpRequestsIncludingSmoke": 57,
+    "maxModelHttpRequestsWithRepairIncludingSmoke": 105,
+    "searchHttpRequestsIncludingSmoke": 25,
+    "maxSearchEngineTasksIncludingSmoke": 75
+  },
+  "stopRules": [
+    "no paid or alternate-provider fallback",
+    "stop at HTTP errors including throttling; no implicit retry",
+    "record structural and semantic correctness separately",
+    "do not mark the 28 descriptive acceptance scenarios passed from these probes",
+    "Local Qwen probe cap is 8000 recorded or conservatively reserved Neurons per UTC day; unknown account-wide remaining quota is reported, not inferred from local reports. Stop model batch on unknown per-call usage or HTTP429."
+  ],
+  "review": [
+    "Use same model ID, prompt, parameters and source configuration in both repetitions",
+    "Report per-case agreement, first-pass and repaired results separately",
+    "For search, independently review up to three candidates per query; no model self-grading",
+    "Classify source failure, coverage gap, wrong identity, partial and normal empty separately",
+    "These cases diagnose gaps; they are not a statistical production accuracy estimate"
+  ],
+  "executionSummary": "research/r1-live-summary.json"
+}

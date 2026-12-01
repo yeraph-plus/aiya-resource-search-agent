@@ -1,0 +1,21 @@
+# Local-only R1 instance. Copy to settings.yml and replace the secret before starting.
+use_default_settings: true
+general:
+  instance_name: Resource Search Agent R1
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+server:
+  secret_key: "REPLACE_WITH_RANDOM_SECRET"
+  limiter: false
+  image_proxy: false
+  public_instance: false
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 5.0
+  # Optional host proxy, used only if your container needs it:
+  # proxies:
+  #   all://:
+  #     - http://host.docker.internal:10808
