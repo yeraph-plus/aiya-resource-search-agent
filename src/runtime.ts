@@ -8,30 +8,51 @@ import { NeuronsAllowance, qwen27UpperBound } from './allowance.ts';
 import { readLocalUsage } from './usage-ledger.ts';
 import { reviewCandidates } from './review.ts';
 import { validateRatings, sourceQuality, RANKING_VERSION } from './ranking.ts';
-import { runAgent } from './agent.ts';
+import { runAgent, validPublicLink, SourceGate } from './agent.ts';
 import type { AgentRequest, EventSink, PilotSource } from './agent.ts';
 import type { ModelConfig } from './config.ts';
+import type { RatingBook } from './ranking.ts';
+import { loadBundle } from './recipes.ts';
+import type { Bundle } from './recipes.ts';
+import { AppError } from './settings.ts';
+import type { SourceStore, Instance } from './source-store.ts';
 
 export type SearchBackendConfig = { base: URL; engines: string[]; language: string; timeoutMs?: number; token?: string };
 export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig | null; modelTimeoutMs: number };
-export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch };
+export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch; sources?: SourceStore | null };
+export type ProbeResult = {sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: {title: string; url: string}[]; instanceVersion: string | null};
+const INSTANCE_TTL_MS = 10 * 60 * 1000;
 
 export async function createRuntime(options: RuntimeOptions = {}) {
-  const fetcher = options.fetcher ?? fetch;
-  const registry=JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8'));
-  const sources=registry.sources as PilotSource[];
-  if (!Array.isArray(sources) || new Set(sources.map(s => s.id)).size!==sources.length || sources.some(s => !/^[a-z][a-z0-9-]{0,40}$/.test(s.id) || !s.name || !s.engine || !Array.isArray(s.allowedHosts))) throw new Error('invalid source registry');
-  const catalog=JSON.parse(await readFile(new URL('../sources/catalog.json',import.meta.url),'utf8'));
-  const ratings=validateRatings(JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8')),new Set<string>(catalog.entries.filter((e:any)=>e.kind==='site').map((e:any)=>e.id)));
-  // Without a store (CLI probes, offline scripts) configuration still comes from this project's environment.
+  const fetcher = options.fetcher ?? fetch, sources = options.sources ?? null;
+  const bundle: Bundle = sources?.bundle ?? await loadBundle();
+  // Without a store (CLI probes, offline scripts) configuration still comes from this project's environment and seed files.
   const envSnapshot: Snapshot | null = options.snapshot ? null : (() => {
     const search=searchConfig();
     let model: ModelConfig | null=null;
     try {model=modelConfig();} catch { /* Keyword search does not need model credentials. */ }
     return {model,search:{base:search.base,engines:[],language:search.language,timeoutMs:6000},modelTimeoutMs:45000};
   })();
+  const registry=sources?null:JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8'));
+  const seedRatings=sources?null:validateRatings(JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8')),new Set<string>(registry!.sources.map((s: PilotSource)=>s.id)));
   const current = (): Snapshot => options.snapshot ? options.snapshot() : envSnapshot!;
   const dir=new URL('../eval/runs/',import.meta.url);await mkdir(dir,{recursive:true});
+  // Registration seen by this process. The store's last recorded instance is the fallback before the first discovery.
+  let live: {registered: Set<string>; version: string | null; forUrl: string; at: number} | null=null;
+  const instance = (): Instance | null => live ? {registered: [...live.registered], version: live.version, checkedAt: live.at, url: live.forUrl} : sources?.instance() ?? null;
+  async function ensureInstance(budget: Budget) {
+    const search=current().search;
+    if (!search) return null;
+    if (live && live.forUrl===search.base.href && Date.now()-live.at<INSTANCE_TTL_MS) return live;
+    const backend=new SearxngClient({...search,engines:[]},fetcher);
+    await backend.discover(budget);
+    live={registered: backend.registered!,version: backend.version,forUrl: search.base.href,at: Date.now()};
+    sources?.recordInstance(instance()!);
+    return live;
+  }
+  const currentSources = (): PilotSource[] => sources ? sources.effectiveSources(instance()) : registry.sources as PilotSource[];
+  const currentRatings = (): RatingBook => sources ? sources.ratingBook() : seedRatings!;
+
   let allowanceDay='', allowance: NeuronsAllowance | null=null, unbounded=0, groqCalls=0;
   async function refreshAllowance(model: ModelConfig | null) {
     const today=new Date().toISOString().slice(0,10);
@@ -43,7 +64,6 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     }
     return {allowance,unbounded,groqCalls};
   }
-  let discovered: {registered: Set<string>; version: string | null; forUrl: string} | null=null;
   class GuardedModel extends ModelClient {
     async chat(messages: Message[], budget: Budget, extra: Record<string,unknown> = {}) {
       const now=current().model;
@@ -60,27 +80,76 @@ export async function createRuntime(options: RuntimeOptions = {}) {
   }
   function readiness() {const s=current();return {model:Boolean(s.model),search:Boolean(s.search),modelTemporarilyStopped:Boolean(unbounded||allowance?.uncertain)};}
   function status() {
-    return {localOnly:true,modelConfigured:readiness().model,modelTemporarilyStopped:readiness().modelTemporarilyStopped,sources:sources.filter(s => s.enabled).map(({id,name,mediaTypes,tasks}) => ({id,name,mediaTypes,tasks,quality:sourceQuality(id,ratings)})),rankingPolicy:RANKING_VERSION,detailFetching:false};
+    const ratings=currentRatings();
+    return {localOnly:true,modelConfigured:readiness().model,modelTemporarilyStopped:readiness().modelTemporarilyStopped,sources:currentSources().filter(s=>s.enabled).map(({id,name,mediaTypes,tasks}) => ({id,name,mediaTypes,tasks,quality:sourceQuality(id,ratings)})),rankingPolicy:RANKING_VERSION,detailFetching:false};
+  }
+  async function searchFor(search: SearchBackendConfig | null) {
+    // Every source request passes the gate again: a source closed a moment ago must not be queried, and an engine the
+    // instance never registered is a configuration problem, never a normal empty result.
+    return async (source: PilotSource, query: string, b: Budget) => {
+      if (!search) throw new Error('search_not_configured');
+      const gate=sources?sources.gate(source.id,instance()):{allowed:true,reason:null};
+      if (!gate.allowed) {sources?.noteOutcome(source.id,source.engine,null,'gate_'+gate.reason);throw new SourceGate(gate.reason!);}
+      const backend=new SearxngClient({...search,engines:[source.engine]},fetcher);
+      const reg=await ensureInstance(b);
+      if (reg) {backend.registered=reg.registered;backend.version=reg.version;}
+      if (!backend.registered?.has(source.engine)) {sources?.noteOutcome(source.id,source.engine,null,'engine_missing');throw new SourceGate('engine_missing');}
+      try {
+        const reply=await backend.search(query,b);
+        sources?.noteOutcome(source.id,source.engine,null,['observed','empty'].includes(reply.status)?reply.status:'failed');
+        return reply;
+      } catch (e) {if (b.signal.aborted) throw b.signal.reason;sources?.noteOutcome(source.id,source.engine,null,'failed');throw e;}
+    };
   }
   async function run(request: AgentRequest, budget: Budget, emit: EventSink) {
     const recordedAt=new Date().toISOString(), snapshot=current();
     const client=snapshot.model?new GuardedModel(snapshot.model,fetcher,snapshot.modelTimeoutMs):null;
     const search=snapshot.search;
+    if (sources && search) {try {await ensureInstance(budget);} catch { /* Unreachable: recorded registration is used and each request then fails explicitly. */ }}
+    const sourcesNow=currentSources(), ratings=currentRatings();
     const result=await runAgent(request,{
-      sources,ratings,rankingDay:recordedAt.slice(0,10),
-      search: search ? async (source,query,b) => {
-        const backend=new SearxngClient({...search,engines:[source.engine]},fetcher);
-        if (discovered && discovered.forUrl===search.base.href) {backend.registered=discovered.registered;backend.version=discovered.version;}
-        else {await backend.discover(b);discovered={registered:backend.registered!,version:backend.version,forUrl:search.base.href};}
-        return backend.search(query,b);
-      } : async () => {throw new Error('search_not_configured');},
+      sources:sourcesNow,ratings,rankingDay:recordedAt.slice(0,10),search:await searchFor(search),
       ...(client?{
-        extract:async (messages,b) => (await extractIntent(client,messages,b,sources.map(s => ({id:s.id,name:s.name})),true)).intent,
+        extract:async (messages,b) => (await extractIntent(client,messages,b,sourcesNow.map(s => ({id:s.id,name:s.name})),true)).intent,
         review:(intent,observations,b) => reviewCandidates(client,intent,observations,b)
       }:{}),
     },budget,emit);
     await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-agent-${result.traceId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_agent',intentPromptVersion:PROMPT_VERSION,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,calls:client?.calls??[],result},null,2)+'\n');
     return result;
   }
-  return {sources,status,run,readiness};
+  // Bounded single-source test for administrators: one real request, no model call, no inference about download validity.
+  async function probe(sourceId: string, rawQuery: unknown): Promise<ProbeResult> {
+    const search=current().search;
+    if (!search) throw new AppError(503,'search_not_configured');
+    const query=typeof rawQuery==='string'?rawQuery.trim():'';
+    if (!query||query.length>120||/[\r\n]/.test(query)) throw new AppError(400,'invalid_probe_query');
+    const view=sources?.get(sourceId,instance()), engine=view?.engine??null, recipe=engine?bundle.byName.get(engine):null;
+    if (!view||!engine||!recipe) throw new AppError(400,'recipe_not_in_pack');
+    const out: ProbeResult={sourceId,engine,query,status:'failed',reason:null,observedCount:0,rejected:0,engineFailures:0,results:[],instanceVersion:null};
+    const budget=new Budget({totalMs:20000,search:2});
+    try {
+      const backend=new SearxngClient({...search,engines:[engine]},fetcher);
+      let reg: {registered: Set<string>; version: string | null} | null=null;
+      try {reg=await ensureInstance(budget);} catch {out.reason='instance_unreachable';sources?.noteOutcome(sourceId,engine,null,'failed');return out;}
+      if (reg) {backend.registered=reg.registered;backend.version=reg.version;}
+      out.instanceVersion=backend.version;
+      if (!backend.registered?.has(engine)) {out.reason='engine_missing';sources?.noteOutcome(sourceId,engine,null,'engine_missing');return out;}
+      let reply: Awaited<ReturnType<SearxngClient['search']>>;
+      try {reply=await backend.search(query,budget);} catch {if (budget.signal.aborted) throw budget.signal.reason;out.reason='request_failed';sources?.noteOutcome(sourceId,engine,null,'failed');return out;}
+      for (const o of reply.results) {
+        // The same provenance and host rules as live search: the engine must answer for itself and stay inside the verified hosts.
+        if (!o.engines.includes(engine)||o.engines.some(e=>e!==engine)||!validPublicLink(o.url,view.allowedHosts)) {out.rejected++;continue;}
+        out.results.push({title:o.title,url:o.url});
+      }
+      out.observedCount=reply.observedCount;out.engineFailures=reply.failures.length;
+      // A normal empty reply proves the link completed but cannot prove result extraction, so it never verifies a recipe.
+      if (reply.failures.length) out.reason='engine_reported_failure';
+      else if (out.rejected) out.reason='result_scope_rejected';
+      else if (reply.status!=='observed') out.reason='empty_or_partial';
+      else {out.status='verified';out.reason=null;}
+      sources?.noteOutcome(sourceId,engine,null,['observed','empty'].includes(reply.status)?reply.status:'failed');
+    } finally {budget.close();}
+    return out;
+  }
+  return {sources:currentSources,status,run,readiness,probe,refreshInstance:async()=>{const budget=new Budget({totalMs:15000});try {await ensureInstance(budget);return instance();}finally {budget.close();}},bundleVersion:bundle.version,recipes:bundle.recipes};
 }

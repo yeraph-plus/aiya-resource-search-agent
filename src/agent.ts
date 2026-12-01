@@ -14,6 +14,8 @@ export type SearchReply = {status: string; results: Observation[]; failures: {en
 export type Review = {relevantIds: string[]; expansion: {query: string; observationId: string; quote: string} | null};
 export type Dependencies = {sources: PilotSource[]; ratings?: RatingBook; rankingDay?: string; search: (source: PilotSource, query: string, budget: Budget) => Promise<SearchReply>; extract?: (messages: Message[], budget: Budget) => Promise<Intent>; review?: (intent: Intent, observations: Observation[], budget: Budget) => Promise<Review>};
 export type EventSink = (event: {stage: string; message: string; sourceId?: string}) => void;
+// Thrown when a source must not be queried at scheduling time (closed, cooling, engine missing). It is a failure kind, never an empty result.
+export class SourceGate extends Error {kind: string; constructor(kind: string) {super(kind);this.kind=kind;}}
 export function validateRequest(raw: any, sources: PilotSource[]): AgentRequest {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['mode','messages','mediaType','task','sourceId'].includes(k))) throw new Error('invalid request');
   if (!['model','keyword'].includes(raw.mode) || !Array.isArray(raw.messages) || !raw.messages.length || raw.messages.length > 20 || raw.messages.at(-1)?.role !== 'user') throw new Error('invalid conversation');
@@ -95,9 +97,9 @@ export async function runAgent(raw: unknown, deps: Dependencies, budget: Budget,
           } catch {failures.push({sourceId:source.id,kind:'invalid_result_url'});}
         }
         observations=[...observations,...newly].slice(0,16);
-      } catch {
+      } catch (e) {
         if (budget.signal.aborted) throw budget.signal.reason;
-        tasks.push({sourceId:source.id,query,status:'failed'});failures.push({sourceId:source.id,kind:'request_or_validation_failed'});
+        tasks.push({sourceId:source.id,query,status:'failed'});failures.push({sourceId:source.id,kind:e instanceof SourceGate?e.kind:'request_or_validation_failed'});
       }
     }
     await execute(first,intent.subject);

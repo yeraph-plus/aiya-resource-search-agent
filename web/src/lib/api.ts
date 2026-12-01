@@ -1,4 +1,4 @@
-import type { Bootstrap, SettingsSave, SettingsView, SessionView } from './types';
+import type { Bootstrap, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SourceDetail, SourceProfileSave, SourcesView } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -27,6 +27,15 @@ const MESSAGES: Record<string, string> = {
   search_in_progress: '已有搜索正在运行，请稍后再试。',
   request_too_large: '请求内容过长。',
   invalid_search_request: '请求内容不符合要求，请调整后再试。',
+  source_not_ready: '该来源尚不可执行：需要已打包的配方、实例已注册该引擎，并通过探针核验。',
+  invalid_source: '来源资料不符合要求，请检查名称、标签和域名。',
+  invalid_rating: '评分不符合要求：有分值的维度必须填写证据链接；全部未观察时证据须留空。',
+  recipe_not_in_pack: '配方包里没有这个引擎，不能绑定。',
+  hosts_outside_recipe: '已核对域名必须包含配方声明的站点域名。',
+  unknown_source: '来源不存在。',
+  invalid_import: '导入文件格式不正确。',
+  probe_unavailable: '探针需要已配置的搜索服务。',
+  invalid_probe_query: '探针查询须为 1～120 个字符的单行文本。',
 };
 export function messageFor(error: unknown, fallback = '请求失败，请稍后重试。') {
   if (error instanceof ApiError) return MESSAGES[error.code] ?? (error.status >= 500 ? '服务暂时不可用，请稍后重试。' : fallback);
@@ -58,4 +67,15 @@ export const api = {
   saveSettings: (body: SettingsSave) => request<SettingsView>('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) }),
   changeAccount: (body: { username: string; currentPassword: string; newPassword: string }) =>
     request<SessionView>('/api/admin/account', { method: 'PUT', body: JSON.stringify(body) }).then(s => { setCsrf(s.csrfToken); return s; }),
+  sources: () => request<SourcesView>('/api/admin/sources'),
+  source: (id: string) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}`),
+  updateSource: (id: string, body: SourceProfileSave) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}/profile`, { method: 'PUT', body: JSON.stringify(body) }),
+  setSourceEnabled: (id: string, enabled: boolean) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}/enabled`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
+  bindSource: (id: string, body: { engine: string | null; allowedHosts: string[] }) =>
+    request<{ record: SourceDetail; changed: boolean }>(`/api/admin/sources/${encodeURIComponent(id)}/binding`, { method: 'PUT', body: JSON.stringify(body) }),
+  rateSource: (id: string, body: { values: Record<string, number | null>; evidence: string[]; note: string; reviewedOn?: string }) =>
+    request<RatingProfile>(`/api/admin/sources/${encodeURIComponent(id)}/rating`, { method: 'PUT', body: JSON.stringify(body) }),
+  probeSource: (id: string, query: string) => request<{ probe: ProbeResult; source: SourceDetail }>(`/api/admin/sources/${encodeURIComponent(id)}/probe`, { method: 'POST', body: JSON.stringify({ query }) }),
+  checkSources: () => request<CheckReport>('/api/admin/sources/check', { method: 'POST' }),
+  setSourcesPolicy: (expiresAfterDays: number) => request<SourcesView['policy']>('/api/admin/sources/policy', { method: 'PUT', body: JSON.stringify({ expiresAfterDays }) }),
 };

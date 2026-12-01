@@ -94,3 +94,35 @@ test('static files come only from web/dist; missing builds and traversal are not
   const bare=await listen({staticDir:null});
   try{assert.equal((await fetch(bare.base)).status,404);}finally{await bare.close();}
 });
+
+test('source administration is admin-only, CSRF-protected on writes and refuses to enable unconnected sites',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'rsa-sources-api-'));const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+  store.sources.recordInstance({registered:['nyaa','steam','mwmbl','aiya423down','aiyaghxi'],version:'fixture',checkedAt:Date.now(),url:'http://searxng.test/'});
+  const f=await listen({store,staticDir:null,manifestPath:null});
+  const call=(path: string,init: RequestInit = {},cookie = '',csrf = '')=>fetch(f.base+path,{...init,headers:{'content-type':'application/json',...(cookie?{cookie}:{}),...(csrf?{'x-csrf-token':csrf}:{}),...(init.headers as Record<string,string>|undefined)}});
+  try{
+    assert.equal((await fetch(f.base+'/api/admin/sources')).status,401);
+    assert.equal((await call('/api/admin/sources',{method:'PUT',body:'{}'})).status,401);
+    const login=await call('/api/admin/session',{method:'POST',body:JSON.stringify({username:'admin',password:PASSWORD})});
+    const cookieHeader=login.headers.get('set-cookie')!.split(';')[0];
+    const {csrfToken}=await login.json() as {csrfToken:string};
+    const view=await (await call('/api/admin/sources',{},cookieHeader)).json() as {bundleVersion: string;policy: {expiresAfterDays: number};sources: {id: string;assessment: {state: string}}[]};
+    assert.equal(view.sources.length,155);assert.equal(view.policy.expiresAfterDays,30);assert.match(view.bundleVersion,/^[0-9a-f]{16}$/);
+    assert.ok(view.sources.filter(s=>s.assessment.state==='ready').length===5);
+    assert.equal((await call('/api/admin/sources/nyaa/enabled',{method:'PUT',body:JSON.stringify({enabled:false})},cookieHeader)).status,403,'writes need the CSRF token');
+    assert.equal((await call('/api/admin/sources/0cili/enabled',{method:'PUT',body:JSON.stringify({enabled:true})},cookieHeader,csrfToken)).status,409);
+    const off=await call('/api/admin/sources/nyaa/enabled',{method:'PUT',body:JSON.stringify({enabled:false})},cookieHeader,csrfToken);assert.equal(off.status,200);assert.equal(((await off.json()) as {assessment: {state: string}}).assessment.state,'disabled');
+    const bad=await call('/api/admin/sources/nyaa/rating',{method:'PUT',body:JSON.stringify({values:{cleanliness:9},evidence:['https://nyaa.si/'],note:''})},cookieHeader,csrfToken);assert.equal(bad.status,400);
+    const good=await call('/api/admin/sources/nyaa/rating',{method:'PUT',body:JSON.stringify({values:{cleanliness:2,directness:null,accessibility:null,titleClarity:null,linkIntegrity:null},evidence:['https://nyaa.si/?q=x'],note:'抽查'})},cookieHeader,csrfToken);assert.equal(good.status,200);
+    const detail=await (await call('/api/admin/sources/nyaa',{},cookieHeader)).json() as {rating: {reviewer: string};audit: {action: string;actor: string}[]};
+    assert.equal(detail.rating.reviewer,'admin');assert.deepEqual(detail.audit.map(a=>a.action),['rating','disable']);
+    assert.equal((await call('/api/admin/sources/nyaa/binding',{method:'PUT',body:JSON.stringify({engine:'invented',allowedHosts:['a.b']})},cookieHeader,csrfToken)).status,400);
+    assert.equal((await call('/api/admin/sources/0cili/probe',{method:'POST',body:JSON.stringify({query:'x'})},cookieHeader,csrfToken)).status,503,'probe needs a runtime with a configured search backend');
+    const exported=await call('/api/admin/sources/export',{},cookieHeader);assert.equal(exported.status,200);assert.ok((exported.headers.get('content-disposition')??'').includes('attachment'));assert.ok(!((await exported.text()) as string).includes(PASSWORD));
+    const report=await (await call('/api/admin/sources/check',{method:'POST'},cookieHeader,csrfToken)).json() as {ok: boolean;issues: {code: string}[]};
+    assert.equal(report.ok,false);assert.ok(report.issues.some(i=>i.code==='manifest_missing'));
+    assert.equal((await call('/api/admin/sources/policy',{method:'PUT',body:JSON.stringify({expiresAfterDays:14})},cookieHeader,csrfToken)).status,200);
+    assert.equal(store.sources.expiresAfterDays(),14);
+    assert.equal((await call('/api/admin/sources/does-not-exist',{},cookieHeader)).status,404);
+  }finally{await f.close();store.close();await rm(dir,{recursive:true,force:true});}
+});

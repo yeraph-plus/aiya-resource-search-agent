@@ -37,12 +37,12 @@ export class SearxngClient {
       // Do not persist upstream text, which may contain URLs or secrets.
       return { engine: e[0] as string, reason: 'unresponsive' };
     });
-    const observations = raw.results.map((r: any) => {
+    const observations = (raw.results as any[]).map((r: any) => {
       const actual = r.engines ?? (typeof r.engine === 'string' ? [r.engine] : []);
       if (!Array.isArray(actual) || !actual.length || actual.some((e: unknown) => typeof e !== 'string' || !engines.includes(e))) throw new Error('search escaped planned engines or lacks provenance');
       if (typeof r.url !== 'string' || typeof r.title !== 'string') throw new Error('invalid search result');
       const url = canonicalUrl(r.url);
-      return { id: randomUUID(), title: r.title.slice(0, 300), url, snippet: typeof r.content === 'string' ? r.content.slice(0, 1200) : '', engines: [...new Set<string>(actual)], level: 'search_snippet', match: 'candidate' };
+      return { id: randomUUID(), title: r.title.slice(0, 300), url, snippet: typeof r.content === 'string' ? r.content.slice(0, 1200) : '', engines: [...new Set<string>(actual as string[])], level: 'search_snippet', match: 'candidate' };
     });
     const merged = new Map<string, typeof observations[number]>();
     for (const o of observations) { const old = merged.get(o.url); if (old) old.engines = [...new Set([...old.engines, ...o.engines])]; else merged.set(o.url, o); }

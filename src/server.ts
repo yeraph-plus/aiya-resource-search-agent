@@ -10,17 +10,19 @@ import { validateRequest } from './agent.ts';
 import type { AgentRequest, EventSink, PilotSource } from './agent.ts';
 import { openStore } from './storage.ts';
 import type { AppStore, Session } from './storage.ts';
+import type { Instance } from './source-store.ts';
 import { AppError } from './settings.ts';
 
 export type Readiness = {model: boolean;search: boolean;modelTemporarilyStopped?: boolean};
-export type AppRuntime = {sources: PilotSource[];status: () => unknown;readiness?: () => Readiness;run: (request: AgentRequest,budget: Budget,emit: EventSink) => Promise<unknown>};
-export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean};
+export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);status: () => unknown;readiness?: () => Readiness;run: (request: AgentRequest,budget: Budget,emit: EventSink) => Promise<unknown>;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
+export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean;manifestPath?: string|null};
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 const COOKIE = 'rsa_session';
 const MAX_BODY = 60000;
 const TYPES: Record<string,string> = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.txt':'text/plain; charset=utf-8'};
 const STATIC_ROOT = fileURLToPath(new URL('../web/dist/', import.meta.url));
+const MANIFEST_PATH = fileURLToPath(new URL('../docker/searxng/manifest.json', import.meta.url));
 
 type Body = {ok: true;value: any} | {ok: false;status: number;error: string};
 type Handler = (req: IncomingMessage,res: ServerResponse) => Promise<void>;
@@ -67,13 +69,17 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   const publicOrigin=options.publicOrigin&&/^https?:\/\//.test(options.publicOrigin)?options.publicOrigin.replace(/\/$/,''):null;
   const secureCookies=options.secureCookies??Boolean(publicOrigin?.startsWith('https://'));
   const staticDir=options.staticDir===undefined?STATIC_ROOT:options.staticDir;
+  const manifestPath=options.manifestPath===undefined?MANIFEST_PATH:options.manifestPath;
+  // With a store the effective source list is read from SQLite on every call; the test runtime passes a fixed array.
+  const activeSources=(): PilotSource[] => typeof runtime.sources==='function'?runtime.sources():runtime.sources;
+  const readManifest=async()=>{if (!manifestPath) return null;try {return JSON.parse(await readFile(manifestPath,'utf8')) as {sourceBundleVersion: string};} catch {return null;}};
   let active=false;
 
   const readiness=(): Readiness => (runtime.readiness?.() ?? {model:true,search:true}) as Readiness;
   const bootstrap=() => {
     const ready=readiness();
     const settings=store?store.view().settings:null;
-    return {siteName:settings?.siteName??'资源搜索',access:settings?.access??'public',readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sources:runtime.sources.filter(s=>s.enabled).map(s=>({id:s.id,name:s.name}))};
+    return {siteName:settings?.siteName??'资源搜索',access:settings?.access??'public',readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sources:activeSources().filter(s=>s.enabled).map(s=>({id:s.id,name:s.name}))};
   };
   const session=(req: IncomingMessage): Session|null => store?store.session(parseCookies(req.headers.cookie)[COOKIE]):null;
   const csrf=(req: IncomingMessage,s: Session) => req.headers['x-csrf-token']===s.csrf;
@@ -91,7 +97,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       const body=await readJson(req);
       if (!body.ok) {json(res,body.status,{error:body.error});return;}
       let request: AgentRequest;
-      try {request=validateRequest(body.value,runtime.sources);}catch {json(res,400,{error:'invalid_search_request'});return;}
+      try {request=validateRequest(body.value,activeSources());}catch {json(res,400,{error:'invalid_search_request'});return;}
       res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','x-accel-buffering':'no'});res.flushHeaders();
       const caller=new AbortController();res.on('close',()=>caller.abort());budget=new Budget({totalMs:60000},caller.signal);
       const send=(event: string,data: unknown) => {if (!res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
@@ -138,8 +144,52 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       } catch (e) {fail(res,e,'invalid_credentials');}
       return;
     }
+    if (path.startsWith('/api/admin/sources')) {await sourceAdmin(req,res,path,method,current);return;}
     json(res,404,{error:'not_found'});
   };
+
+  // Source administration: the running table lives in SQLite; every write is audited with the session user.
+  async function sourceAdmin(req: IncomingMessage,res: ServerResponse,path: string,method: string|undefined,current: Session) {
+    const sources=store!.sources,instance=()=>sources.instance();
+    const body=async()=>{const b=await readJson(req);if (!b.ok) {json(res,b.status,{error:b.error});return null;}return b.value;};
+    const view=()=>({policy:sources.policy(),bundleVersion:runtime.bundleVersion??sources.bundle.version,recipes:runtime.recipes??sources.bundle.recipes,instance:instance(),sources:sources.list(instance())});
+    try {
+      if (path==='/api/admin/sources' && method==='GET') {json(res,200,view());return;}
+      if (path==='/api/admin/sources/policy' && method==='PUT') {const b=await body();if (b===null)return;sources.setExpiresAfterDays(b);json(res,200,sources.policy());return;}
+      if (path==='/api/admin/sources/check' && method==='POST') {
+        // One read-only GET /config against the configured instance; no search, no model call. An unreachable instance is reported, not hidden.
+        let live: unknown=null, unreachable=false;
+        try {live=await runtime.refreshInstance?.();} catch {unreachable=true;}
+        const report=sources.check(await readManifest(),(live ?? instance()) as Instance|null);
+        if (unreachable) {report.issues.push({code:'instance_unreachable',detail:'SearXNG /config request failed'});report.ok=false;report.fatal++;}
+        json(res,200,report);return;
+      }
+      if (path==='/api/admin/sources/export' && method==='GET') {res.setHeader('content-disposition','attachment; filename="sources-export.json"');json(res,200,sources.exportFile());return;}
+      if (path==='/api/admin/sources/import' && method==='POST') {const b=await body();if (b===null)return;const report=sources.importFile(b,current.username);json(res,200,{report,sources:sources.list(instance())});return;}
+      const match=path.match(/^\/api\/admin\/sources\/([A-Za-z0-9-]{1,41})(?:\/(profile|enabled|binding|rating|probe))?$/);
+      if (!match) {json(res,404,{error:'not_found'});return;}
+      const id=match[1]!,sub=match[2];
+      if (!sub && method==='GET') {json(res,200,sources.get(id,instance()));return;}
+      if (sub==='profile' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.update(id,b,current.username));return;}
+      if (sub==='enabled' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.setEnabled(id,b,current.username));return;}
+      if (sub==='binding' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.bind(id,b,current.username));return;}
+      if (sub==='rating' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.rate(id,b,current.username));return;}
+      if (sub==='probe' && method==='POST') {
+        const b=await body();if (b===null)return;
+        if (!runtime.probe) {json(res,503,{error:'probe_unavailable'});return;}
+        if (active) {json(res,409,{error:'search_in_progress'});return;}
+        active=true;
+        try {
+          const probe=await runtime.probe(id,b?.query) as {status: string;observedCount: number;query: string};
+          // Only an observed, in-scope reply verifies a recipe; the admin decides whether to switch the source on afterwards.
+          if (probe.status==='verified') sources.recordVerification(id,`受控探针：查询“${probe.query}”返回 ${probe.observedCount} 条，均来自已核对域名`,current.username);
+          json(res,200,{probe,source:sources.get(id,instance())});
+        } catch (e) {fail(res,e,'probe_failed');} finally {active=false;}
+        return;
+      }
+      json(res,404,{error:'not_found'});
+    } catch (e) {fail(res,e,'source_update_failed');}
+  }
 
   const server=createServer(async (req: IncomingMessage,res: ServerResponse) => {
     res.setHeader('x-content-type-options','nosniff');
@@ -172,8 +222,8 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   const port=Number(process.env.SEARCH_AGENT_PORT??8798);
   if (!Number.isInteger(port) || port<1024 || port>65535) throw new Error('invalid SEARCH_AGENT_PORT');
   const store=await openStore();
-  const runtime=await createRuntime({snapshot:()=>store.snapshot()});
-  const app=createApp({sources:runtime.sources,status:runtime.status,readiness:runtime.readiness,run:runtime.run},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined});
+  const runtime=await createRuntime({snapshot:()=>store.snapshot(),sources:store.sources});
+  const app=createApp({sources:runtime.sources,status:runtime.status,readiness:runtime.readiness,run:runtime.run,probe:runtime.probe,refreshInstance:runtime.refreshInstance,bundleVersion:runtime.bundleVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
   const host=process.env.APP_HOST??'127.0.0.1';
   app.listen(port,host,()=>console.log(`Resource Search Agent: http://${host}:${port}`));
 }

@@ -1,15 +1,15 @@
 # 批次与执行记录
 
-## 当前批次：R3 重新细化（计划已形成，实现未开始，2026-11-30）
+## 当前批次：R3 实施（R3-A／R3-B 基础已交付，2026-12-01）
 
-用户确认五项方向：容器发布、默认隐藏的主站子域／令牌关联、单管理员和后台日常配置、浏览器历史＋简洁聊天、人工评分与关站，以及应用／SearXNG 两侧源站维护。本批仅改规划与参考记录；现有代码仍为 R2d。
+用户确认五项方向：容器发布、默认隐藏的主站子域／令牌关联、单管理员和后台日常配置、浏览器历史＋简洁聊天、人工评分与关站，以及应用／SearXNG 两侧源站维护。2026-11-30 形成计划；2026-12-01 先做 git 基线提交，随后 R3-A、R3-B 基础落地（见下方记录）。
 
 详细实施合同见 [15 R3 计划](docs/15-r3-plan.md)，两侧维护见 [16 源站维护](docs/16-source-maintenance.md)，只读参考 hah-client 的事实和差异见 [R3 参考记录](research/r3-reference.json)。
 
 | 子批次 | 交付 | 当前状态 |
 | --- | --- | --- |
-| R3-A | SQLite 持久设置、单管理员登录／恢复、API Key 等后台配置 | **基础已交付 2026-12-01**（见下节）；待：模型／搜索连接检查按钮、来源后台（属 R3-B） |
-| R3-B | 后台人工评分／启停、引擎映射、生成配置／manifest、漂移诊断 | 未开始 |
+| R3-A | SQLite 持久设置、单管理员登录／恢复、API Key 等后台配置 | **基础已交付 2026-12-01**（见下节）；待：模型／搜索连接检查按钮 |
+| R3-B | 后台人工评分／启停、引擎映射、生成配置／manifest、漂移诊断 | **基础已交付 2026-12-01**（见下节）；待：容器内应用配置（R3-E）、五源人工抽查 |
 | R3-C | 简洁 chat、本地持久历史、可选标签、按评分每轮默认查 3 个新站 | 未开始 |
 | R3-D | 默认隐身的主站关联、子域票据桥接、余额和每轮幂等扣积分 | 未开始；先核对主站桥接／身份失效／扣费合同 |
 | R3-E | 应用＋SearXNG 容器发布包、初始化、探活、备份恢复、反代文档 | 未开始 |
@@ -33,7 +33,7 @@ R3 明确改变的旧方案：用户不再手选来源；来源先按能力过�
 
 ### R3-A 实施记录（2026-12-01，基础已交付）
 
-用户拍板改用 **shadcn/ui + TS 类型检查**，并说明旧 `web/` 页面是测试产物不保留。shadcn 官方只支持 React（Next／Vite／TanStack／Laravel／React Router／Astro），Preact 移植均为非官方，因此弃用上文 Preact 方案。Git 仓库没有配置 user.name／email，**未做基线提交**，需要用户先设置身份。
+用户拍板改用 **shadcn/ui + TS 类型检查**，并说明旧 `web/` 页面是测试产物不保留。shadcn 官方只支持 React（Next／Vite／TanStack／Laravel／React Router／Astro），Preact 移植均为非官方，因此弃用上文 Preact 方案。Git 仓库当时没有配置 user.name／email，基线提交延后到 R3-B 开始时完成（见下节）。
 
 栈：React 19.3.1、Vite 8.4.0、Tailwind 4.3.5（`@tailwindcss/vite`）、shadcn 4.23.1（radix-nova、Lucide、`tw-animate-css`）、TypeScript 7.0.2、`@types/node@24`。全部为 devDependencies 或被打包进 `web/dist/` 的前端依赖；服务端仍零运行依赖。
 
@@ -47,6 +47,27 @@ R3 明确改变的旧方案：用户不再手选来源；来源先按能力过�
 - 在线：以管理员会话发起 1 次智能搜索，模型调用 HTTP 200（配置确由 SQLite 读出）；SearXNG 因本机 Docker 未运行而不可达，检索分支**未取得在线证据**。共消耗 1 次模型调用（约 13 秒），未报告 usage。
 
 未做／下一步：模型与搜索"连接检查"按钮（需显式标注消耗额度）；`model.endpoint` 字段为预留，运行时不读取；用户页历史仍是内存态（IndexedDB 属 R3-C）；`/api/status`、关键词模式与 demo 控件为迁移来源，R3-C 移除；反向代理与 `PUBLIC_ORIGIN` 的线上配置属 R3-E。
+
+### R3-B 实施记录（2026-12-01，基础已交付）
+
+用户要求"初始化 git 提交，继续下一批"。仓库此前无 user.name／email，已设置**仓库本地**身份 `ckmsr <ckmsr@localhost>`（未改全局配置，可用 `git config user.*` 更正后 `--amend`），基线提交包含 R3-A 全部内容。
+
+运行站表（`src/source-store.ts`，SQLite schema v2）：`sources`／`source_ratings`／`source_audit`／`source_health` 四张表；首次启动把 `sources/catalog.json` 的 155 个站点导入为候选（150 个 `catalog_only`）、把 `sources/registry.json` 五源按现状导入为已启用并带种子核验记录；`sources/ratings.json` 只提供五维策略与有效期默认值（30 天，后台可改 7～365），五源仍全部未评，旧 demo 评分不导入。之后的启动只按 sourceId 补入新目录候选，不触碰管理员编辑、开关与核验记录。
+
+配方包（`sources/recipes.json`，`src/recipes.ts`）：五条配方（内置 nyaa／steam／mwmbl，XPath aiya423down／aiyaghxi，XPath 定义仍在 `sources/searxng-engines.json`）；每条配方有内容摘要 recipeVersion，整包有 bundleVersion；`manifestOf` 与 `managedBlock` 均为确定性输出，两次 `npm run sources:build` 产物 sha256 相同，manifest 不含密钥／代理。`search:up` 改为从配方包生成受管区并写 `docker/searxng/manifest.json`（已忽略）。
+
+状态机（评估而非存储）：`catalog_only`（未绑定、未编辑）→ `recipe_pending`（已编辑或引擎不在配方包）→ `engine_missing`（实例未注册，含"未检查"）→ `verification_pending`（未核验或配方版本已变）→ `cooling_down`（15 分钟内最近 3 次均失败，冷却 10 分钟）→ `ready`／`disabled`。只有 `ready` 进入调度；运行时每轮从库读有效来源，**每次实际请求前再过一次闸门**，关站、冷却、引擎缺失都以失败类型（`source_disabled`／`cooling_down`／`engine_missing`）报告，不当作空结果。启用开关对不可执行来源返回 409 `source_not_ready`；绑定只能选配方包内引擎，已核对域名必须包含配方声明域名，任何绑定变化都作废旧核验。
+
+后台与接口：`/api/admin/sources`（列表＋策略＋配方包＋实例快照）、`/{id}`（详情含评分／审计／请求记录）、`/{id}/profile|enabled|binding|rating`（PUT）、`/{id}/probe`（POST，一次真实请求，只有返回结果全部在已核对域名且引擎来源一致才记核验；正常空不算）、`/check`（POST，只读 GET /config 后比对绑定／配方版本／manifest／实例注册）、`/export|import`（导入默认预览不落库，文件里标为启用的来源若本机不可执行则保持关闭并报告）、`/policy`。写操作全部写审计（操作人、前后值）；评审人与日期由会话和服务器时钟给出，页面不能提交总分或评审人。前端 `web/src/admin/Sources.tsx`：筛选列表（默认已登记来源）、启停、站点资料、引擎绑定与探针、五维评分（未观察／0／1／2＋证据）、审计与请求记录、漂移检查面板；管理后台顶部增加"设置／来源"导航。
+
+命令：`npm run sources:list|export|import|build|check|probe`（`check` 默认读实例，`--offline` 跳过；`import <file>` 落库，加 `--dry-run` 只预览）。
+
+验证证据（分别记录）：
+- 离线：`npm run check` 通过——tsc 0 错误；`node --test` 112/112（新增 `tests/source-store.test.ts` 8 项：种子、启用门禁、绑定与核验作废、评分校验与审计、漂移检查、冷却、导出导入、运行时关站与缺引擎；`tests/server-admin.test.ts` 增 1 项：401／CSRF／409／400／导出不含密码）；verify 26 份 JSON、124 个本地链接。
+- 浏览器：无头 Chrome 登录 `/admin/#sources`，列表 5 条、详情四个页签可切换，0 条 CSP 违规／控制台错误（截图未入库）。
+- 在线：**未取得**——本机 Docker 仍未运行，SearXNG 不可达，漂移检查返回 `instance_unreachable`，探针未对真实站点执行；五源带种子核验只代表 R2d 实测，不是本批复核。
+
+未做／下一步：容器内 config-init 与"待应用"状态属 R3-E；来源接入新站点（目录候选绑定内置引擎→探针→启用）流程已可用但未对真实站点走通；共享额度／队列属 R3-D／F；`priority` 字段仍参与 R2d 排序，R3-C 改为只按人工分；registry.json／ratings.json 仍被 CLI 预览脚本与 verify 读取，R3-C 一并收口。
 
 ## R2d 来源评分与排序（历史记录，2026-11-30）
 

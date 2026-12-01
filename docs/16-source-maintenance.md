@@ -1,6 +1,6 @@
 # R3 源站维护：后台与 SearXNG 的归属
 
-状态：2026-11-30，R3 设计，未实现。本文件是 [R3 计划](15-r3-plan.md) 的来源管理合同。R2d 当前仍读取 registry.json／ratings.json 和两条受管 XPath 配方，不应把本计划写成现有能力。
+状态：2026-11-30 形成 R3 设计；**2026-12-01 R3-B 基础已实现**（运行站表、配方包、后台评分／启停／绑定、探针核验、生成与漂移检查），实际入口见文末"当前实现"。容器内应用配置与"待应用"状态属 R3-E，尚未实现。本文件是 [R3 计划](15-r3-plan.md) 的来源管理合同。
 
 ## 三份资料各管什么
 
@@ -13,7 +13,7 @@
 | 执行配方包 | 版本化发布文件，开发者维护 | 已支持内置引擎名称；自定义 XPath／API 配方、受限请求地址、解析器与配方版本 | 用户侧的选择开关、积分、会话与体验分 |
 | SearXNG 有效配置 | config-init 从配方包＋私有部署配置生成 | engines、唯一 shortcut、超时、JSON 输出、实例 secret／代理 | 第二份人工业务目录或使用 SearXNG weight 替代应用评分 |
 
-现有 registry.json 与 ratings.json 在 R3 迁移为**首次启动的种子／只读样例**，运行时以数据库为准。现有五源保留启用状态，人工分值仍全未评；其他 150 个目录站点以候选／未接通导入，不自动执行。52 个工具、介绍页、配置等非站点条目继续只作目录资料，不伪装成可切换的搜索源。
+现有 registry.json 与 ratings.json 在 R3-B 已成为**首次启动的种子／只读样例**，运行时以数据库为准。现有五源保留启用状态（核验记录来自 R2d 实测登记），人工分值仍全未评；其他 150 个目录站点以 `catalog_only` 导入，不自动执行。52 个工具、介绍页、配置等非站点条目继续只作目录资料，不导入站表。
 
 旧 merge 命令继续生成静态 catalog，不覆盖后台评分、启停或数据库条目。升级时新增候选和新配方只作受控合并：以 sourceId 匹配，保留管理员覆盖、关闭状态和核验记录；域名／配方破坏性变化进入待确认状态，不静默替换正在使用的执行目标。
 
@@ -69,21 +69,21 @@
 
 ## 生成、应用和漂移诊断
 
-拟提供命令语义（名称在实现时落定，当前不可执行）：
+命令已落定（`scripts/sources.ts`，`npm run sources:*`）：
 
-| 操作 | 做什么 | 副作用边界 |
+| 命令 | 做什么 | 副作用边界 |
 | --- | --- | --- |
-| sources:export | 导出可移植的后台站表、评分与核验摘要 | 默认脱敏，不导出密钥／主站令牌 |
-| sources:import | 预览后按 sourceId 导入业务设置 | 校验冲突；不自动启用未接通站点；不覆盖本地秘密 |
-| sources:build-search-config | 从版本化配方生成受管配置和 manifest | 不查询源站、不调用模型、不操纵 Docker |
-| sources:check | 比对数据库绑定、配方版本、manifest 和实例注册 | GET /config 等只读检查；不推理 |
-| sources:probe | 点名一个 sourceId 执行有界测试 | 明确真实检索，不全量扫站或自动扣主站积分 |
+| `sources:export` | 导出可移植的后台站表、评分与核验摘要到 `data/sources-export.json`（`--out=` 可改） | 默认脱敏，不导出密钥／主站令牌 |
+| `sources:import <file>` | 按 sourceId 导入业务设置；`--dry-run` 事务内预演后回滚 | 校验冲突；文件里标为启用但本机不可执行的来源保持关闭并报告；不覆盖本地秘密 |
+| `sources:build` | 从版本化配方生成 manifest（`docker/searxng/manifest.json`）；`--apply` 同时替换私有 settings.yml 的受管区 | 不查询源站、不调用模型、不操纵 Docker；无时间戳与随机量，重复生成一致 |
+| `sources:check` | 比对数据库绑定、配方版本、manifest 和实例注册；默认读一次 GET /config，`--offline` 跳过 | 只读检查；不推理；有问题时退出码 1 |
+| `sources:probe <id> --query=` | 点名一个 sourceId 执行有界测试，通过则写入核验记录 | 明确真实检索，不全量扫站或自动扣主站积分 |
 
-manifest 至少包含 sourceBundleVersion、engineName、sourceId／映射、recipeVersion、配方摘要、预期 SearXNG 镜像版本和生成器版本。摘要只覆盖非敏感配置，不包含 secret／代理认证。相同输入产物可重现，不把当前时间或随机 secret 混入业务版本。
+manifest 包含 sourceBundleVersion、generator、预期 SearXNG 镜像、每个引擎的 engineName／kind／recipeVersion／sourceHosts。摘要只覆盖非敏感配置，不包含 secret／代理认证。相同输入产物可重现，不把当前时间或随机 secret 混入业务版本。
 
-应用启动时校验数据库绑定与当前包，再读取 SearXNG 的已注册引擎。专用配置卷中的 manifest 用来确定生成来源；**SearXNG /config 只能观察注册能力，不能证明 XPath 配方内容与磁盘文件一致**。需要配合本次配置应用／进程重启记录和受控 probe，不能单凭名字相同就声称已加载同一配方。
+应用启动时校验数据库绑定与当前包，再读取 SearXNG 的已注册引擎：运行时每次发现实例（或后台"检查实例"）都把注册结果写回库，来源状态里的"实例缺引擎"以此为准；**SearXNG /config 只能观察注册能力，不能证明 XPath 配方内容与磁盘文件一致**，因此后台只显示 `engine_missing`／`verification_pending`，不显示"已加载同一配方"。
 
-受管部署的推荐方式：应用包持有全部已批准配方；config-init 写入专用配置卷；SearXNG 只读挂载该产物。业务开关和评分留在数据库，日常关站无需重启 SearXNG。配方包升级／实例 secret 或搜索代理变更才生成新版本并要求部署者执行对应服务重建；界面显示 desiredVersion／lastVerifiedVersion 与待应用状态。
+受管部署的推荐方式（R3-E 实现容器时落地）：应用包持有全部已批准配方；config-init 写入专用配置卷；SearXNG 只读挂载该产物。业务开关和评分留在数据库，日常关站无需重启 SearXNG。配方包升级／实例 secret 或搜索代理变更才生成新版本并要求部署者执行对应服务重建；界面显示 desiredVersion／lastVerifiedVersion 与待应用状态。
 
 Web 进程不得挂 Docker socket 或拿宿主 Docker 管理权限。后台只能保存需要应用的设置和生成受限导出；部署者在宿主运行文档里的配置应用命令。生成失败保留旧配置，启动验证失败可回退上一版，不能把一个空 engines 段写成“成功”。
 
@@ -117,6 +117,18 @@ Web 进程不得挂 Docker socket 或拿宿主 Docker 管理权限。后台只�
 
 R3-B 要证明：业务表只有一个运行真源；后台不能启用不存在的配方；旧分不会变成新分；无 Key／无主站的普通模式能维护来源；关站后不会再调度；生成确定性且不泄漏私有配置；缺引擎／旧配方不被当正常空；容器更新保留人工设置与禁用状态。
 
-R3-C 要证明：同一目标“继续”不会再遍历已完成来源；查询条件变更会重新筛选；评分改变只影响新轮；关闭来源对等待中的轮次也有效；进度 cursor 不可用于越权启用来源或扩大预算。假数据通过与真实配方成功分别报告。
+R3-C 要证明：同一目标"继续"不会再遍历已完成来源；查询条件变更会重新筛选；评分改变只影响新轮；关闭来源对等待中的轮次也有效；进度 cursor 不可用于越权启用来源或扩大预算。假数据通过与真实配方成功分别报告。
 
-官方依据来自 [来源登记](../research/source-register.json) 中的 S1、S29、S34、S35；实际当前实现以 [R2d 规则](14-source-ranking.md) 与 scripts/setup-searxng.ts 为准。
+## 当前实现（R3-B，2026-12-01）
+
+| 合同项 | 实现与证据 | 未覆盖 |
+| --- | --- | --- |
+| 单一运行真源 | `src/source-store.ts`；运行时每轮 `effectiveSources()`，离线测试验证关站后下一请求不再发出 | `priority` 仍参与排序（R3-C 改） |
+| 未接通不能启用 | 启用开关对非可执行来源 409；绑定仅限配方包内引擎；离线与 HTTP 测试覆盖 | 新站点真实接入（绑定→探针→启用）未对真实站点走通 |
+| 评分可追溯 | 评分只收五维＋证据；评审人／日期由服务端给出；`source_audit` 记录前后值；导出／导入与过期规则有测试 | 五源人工抽查尚未进行 |
+| 关站即停 | 请求前重过闸门；`source_disabled`／`engine_missing`／`cooling_down` 作为失败类型返回，不当空结果 | 等待队列（R3-C）尚未存在 |
+| 生成确定且不泄密 | `manifestOf`／`managedBlock` 无时间戳；两次生成 sha256 相同；manifest 不含 secret／代理 | 容器内 config-init 与"待应用"（R3-E） |
+| 缺引擎／旧配方不当空 | 状态 `engine_missing`／`verification_pending`；探针区分 `engine_missing` 与 `empty_or_partial`；漂移检查报告 `recipe_changed` | 真实实例比对未执行（本机 Docker 未运行） |
+| 升级保留设置 | 启动只按 sourceId 补入新候选；导入预演事务回滚 | 容器更新场景（R3-E） |
+
+官方依据来自 [来源登记](../research/source-register.json) 中的 S1、S29、S34、S35；实际当前实现以 [R2d 规则](14-source-ranking.md) 与 scripts/sources.ts 为准。

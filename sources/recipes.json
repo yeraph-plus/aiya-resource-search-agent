@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "generator": "resource-search-agent/1",
+  "searxngImage": "ghcr.io/searxng/searxng@sha256:932f69dca010db9880bddebb2171f05d8e1a25d04a59149ff65409993d680024",
+  "recipes": [
+    {"engineName": "nyaa", "kind": "builtin", "sourceHosts": ["nyaa.si"]},
+    {"engineName": "steam", "kind": "builtin", "sourceHosts": ["store.steampowered.com"]},
+    {"engineName": "mwmbl", "kind": "builtin", "sourceHosts": []},
+    {"engineName": "aiya423down", "kind": "xpath", "sourceHosts": ["www.423down.com"]},
+    {"engineName": "aiyaghxi", "kind": "xpath", "sourceHosts": ["www.ghxi.com"]}
+  ]
+}

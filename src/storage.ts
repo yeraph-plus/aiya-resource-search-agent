@@ -4,6 +4,9 @@ import { mkdir, readFile, writeFile, stat, chmod } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { AppError, SECRET_NAMES, initialSettings, runtimeConfig, validateSettings, validateSecrets } from './settings.ts';
 import type { Settings, Secrets, SecretName } from './settings.ts';
+import { SourceStore } from './source-store.ts';
+import { loadBundle } from './recipes.ts';
+import type { Bundle } from './recipes.ts';
 const digest=(value: string)=>createHash('sha256').update(value).digest('hex');
 const random=()=>randomBytes(32).toString('base64url');
 const SESSION_MS=8*60*60*1000;
@@ -24,10 +27,12 @@ async function passwordMatches(password: unknown,hash: string) {
 }
 export type Session={digest: string;username: string;csrf: string};
 export class AppStore {
-  db: DatabaseSync; key: Buffer; dataDir: string; now: ()=>number;
-  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now) {this.db=db;this.key=key;this.dataDir=dataDir;this.now=now;}
+  db: DatabaseSync; key: Buffer; dataDir: string; now: ()=>number; sources: SourceStore;
+  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now,bundle: Bundle) {this.db=db;this.key=key;this.dataDir=dataDir;this.now=now;this.sources=new SourceStore(this,bundle);}
   close(){this.db.close();}
   transaction<T>(fn: ()=>T): T {this.db.exec('BEGIN IMMEDIATE');try{const out=fn();this.db.exec('COMMIT');return out;}catch(e){this.db.exec('ROLLBACK');throw e;}}
+  // Runs a write path and rolls everything back: previews for imports. Nothing here may reach the network.
+  preview<T>(fn: ()=>T): T {this.db.exec('BEGIN IMMEDIATE');try{const out=fn();this.db.exec('ROLLBACK');return out;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   seal(name: string,value: string) {const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',this.key,iv);cipher.setAAD(Buffer.from('resource-search-agent:v1:'+name));const body=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64');}
   unseal(name: string,value: string) {const data=Buffer.from(value,'base64');const cipher=createDecipheriv('aes-256-gcm',this.key,data.subarray(0,12));cipher.setAAD(Buffer.from('resource-search-agent:v1:'+name));cipher.setAuthTag(data.subarray(12,28));return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString('utf8');}
   secret(name: SecretName) {const row=this.db.prepare('SELECT value FROM secrets WHERE name=?').get(name) as any;return row?this.unseal(name,row.value):'';}
@@ -90,16 +95,23 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
     await mkdir(dirname(keyPath),{recursive:true,mode:0o700});await writeFile(keyPath,randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
   }
   const hex=(await readFile(keyPath,'utf8')).trim();if(!/^[a-f0-9]{64}$/i.test(hex))throw new Error('master key must contain 64 hex characters');
-  const db=new DatabaseSync(dbPath);const store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now);
+  const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle);
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>1)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>2)throw new Error('database version is newer than this app');
     db.exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS admin(id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL,password_hash TEXT NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,expires INTEGER NOT NULL,revision INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,since INTEGER NOT NULL,attempts INTEGER NOT NULL); PRAGMA user_version=1;`);
+      CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,since INTEGER NOT NULL,attempts INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,tasks TEXT NOT NULL,resource_kinds TEXT NOT NULL,deliveries TEXT NOT NULL,role TEXT NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS source_ratings(source_id TEXT PRIMARY KEY,reviewed_on TEXT NOT NULL,reviewer TEXT NOT NULL,basis TEXT NOT NULL,evidence TEXT NOT NULL,note TEXT NOT NULL,dimension_values TEXT NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS source_audit(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,at INTEGER NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,before TEXT NOT NULL,after TEXT NOT NULL);
+      CREATE INDEX IF NOT EXISTS source_audit_source ON source_audit(source_id,id);
+      CREATE TABLE IF NOT EXISTS source_health(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,engine TEXT,recipe_version TEXT,outcome TEXT NOT NULL,at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS source_health_source ON source_health(source_id,id);
+      PRAGMA user_version=2;`);
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));
@@ -112,6 +124,9 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       if(!password){password=random();await writeFile(resolve(dataDir,'bootstrap-admin.txt'),password+'\n',{flag:'wx',mode:0o600});}
       const hash=await passwordHash(password);db.prepare('INSERT INTO admin VALUES(1,?,?,1)').run(username,hash);
     }
+    // Seeds are read-only inputs: the catalog supplies candidates, the registry the current pilot, ratings.json the policy.
+    const read=async(name: string)=>JSON.parse(await readFile(new URL('../sources/'+name,import.meta.url),'utf8'));
+    store.sources.seed(await read('catalog.json'),await read('registry.json'));
     await chmod(dbPath,0o600);store.snapshot();return store;
   }catch(e){db.close();throw e;}
 }
