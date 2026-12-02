@@ -16,7 +16,14 @@ type Search = SettingsData['search'];
 const PROVIDERS = [{ value: 'groq', label: 'Groq' }, { value: 'cloudflare', label: 'Cloudflare Workers AI' }];
 const JSON_MODES = [{ value: 'prompt', label: '提示词 JSON 模式（通用）' }, { value: 'json_object', label: 'json_object（需提供方支持）' }];
 const EFFORTS = ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-const ACCESS = [{ value: 'admin', label: '仅管理员可搜索' }, { value: 'public', label: '对访客开放' }];
+const BASE_ACCESS = [{ value: 'admin', label: '仅管理员可搜索' }, { value: 'public', label: '对访客开放' }];
+const CORE_ACCESS = { value: 'core', label: '主站关联（凭主站登录，按轮扣积分）' };
+const SITE_CHECKS: Record<string, string> = {
+  service_key_accepted: '服务令牌已被主站接受。',
+  site_not_configured: '主站拒绝了服务令牌（或尚未填写服务地址／令牌），请核对后重新填写。',
+  site_unavailable: '连不上主站或应答异常，请检查服务地址与网络。',
+  unexpected_answer: '主站应答不符合约定，请确认地址指向主站而非其他站点。',
+};
 
 export function Settings() {
   const [view, setView] = useState<SettingsView | null>(null);
@@ -27,6 +34,7 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [account, setAccount] = useState({ username: '', currentPassword: '', newPassword: '', confirm: '' });
+  const [siteCheck, setSiteCheck] = useState<{ busy: boolean; ok: boolean; text: string } | null>(null);
 
   function load() {
     api.settings().then(v => { setView(v); setDraft(v.settings); setEdits({}); setError(null); setConflict(false); }).catch(e => setError(messageFor(e)));
@@ -37,6 +45,21 @@ export function Settings() {
   const dirty = JSON.stringify(draft) !== JSON.stringify(view.settings) || Object.keys(edits).length > 0;
   function patchModel(patch: Partial<Model>) { setDraft(d => d ? { ...d, model: { ...d.model, ...patch } } : d); }
   function patchSearch(patch: Partial<Search>) { setDraft(d => d ? { ...d, search: { ...d.search, ...patch } } : d); }
+  function patchSite(patch: Partial<SettingsData['site']>) { setDraft(d => d ? { ...d, site: { ...d.site, ...patch } } : d); }
+  const coreAllowed = view.capabilities.siteIntegration;
+  const ACCESS = coreAllowed
+    ? [...BASE_ACCESS, CORE_ACCESS]
+    : view.settings.access === 'core'
+      ? [...BASE_ACCESS, { value: 'core', label: '主站关联（部署已关闭此能力）' }]
+      : BASE_ACCESS;
+  const runSiteCheck = async () => {
+    setBusy(true);
+    try {
+      const r = await api.siteCheck();
+      setSiteCheck({ busy: false, ok: r.ok, text: SITE_CHECKS[r.code] ?? (r.ok ? '检查通过。' : `检查未通过（${r.code}）。`) });
+    } catch (e) { setSiteCheck({ busy: false, ok: false, text: messageFor(e) }); }
+    finally { setBusy(false); }
+  };
   function setEdit(name: SecretName, edit: SecretEdit | null) {
     setEdits(all => { const next = { ...all }; if (edit) next[name] = edit; else delete next[name]; return next; });
   }
@@ -68,6 +91,7 @@ export function Settings() {
         <TabsList>
           <TabsTrigger value="model">模型</TabsTrigger>
           <TabsTrigger value="search">搜索</TabsTrigger>
+          <TabsTrigger value="site">主站</TabsTrigger>
           <TabsTrigger value="admin">管理</TabsTrigger>
         </TabsList>
         <TabsContent value="model" className="mt-4">
@@ -123,6 +147,37 @@ export function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+        <TabsContent value="site" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>主站关联</CardTitle>
+              <CardDescription>
+                {coreAllowed
+                  ? '选择“主站关联”访问范围后，访客凭主站登录使用搜索，每轮在检索前扣积分。主站不可用时不会降级为免费搜索。'
+                  : '当前部署未打开主站关联能力（SITE_INTEGRATION_ENABLED），以下配置仅可保存，不会生效。'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <Field label="主站服务地址" htmlFor="serviceUrl" hint="主站集成接口的根地址，不带 /wp-json，例如 https://example.com（服务端会补上 /wp-json/aiya/integrations/v1）。">
+                <Input id="serviceUrl" value={draft.site.serviceUrl} onChange={e => patchSite({ serviceUrl: e.target.value })} placeholder="https://" maxLength={500} />
+              </Field>
+              <Field label="主站登录页" htmlFor="loginUrl" hint="未登录的访客会被引导到这个地址登录；登录后回到本站即可。">
+                <Input id="loginUrl" value={draft.site.loginUrl} onChange={e => patchSite({ loginUrl: e.target.value })} placeholder="https://example.com/login" maxLength={500} />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <NumberField label="每轮积分（0～100000）" value={draft.site.pricePerRound} min={0} max={100000} onChange={v => patchSite({ pricePerRound: v })} />
+                <div className="flex items-end pb-6"><p className="text-xs text-muted-foreground">0 表示免费。管理员自己的搜索不扣积分。</p></div>
+              </div>
+              <SecretField label="主站服务令牌" secret={view.secrets.siteServiceKey} edit={edits.siteServiceKey} onChange={e => setEdit('siteServiceKey', e)} hint="由主站签发，用于兑换登录票据和扣费；只写不读。" />
+              <div className="space-y-2">
+                <Button type="button" variant="outline" disabled={busy || dirty} onClick={runSiteCheck}>{siteCheck?.busy ? '检查中…' : '检查主站连接'}</Button>
+                {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
+                {siteCheck && !siteCheck.busy && <Alert variant={siteCheck.ok ? 'default' : 'destructive'}><AlertDescription>{siteCheck.text}</AlertDescription></Alert>}
+                <p className="text-xs text-muted-foreground">检查只做一次票据兑换探测，不会扣积分。</p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
         <TabsContent value="admin" className="mt-4 space-y-4">
           <Card>
             <CardHeader>
@@ -136,6 +191,12 @@ export function Settings() {
                   <Select id="access" value={draft.access} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
                 </Field>
               </div>
+              {draft.access === 'core' && !coreAllowed && (
+                <Alert><AlertDescription>当前部署已关闭主站关联能力，保存的主站关联设置会按“仅管理员可搜索”运行。</AlertDescription></Alert>
+              )}
+              {draft.access === 'core' && coreAllowed && !view.readiness.site && (
+                <Alert><AlertDescription>主站关联尚未配置完整（服务地址、登录页、服务令牌），保存前需要补全。</AlertDescription></Alert>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -174,10 +235,15 @@ function Readiness({ view }: { view: SettingsView }) {
     <span className="inline-flex items-center gap-1 text-sm">{ok ? <CheckCircle2 className="size-4 text-emerald-600" /> : <XCircle className="size-4 text-destructive" />}{label}{ok ? '已配置' : '未配置'}</span>
   );
   const ready = view.readiness.model && view.readiness.search;
+  const siteNeeded = view.settings.access === 'core';
   return (
-    <Alert>
+    <Alert variant={ready && (!siteNeeded || view.readiness.site) ? 'default' : 'destructive'}>
       <AlertTitle>{ready ? '服务已就绪' : '服务尚未就绪'}</AlertTitle>
-      <AlertDescription className="flex flex-wrap gap-4">{item(view.readiness.model, '模型')}{item(view.readiness.search, '搜索')}{!ready && <span>未就绪时前台不能发起搜索，但后台始终可用。</span>}</AlertDescription>
+      <AlertDescription className="flex flex-wrap gap-4">
+        {item(view.readiness.model, '模型')}{item(view.readiness.search, '搜索')}
+        {siteNeeded && item(view.readiness.site, '主站')}
+        {!ready && <span>未就绪时前台不能发起搜索，但后台始终可用。</span>}
+      </AlertDescription>
     </Alert>
   );
 }

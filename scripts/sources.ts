@@ -24,7 +24,7 @@ async function withStore<T>(fn: (store: Awaited<ReturnType<typeof openStore>>) =
   try {return await fn(store);} finally {store.close();}
 }
 async function liveInstance(store: Awaited<ReturnType<typeof openStore>>) {
-  const search=runtimeConfig(store.view().settings,{modelKey:'',cloudflareAccount:'',searchToken:store.secret('searchToken')}).search;
+  const search=runtimeConfig(store.view().settings,{modelKey:'',cloudflareAccount:'',searchToken:store.secret('searchToken'),siteServiceKey:''}).search;
   if(!search) return null;
   const backend=new SearxngClient({...search,engines:[]});
   const budget=new Budget({totalMs:15000});

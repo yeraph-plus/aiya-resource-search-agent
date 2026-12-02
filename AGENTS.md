@@ -1,6 +1,6 @@
 # Resource Search Agent 工作约定
 
-本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）与 R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）已落地；主站关联（D）、容器（E）与整体验收（F）仍未实现；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md 与 docs/17-frontend-stack.md。同名、续作、原声带和版本按用户要求并列展示。
+本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）与 R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）已落地；容器（E）与整体验收（F）仍未实现，主站关联未做真实主站在线验收；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md 与 docs/17-frontend-stack.md。同名、续作、原声带和版本按用户要求并列展示。
 
 - 工作范围为本目录。旧参考目录仅用于按需读取：`../search-agent-probe`、`../resource-chat-for-worker`、`../publisher/skills`、`../SKILLS_ME`。不修改、运行或导入它们的实现。
 - 站长指定的方向：面向他人的线上搜索服务；优先 Groq、Cloudflare Workers AI 等免费额度渠道和小模型；本机发帖技能属于第二批。
@@ -32,7 +32,8 @@
 
 - R3-B 来源规则：状态机 catalog_only／recipe_pending／engine_missing／verification_pending／cooling_down／ready／disabled，只有 ready 进入调度；运行时每次实际请求前重过闸门，关站／冷却／缺引擎都记为失败类型而非空结果。启用开关对不可执行来源返回 409；绑定只能选配方包内引擎且域名须包含配方声明域名，绑定变化即作废核验；核验只由探针（结果全部在已核对域名）写入，正常空不算。评分只收五维 0／1／2／null＋证据，评审人、日期和总分由服务端给出；所有写操作进 source_audit。禁止从搜索非空或旧分数推测新分数。
 - src/ranking.ts 为评分计算与结果排序真源（source-order-r1）；R3-C 起站点调度**只按人工有效分**（`byQuality`：降序，同分 sourceId），旧 priority、prefer 与角色不参与。sources:rank 离线预览读种子文件，不代表库内评分。
-- R3-C 分轮规则：`src/rounds.ts`（`runRound`）与 `src/cursor.ts`（HMAC cursor，生产密钥由主密钥派生，有效期 12 小时）。每轮取 `search.sitesPerRound`（1～5，默认 3）个未查来源，并发 2，每源请求前重过闸门；纯"继续"不做意图提取，"重试"才重新纳入失败源，同目标的其他话不搜索，改目标按新任务重置。cursor 只带进度，不授权任何东西；`bad_signature` 返回 400 `invalid_cursor`，过期则从头开始并在结果里说明。HTTP 只有 `POST /api/chat/rounds`（`/api/search`、`/api/status` 已删除）；同 roundId 同内容 10 分钟内进程内重放。每轮报告 `eval/runs/*-round-<id>.json` **只含元数据**。未做：`/api/chat/rounds/{id}`、持久幂等与排队（随 R3-D）。
+- R3-C 分轮规则：`src/rounds.ts`（`runRound`）与 `src/cursor.ts`（HMAC cursor，生产密钥由主密钥派生，有效期 12 小时）。每轮取 `search.sitesPerRound`（1～5，默认 3）个未查来源，并发 2，每源请求前重过闸门；纯"继续"不做意图提取，"重试"才重新纳入失败源，同目标的其他话不搜索，改目标按新任务重置。cursor 只带进度，不授权任何东西；`bad_signature` 返回 400 `invalid_cursor`，过期则从头开始并在结果里说明。HTTP 只有 `POST /api/chat/rounds`（`/api/search`、`/api/status` 已删除）；同 roundId 同内容 10 分钟内进程内重放。每轮报告 `eval/runs/*-round-<id>.json` **只含元数据**。轮次幂等自 R3-D 起持久化（见下）；未做：`/api/chat/rounds/{id}`、排队。
+- R3-D 主站关联规则（2026-12-02，按用户要求沿用 hah-client 同款设计）：部署开关 `SITE_INTEGRATION_ENABLED=1`（cookie 名 `SITE_SESSION_COOKIE`，默认 `aiya_session`）只决定后台能否选 `access='core'`；关闭时库里若存着 core 按 admin 运行。身份：读主站写在**注册根域**的登录 cookie → `POST /auth/tickets` 签 60 秒一次性票据 → 服务令牌 `redeem`；**没有跳转桥接、没有 `/api/site/*`**。管理员登录沿用 R3-A 应用会话，不与主站身份互通。`src/site.ts` 身份缓存 60 秒／失败 15 秒；`src/ledger.ts` 状态机，dedupe＝`rsr:`＋sha256(instanceId:owner:roundId) 前 48 位、ref＝`search:<roundId>`、source＝`search_round`，`rounds` 表保留 400 天不存原文。扣费点在意图提取后、SearXNG 批次前；refused／unknown 不查来源，unknown 只允许同 roundId 重试 ≤4 次，refused 可重认领 ≤20 次；崩溃后同轮返回 `round_interrupted`，重启后已完成轮次返回 `round_already_completed`，都不再扣费、不重跑。**core 配置失效或主站失联一律 fail-closed，不降级为免费游客**（与 hah-client 的差异，保留）。服务令牌与 bearer 永不进浏览器、不写日志；前端历史按主站用户分库。真实主站在线验收未做，需用户提供测试环境；对主站仓库只读。
 - 来源维护命令：`npm run sources:list|export|import|build|check|probe`（`scripts/sources.ts`）；build 与 search:up 的产物确定性，重复生成必须一致，manifest 不含密钥。容器内 config-init 属 R3-E，Web 进程不持有 Docker socket。
 
 - 2026-11-30 R3 按用户要求重写，详细计划见 docs/15-r3-plan.md、docs/16-source-maintenance.md；后续按 R3-A～F 实施，不能把计划描述成已交付。
@@ -44,4 +45,4 @@
 - R3 固定方向：Node 应用＋私有 SearXNG 容器；单实例 SQLite；单管理员后台维护日常 API 配置；普通自部署填部署者自己的 Key；默认隐藏的可选主站关联（子域＋后端服务令牌），关闭时零主站依赖。hah-client 仅按用户此次授权只读参考，不修改或运行。
 - R3 用户端只留本地历史和一个 chat，类型／目标可选标签，无来源选择控件。实际来源先过能力／范围门禁，再按人工有效分降序，同分 sourceId；默认每轮 3 个新站（后台可改 1～5）、源并发 2，继续对话查下一批，不自动扫完。旧 priority 排序只属于 R2d。以上自 R3-C 起已在运行代码生效。
 - R3 来源业务设置／评分真源已在 SQLite（R3-B），registry.json／ratings.json 只作首次种子；SearXNG 配方随版本维护并生成配置。后台关站不依赖 Docker 重启；未接通站不能启用。Web 不持有 Docker socket，不上传执行脚本。
-- R3 全文历史仅在浏览器 IndexedDB；后端安全、共享额度和扣费幂等元数据须持久化，不把“本地历史”误解为服务端不能存配置。主站 service token 永不进访客页面，子域部署不自动证明用户身份；正式票据桥接和扣费去重合同须核对后验收。
+- R3 全文历史仅在浏览器 IndexedDB；后端安全、共享额度和扣费幂等元数据须持久化，不把“本地历史”误解为服务端不能存配置。主站 service token 永不进访客页面；子域身份依赖主站把登录 cookie 写在注册根域（2026-12-02 已核实），扣费去重合同已对照主站正式代码核实，但真实主站下的在线验收仍未做。

@@ -2,14 +2,20 @@ import { randomBytes, createHash, createCipheriv, createDecipheriv, scrypt, timi
 import { DatabaseSync } from 'node:sqlite';
 import { mkdir, readFile, writeFile, stat, chmod } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { AppError, SECRET_NAMES, initialSettings, runtimeConfig, validateSettings, validateSecrets } from './settings.ts';
-import type { Settings, Secrets, SecretName } from './settings.ts';
+import { AppError, DEFAULT_CAPABILITIES, SECRET_NAMES, initialSettings, runtimeConfig, siteComplete, validateSettings, validateSecrets } from './settings.ts';
+import type { Capabilities, Settings, Secrets, SecretName } from './settings.ts';
 import { SourceStore } from './source-store.ts';
+import { RoundLedger, newInstanceId } from './ledger.ts';
 import { loadBundle } from './recipes.ts';
 import type { Bundle } from './recipes.ts';
 const digest=(value: string)=>createHash('sha256').update(value).digest('hex');
 const random=()=>randomBytes(32).toString('base64url');
 const SESSION_MS=8*60*60*1000;
+export function capabilitiesFromEnv(env: Record<string,string|undefined>): Capabilities {
+  const cookie=(env.SITE_SESSION_COOKIE??'aiya_session').trim();
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(cookie))throw new Error('SITE_SESSION_COOKIE must be a cookie name');
+  return {siteIntegration:env.SITE_INTEGRATION_ENABLED==='1',sessionCookie:cookie};
+}
 function validPassword(value: unknown): asserts value is string {
   if(typeof value!=='string'||value.length<12||value.length>256)throw new AppError(400,'password_length');
 }
@@ -27,8 +33,12 @@ async function passwordMatches(password: unknown,hash: string) {
 }
 export type Session={digest: string;username: string;csrf: string};
 export class AppStore {
-  db: DatabaseSync; key: Buffer; dataDir: string; now: ()=>number; sources: SourceStore;
-  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now,bundle: Bundle) {this.db=db;this.key=key;this.dataDir=dataDir;this.now=now;this.sources=new SourceStore(this,bundle);}
+  db: DatabaseSync; key: Buffer; dataDir: string; now: ()=>number; sources: SourceStore; rounds: RoundLedger;
+  capabilities: Capabilities; instanceId: string;
+  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now,bundle: Bundle,capabilities: Capabilities=DEFAULT_CAPABILITIES,instanceId: string=newInstanceId()) {
+    this.db=db;this.key=key;this.dataDir=dataDir;this.now=now;this.capabilities=capabilities;this.instanceId=instanceId;
+    this.sources=new SourceStore(this,bundle);this.rounds=new RoundLedger(this);
+  }
   close(){this.db.close();}
   transaction<T>(fn: ()=>T): T {this.db.exec('BEGIN IMMEDIATE');try{const out=fn();this.db.exec('COMMIT');return out;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   // Runs a write path and rolls everything back: previews for imports. Nothing here may reach the network.
@@ -37,8 +47,8 @@ export class AppStore {
   unseal(name: string,value: string) {const data=Buffer.from(value,'base64');const cipher=createDecipheriv('aes-256-gcm',this.key,data.subarray(0,12));cipher.setAAD(Buffer.from('resource-search-agent:v1:'+name));cipher.setAuthTag(data.subarray(12,28));return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString('utf8');}
   secret(name: SecretName) {const row=this.db.prepare('SELECT value FROM secrets WHERE name=?').get(name) as any;return row?this.unseal(name,row.value):'';}
   privateSettings() {const row=this.db.prepare('SELECT version,value FROM settings WHERE id=1').get() as any;const secrets=Object.fromEntries(SECRET_NAMES.map(n=>[n,this.secret(n)])) as Secrets;return {version:row.version as number,settings:validateSettings(JSON.parse(row.value)),secrets};}
-  snapshot() {const row=this.privateSettings();return {version:row.version,settings:row.settings,...runtimeConfig(row.settings,row.secrets)};}
-  view() {const row=this.privateSettings(),config=runtimeConfig(row.settings,row.secrets);return {version:row.version,settings:row.settings,secrets:Object.fromEntries(SECRET_NAMES.map(name=>[name,{configured:Boolean(row.secrets[name]),suffix:row.secrets[name]?row.secrets[name].slice(-4):''}])),readiness:{model:Boolean(config.model),search:Boolean(config.search)}};}
+  snapshot() {const row=this.privateSettings();return {version:row.version,settings:row.settings,...runtimeConfig(row.settings,row.secrets,this.capabilities)};}
+  view() {const row=this.privateSettings(),config=runtimeConfig(row.settings,row.secrets,this.capabilities);return {version:row.version,settings:row.settings,secrets:Object.fromEntries(SECRET_NAMES.map(name=>[name,{configured:Boolean(row.secrets[name]),suffix:row.secrets[name]?row.secrets[name].slice(-4):''}])),readiness:{model:Boolean(config.model),search:Boolean(config.search),site:Boolean(config.site)},capabilities:{siteIntegration:this.capabilities.siteIntegration}};}
   save(raw: any) {
     if(!raw||!Number.isInteger(raw.expectedVersion)||!raw.secrets||typeof raw.secrets!=='object'||Array.isArray(raw.secrets)||Object.keys(raw).some(k=>!['expectedVersion','settings','secrets'].includes(k))||Object.keys(raw.secrets).some(k=>!SECRET_NAMES.includes(k as SecretName)))throw new AppError(400,'invalid_settings');
     const settings=validateSettings(raw.settings);
@@ -48,6 +58,11 @@ export class AppStore {
       for(const name of SECRET_NAMES){const edit=raw.secrets[name];if(edit===undefined)continue;if(!edit||typeof edit!=='object'||Array.isArray(edit)||Object.keys(edit).some(k=>!['value','clear'].includes(k))||typeof edit.value!=='string'||typeof edit.clear!=='boolean'||(edit.clear&&edit.value.trim()))throw new AppError(400,'invalid_secret_edit');if(edit.clear)secrets[name]='';else if(edit.value.trim())secrets[name]=edit.value.trim();}
       validateSecrets(secrets);
       if((old.settings.model.provider!==settings.model.provider||old.settings.model.endpoint!==settings.model.endpoint)&&old.secrets.modelKey&&!raw.secrets.modelKey?.clear&&!raw.secrets.modelKey?.value?.trim())throw new AppError(400,'replace_key_for_provider_change');
+      // core mode needs the deployment switch and a complete configuration; a stored core row stays readable without the switch.
+      if(settings.access==='core') {
+        if(old.settings.access!=='core'&&!this.capabilities.siteIntegration)throw new AppError(400,'site_integration_disabled');
+        if(!siteComplete(settings,secrets))throw new AppError(400,'site_incomplete');
+      }
       this.db.prepare('UPDATE settings SET version=version+1,value=? WHERE id=1').run(JSON.stringify(settings));
       for(const name of SECRET_NAMES){if(secrets[name])this.db.prepare('INSERT INTO secrets(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value').run(name,this.seal(name,secrets[name]));else this.db.prepare('DELETE FROM secrets WHERE name=?').run(name);}
       return this.view();
@@ -86,7 +101,7 @@ export class AppStore {
   async resetAdmin(username: string,password: string){validUsername(username);const hash=await passwordHash(password);this.transaction(()=>{this.db.prepare('UPDATE admin SET username=?,password_hash=?,revision=revision+1 WHERE id=1').run(username,hash);this.db.exec('DELETE FROM sessions; DELETE FROM login_limits');});}
 }
 async function exists(path: string){try{await stat(path);return true;}catch(e:any){if(e.code==='ENOENT')return false;throw e;}}
-export async function openStore(options: {dataDir?:string;env?:Record<string,string|undefined>;now?:()=>number}={}) {
+export async function openStore(options: {dataDir?:string;env?:Record<string,string|undefined>;now?:()=>number;capabilities?:Capabilities}={}) {
   const env=options.env??process.env,dataDir=resolve(options.dataDir??env.APP_DATA_DIR??new URL('../data/',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
   await mkdir(dataDir,{recursive:true,mode:0o700});
   const dbPath=resolve(dataDir,'app.sqlite'),existing=await exists(dbPath),keyPath=resolve(env.APP_MASTER_KEY_FILE??resolve(dataDir,'master.key'));
@@ -95,10 +110,10 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
     await mkdir(dirname(keyPath),{recursive:true,mode:0o700});await writeFile(keyPath,randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
   }
   const hex=(await readFile(keyPath,'utf8')).trim();if(!/^[a-f0-9]{64}$/i.test(hex))throw new Error('master key must contain 64 hex characters');
-  const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle);
+  const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>2)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>3)throw new Error('database version is newer than this app');
     db.exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -111,10 +126,15 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE INDEX IF NOT EXISTS source_audit_source ON source_audit(source_id,id);
       CREATE TABLE IF NOT EXISTS source_health(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,engine TEXT,recipe_version TEXT,outcome TEXT NOT NULL,at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS source_health_source ON source_health(source_id,id);
-      PRAGMA user_version=2;`);
+      CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY,owner TEXT NOT NULL,round_id TEXT NOT NULL,fingerprint TEXT NOT NULL,state TEXT NOT NULL,charge TEXT NOT NULL,price INTEGER NOT NULL,balance INTEGER,dedupe TEXT,settings_version INTEGER,attempts INTEGER NOT NULL,trace_id TEXT,sources TEXT,used TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);
+      PRAGMA user_version=3;`);
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));
+    // A stable instance id keeps spend dedupe keys stable across restarts.
+    const instance=db.prepare("SELECT value FROM meta WHERE name='instance_id'").get() as any;
+    if(instance&&/^[a-f0-9]{12}$/.test(instance.value))store.instanceId=instance.value;else db.prepare("INSERT INTO meta(name,value) VALUES('instance_id',?)").run(store.instanceId);
     if(!db.prepare('SELECT 1 FROM settings WHERE id=1').get()){
       const seed=initialSettings(env);store.transaction(()=>{db.prepare('INSERT INTO settings VALUES(1,1,?)').run(JSON.stringify(seed.settings));for(const name of SECRET_NAMES)if(seed.secrets[name])db.prepare('INSERT INTO secrets VALUES(?,?)').run(name,store.seal(name,seed.secrets[name]));});
     }
@@ -127,6 +147,8 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
     // Seeds are read-only inputs: the catalog supplies candidates, the registry the current pilot, ratings.json the policy.
     const read=async(name: string)=>JSON.parse(await readFile(new URL('../sources/'+name,import.meta.url),'utf8'));
     store.sources.seed(await read('catalog.json'),await read('registry.json'));
+    // Rounds left running by a dead process are closed; their charge state is kept for the next submission.
+    store.rounds.recover();
     await chmod(dbPath,0o600);store.snapshot();return store;
   }catch(e){db.close();throw e;}
 }

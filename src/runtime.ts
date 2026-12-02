@@ -16,13 +16,15 @@ import type { RatingBook } from './ranking.ts';
 import { loadBundle } from './recipes.ts';
 import type { Bundle } from './recipes.ts';
 import { AppError } from './settings.ts';
+import type { Access } from './settings.ts';
+import type { SiteConfig } from './site.ts';
 import type { SourceStore, Instance } from './source-store.ts';
 import { CursorCodec } from './cursor.ts';
 import { runRound } from './rounds.ts';
-import type { RoundRequest } from './rounds.ts';
+import type { ChargeOutcome, RoundRequest } from './rounds.ts';
 
 export type SearchBackendConfig = { base: URL; engines: string[]; language: string; timeoutMs?: number; token?: string };
-export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig | null; modelTimeoutMs: number; sitesPerRound?: number };
+export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig | null; modelTimeoutMs: number; sitesPerRound?: number; access?: Access; site?: SiteConfig | null };
 export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch; sources?: SourceStore | null; cursorSecret?: Buffer | string };
 export type ProbeResult = {sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: {title: string; url: string}[]; instanceVersion: string | null};
 const INSTANCE_TTL_MS = 10 * 60 * 1000;
@@ -125,7 +127,8 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     return result;
   }
   // R3-C round path used by the chat page. The report keeps metadata only: no query text, intent or result body.
-  async function round(request: RoundRequest, budget: Budget, emit: EventSink) {
+  // hooks.beforeSearch is the billing point supplied by the HTTP layer (core mode); the runtime itself never charges.
+  async function round(request: RoundRequest, budget: Budget, emit: EventSink, hooks: {beforeSearch?: (plan: {traceId: string; sources: PilotSource[]}) => Promise<ChargeOutcome>} = {}) {
     const recordedAt=new Date().toISOString(), snapshot=current();
     const client=snapshot.model?new GuardedModel(snapshot.model,fetcher,snapshot.modelTimeoutMs):null;
     const search=snapshot.search;
@@ -133,6 +136,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     const sourcesNow=currentSources(), ratings=currentRatings();
     const result=await runRound(request,{
       sources:sourcesNow,ratings,rankingDay:recordedAt.slice(0,10),sitesPerRound:snapshot.sitesPerRound,search:await searchFor(search),cursors,
+      ...(hooks.beforeSearch?{billing:{beforeSearch:hooks.beforeSearch}}:{}),
       ...(client?{
         extract:async (messages,b) => (await extractIntent(client,messages,b,sourcesNow.map(s => ({id:s.id,name:s.name})),true)).intent,
         review:(intent,observations,b) => reviewCandidates(client,intent,observations,b)
@@ -141,6 +145,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     const modelCalls=client?.calls??[];
     await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-round-${result.roundId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_round',privacy:'metadata_only',roundId:result.roundId,traceId:result.traceId,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,
       status:result.status,reason:result.reason??null,execution:result.execution??null,reviewStatus:result.reviewStatus,progress:{state:result.progress.state,total:result.progress.total,remaining:result.progress.remaining},
+      charge:result.charge?{status:result.charge.status,price:result.charge.price}:null,
       sources:result.attempted.map(a=>({sourceId:a.sourceId,status:a.status})),progressQueried:result.progress.queried.length,failures:result.failures,tasks:result.tasks.map(t=>({sourceId:t.sourceId,status:t.status})),displayed:result.results.length,candidateCounts:result.candidateCounts,
       modelCalls:modelCalls.map(c=>({elapsedMs:c.elapsedMs,transportOk:c.transportOk,httpStatus:c.httpStatus,usage:c.usage})),used:result.used,elapsedMs:result.elapsedMs,sitesPerRound:result.sitesPerRound},null,2)+'\n');
     return result;

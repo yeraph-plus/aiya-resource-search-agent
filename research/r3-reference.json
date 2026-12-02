@@ -1,7 +1,8 @@
 {
   "recordedOn": "2026-11-30",
+  "updatedOn": "2026-12-02",
   "timezone": "Asia/Shanghai",
-  "kind": "R3 planning reference; not an implementation or live integration test",
+  "kind": "R3 planning reference plus read-only main-site contract check; not a live integration test",
   "authorization": "User explicitly requested read-only hah-client reference for container, administrator and optional site integration patterns.",
   "referenceProject": "../hah-client",
   "files": [
@@ -32,6 +33,26 @@
     {
       "path": "../hah-client/backend/tests/test_core_integration.py",
       "sha256": "9c812f23911c450ffaa9a49b14b672255e764ecd7856f09b9a4a5e81ce4b3412"
+    },
+    {
+      "path": "../wp-content/plugins/aiya-core/src/Api/Rest/IntegrationsController.php",
+      "sha256": "5c4c1ad69a39d0d96d09bbfb7329389a29c6326142e27f7e48eb7aca41b2cc40",
+      "role": "main site: /wp-json/aiya/integrations/v1 tickets, redeem, balance, spend"
+    },
+    {
+      "path": "../wp-content/plugins/aiya-core/src/Domain/Integrations/TicketService.php",
+      "sha256": "0327852a3ff225b5f86b28e0b594114cf9a764d433da3f34459aeca2dae20c0f",
+      "role": "main site: ticket issue and redeem rules"
+    },
+    {
+      "path": "../wp-content/plugins/aiya-core/src/Domain/Integrations/ServiceKey.php",
+      "sha256": "dc4cc51172f8319c053e01cbc24c3a6d0c86e7ba7f58f47c7aef7addcf9973bd",
+      "role": "main site: service token format and validation"
+    },
+    {
+      "path": "../front-station/src/lib/core/session.ts",
+      "sha256": "21f5c45e6453ba1d43911b49d2a26f84a3ef933a27857a729555eae73e85783c",
+      "role": "main site front station: writes aiya_session with httpOnly, sameSite lax and the registered root domain"
     }
   ],
   "observations": [
@@ -48,12 +69,25 @@
     {
       "topic": "identity",
       "fact": "hah-client reads a received site cookie, issues a ticket with user bearer, then redeems it using a service key. README recommends a same-hostname reverse-proxy path.",
-      "difference": "User requested subdomain deployment. Existing cookie delivery, bridge callback and revalidation support are not verified by this read."
+      "difference": "User requested subdomain deployment. Verified 2026-12-02 against the main site front station: aiya_session is written with Domain = registered root domain (httpOnly, sameSite lax), so a sibling subdomain receives it. The same cookie -> ticket -> redeem design is therefore used as is; the planned state-redirect bridge is not needed. Localhost/IP answers get a host-only cookie, so local development needs the cookie set by hand."
     },
     {
       "topic": "billing",
       "fact": "Observed integration endpoint suffixes are /auth/tickets, /auth/tickets/redeem, /credits/spend and /credits/balance; spend accepts amount/source/ref/dedupe and optional meter.",
       "limit": "Reference tests use a fake main site. Refund, dedupe retention and a persistent external identity-revalidation contract have not been verified."
+    },
+    {
+      "topic": "mainSiteContract",
+      "verifiedOn": "2026-12-02",
+      "method": "read-only reading of aiya-core IntegrationsController, TicketService, ServiceKey and the front station session module; no request was sent to the main site",
+      "routes": "all under /wp-json/aiya/integrations/v1",
+      "tickets": "POST /auth/tickets with the user bearer returns {ticket, expires_at}; the ticket is single use, lives 60 seconds and is limited to 30 per user per 10 minutes",
+      "redeem": "POST /auth/tickets/redeem with the service token returns {userId, displayName, banned}; an unknown or used ticket is 401 aiya_ticket_invalid; a bad service token is 401 aiya_service_unauthorized; a disabled integration is 503 aiya_service_disabled",
+      "balance": "GET /credits/balance?userId with the service token returns {balance}",
+      "spend": "POST /credits/spend with the service token: userId >= 1, amount >= 1, source ^[a-z0-9_]+$ up to 32, ref up to 64, dedupe up to 80; the ledger is UNIQUE(dedupe, user_id) and a repeat returns {balance, duplicate: true}; insufficient is 409 aiya_credit_insufficient with data.balance; a disabled account is 403 aiya_account_disabled",
+      "retention": "the main site keeps spend ledger rows 30 days by default and can be configured up to 3650 days; the search app keeps its round rows 400 days so a replay is always answered as duplicate",
+      "bearer": "user bearer shape ^[0-9]{1,10}\\.[A-Za-z0-9]{16,128}$",
+      "notObserved": "no refund endpoint, no lookup-by-dedupe endpoint, no revocation channel for a redeemed identity; the app relies on a 60 second identity cache"
     },
     {
       "topic": "hidden integration",
@@ -67,8 +101,8 @@
     "modelKeys": "Configured by deployment administrator; no visitor BYOK feature in R3",
     "sourceSelection": "Hard capability filters, then effective manual rating descending, stable sourceId for ties; default 3 new sites per round, concurrency 2",
     "sourceAuthority": "DB for business metadata and manual assessments; released recipes for executors; SearXNG settings generated from released recipes",
-    "defaultMainSiteIntegration": "hidden and disabled at deployment level",
-    "implementation": "not_started_by_this_planning_batch"
+    "defaultMainSiteIntegration": "hidden and disabled at deployment level (SITE_INTEGRATION_ENABLED); the cookie name is SITE_SESSION_COOKIE, default aiya_session",
+    "implementation": "R3-D basics delivered 2026-12-02 (src/site.ts, src/ledger.ts, core access mode, rounds table): offline tests and headless-browser evidence only; no live main-site session or real charge was performed"
   },
   "externalDocumentation": [
     "S32",

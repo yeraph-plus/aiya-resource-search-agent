@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { chargeNote } from '@/lib/api';
 import type { Attempt, Card, Progress, RoundResult } from '@/lib/types';
 import { MEDIA_LABELS, TASK_LABELS } from '@/lib/types';
 
@@ -26,7 +27,7 @@ function heading(result: RoundResult) {
   if (result.status === 'needs_clarification') return '需要更明确的作品名称或来源';
   if (result.reason === 'model_unavailable' || result.reason === 'model_not_configured') return '暂时无法完成智能理解';
   if (result.status === 'no_search') return '本轮未搜索';
-  if (result.status === 'unavailable') return '本轮搜索未能完成';
+  if (result.status === 'unavailable') return result.charge?.status === 'refused' || result.charge?.status === 'unknown' ? '本轮未扣费，也没有搜索' : '本轮搜索未能完成';
   if (result.execution === 'cancelled') return '搜索已停止，保留已取得的候选';
   return count ? `找到 ${count} 个候选，详情待核实` : '所查来源未返回候选';
 }
@@ -59,6 +60,9 @@ export function ResultView({ result, sourceNames }: { result: RoundResult; sourc
       {result.status === 'no_search' ? (
         <p className="text-sm">{NO_SEARCH[result.reason ?? ''] ?? '本轮没有发起新的搜索。'}</p>
       ) : null}
+      {result.charge && (
+        <p className={`text-sm ${result.charge.status === 'refused' || result.charge.status === 'unknown' ? 'text-muted-foreground' : ''}`} data-testid="charge-note">{chargeNote(result.charge)}</p>
+      )}
       {cards.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {cards.map(({ card, url }) => (

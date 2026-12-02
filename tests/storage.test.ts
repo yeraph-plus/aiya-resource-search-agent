@@ -21,7 +21,10 @@ test('first boot seeds the administrator and settings; reopening keeps them; a d
   const s=await sandbox();try{
     const store=await s.open();
     assert.equal(store.admin().username,'admin');
-    assert.deepEqual(store.view().readiness,{model:false,search:false});
+    assert.deepEqual(store.view().readiness,{model:false,search:false,site:false});
+    // The association is a deployment switch: hidden until the deployer enables it, never settable from the admin page alone.
+    assert.deepEqual(store.view().capabilities,{siteIntegration:false});
+    assert.throws(() => store.save({expectedVersion:1,settings:{...store.view().settings,access:'core'},secrets:{}}),(e: unknown)=>e instanceof AppError&&e.code==='site_integration_disabled');
     assert.equal(store.view().version,1);
     const key=await readFile(join(s.dir,'master.key'),'utf8');assert.match(key,/^[a-f0-9]{64}\n$/);
     const first=store.view().settings;store.close();

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanelLeft, Plus, Send, Square, Trash2, X, Settings } from 'lucide-react';
+import { PanelLeft, Plus, RotateCcw, Send, Square, Trash2, X, Settings, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -7,15 +7,15 @@ import { Select } from '@/components/ui/select';
 import type { SelectOption } from '@/components/ui/select';
 import { api, messageFor, ApiError } from '@/lib/api';
 import { streamRound } from '@/lib/stream';
-import { history } from '@/lib/db';
-import type { StoredConversation } from '@/lib/db';
-import type { Bootstrap, Labels, RoundBody, RoundResult } from '@/lib/types';
+import { historyFor, historySpace } from '@/lib/db';
+import type { History, StoredConversation } from '@/lib/db';
+import type { Bootstrap, Labels, RoundBody, RoundResult, SiteBootstrap } from '@/lib/types';
 import { ALL_MEDIA, MEDIA_LABELS, TASK_LABELS } from '@/lib/types';
 import { ResultView, resultHeading } from './ResultView';
 
 type Message =
   | { role: 'user'; content: string }
-  | { role: 'assistant'; content: string; result?: RoundResult; error?: string; pending?: boolean };
+  | { role: 'assistant'; content: string; result?: RoundResult; error?: string; pending?: boolean; retryBody?: RoundBody };
 type Conversation = Omit<StoredConversation, 'messages'> & { messages: Message[] };
 
 const newId = () => crypto.randomUUID();
@@ -33,6 +33,7 @@ export function UserApp() {
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [storageNote, setStorageNote] = useState<string | null>(null);
+  const [space, setSpace] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
@@ -45,16 +46,25 @@ export function UserApp() {
   const controller = useRef<AbortController | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const written = useRef(new Map<string, number>());
+  const history = useRef<History | null>(null);
 
-  useEffect(() => { api.bootstrap().then(setBootstrap).catch(e => setLoadError(messageFor(e, '无法读取服务状态。'))); }, []);
+  // Bootstrap decides the identity space first: each main-site user has a separate local history.
   useEffect(() => {
+    api.bootstrap().then(b => { history.current = historyFor(historySpace(b.site)); setSpace(historySpace(b.site)); setBootstrap(b); }).catch(e => setLoadError(messageFor(e, '无法读取服务状态。')));
+    return () => { controller.current?.abort(); };
+  }, []);
+  useEffect(() => {
+    if (!space) return;
     let cancelled = false;
-    history.list()
+    const store = historyFor(space);
+    history.current = store;
+    setLoaded(false); written.current.clear();
+    store.list()
       .then(list => { if (cancelled) return; setConversations(list.map(settle)); setActiveId(list[0]?.id ?? null); if (!list.length) setConversations([newConversation()]); })
       .catch(() => { if (cancelled) return; setStorageNote('浏览器本地存储不可用，会话只在当前页面保留，刷新后会丢失。'); setConversations([newConversation()]); })
       .finally(() => { if (!cancelled) setLoaded(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [space]);
   // Persist conversations whose updatedAt moved; the server never stores history.
   useEffect(() => {
     if (!loaded) return;
@@ -62,7 +72,7 @@ export function UserApp() {
       for (const c of conversations) {
         if ((written.current.get(c.id) ?? -1) < c.updatedAt) {
           written.current.set(c.id, c.updatedAt);
-          history.put(bare(c)).catch(() => setStorageNote('浏览器本地存储写入失败，会话可能不会保留。'));
+          history.current?.put(bare(c)).catch(() => setStorageNote('浏览器本地存储写入失败，会话可能不会保留。'));
         }
       }
     }, 200);
@@ -72,8 +82,15 @@ export function UserApp() {
   const active = conversations.find(c => c.id === activeId) ?? conversations[0] ?? null;
   const activeLabels: Labels = active?.labels ?? { mediaType: null, task: null };
   const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, s.name])), [bootstrap]);
-  const locked = bootstrap?.access === 'admin';
+  const access = bootstrap?.access ?? 'public';
+  const isAdmin = Boolean(bootstrap?.admin);
+  const locked = access === 'admin' && !isAdmin;
   const needsConfig = Boolean(bootstrap && (!bootstrap.readiness.model || !bootstrap.readiness.search));
+  const site = access === 'core' ? bootstrap?.site ?? null : null;
+  // In core mode a search needs a verified main-site identity; the administrator is admitted without one.
+  const signedIn = Boolean(site?.identity) || isAdmin;
+  const siteBlocked = Boolean(site && (!site.configured || !site.available));
+  const canSend = !locked && !siteBlocked && (!site || signedIn);
   const covered = new Set(bootstrap?.labels.mediaTypes ?? []);
   const uncovered = ALL_MEDIA.filter(m => !covered.has(m));
 
@@ -93,7 +110,7 @@ export function UserApp() {
     setConfirmDelete(null);
     controller.current?.abort();
     setConversations(list => list.filter(c => c.id !== id));
-    await history.remove(id).catch(() => setStorageNote('本地删除失败，请重试。'));
+    await history.current?.remove(id).catch(() => setStorageNote('本地删除失败，请重试。'));
     written.current.delete(id);
     if (id === activeId) {
       const fresh = newConversation();
@@ -104,7 +121,7 @@ export function UserApp() {
   async function clearAll() {
     setConfirmClear(false);
     controller.current?.abort();
-    await history.clear().catch(() => setStorageNote('本地清空失败，请重试。'));
+    await history.current?.clear().catch(() => setStorageNote('本地清空失败，请重试。'));
     written.current.clear();
     const fresh = newConversation();
     setConversations([fresh]);
@@ -116,9 +133,64 @@ export function UserApp() {
     const id = active.id;
     update(id, c => ({ ...c, labels: { ...c.labels, ...patch } }));
   }
+  // Runs one round for a conversation. With userText a new exchange starts; without it the last assistant
+  // message (a failed one) is replaced, so a retry keeps the same roundId and the same charge key.
+  async function dispatch(id: string, body: RoundBody, userText?: string) {
+    setBusy(true);
+    setProgress('正在开始搜索');
+    if (userText) update(id, c => ({ ...c, messages: [...c.messages, { role: 'user', content: userText }, { role: 'assistant', content: '', pending: true }] }));
+    else update(id, c => ({ ...c, messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '', pending: true } : m)) }));
+    const abort = new AbortController();
+    controller.current = abort;
+    const patchSite = (patch: Partial<SiteBootstrap>) => setBootstrap(b => (b && b.site ? { ...b, site: { ...b.site, ...patch } } : b));
+    try {
+      let result: RoundResult | null = null;
+      await streamRound(body, abort.signal, event => {
+        if (event.type === 'progress') { setProgress(event.data.message ?? '搜索中'); return; }
+        if (event.type === 'result') result = event.data;
+      });
+      if (!result) throw new ApiError(500, 'incomplete');
+      const finalResult: RoundResult = result;
+      const heading = resultHeading(finalResult);
+      // The balance after a charge is reported by the result itself; no extra read is needed.
+      if (finalResult.charge && finalResult.charge.balance !== null && finalResult.charge.balance !== undefined) patchSite({ balance: finalResult.charge.balance });
+      // An unknown charge is retried with the same body: a new message would be a new round and could bill twice.
+      // A refused round booked nothing and the server lets the same roundId back in, so topping up and retrying is safe too.
+      const retryBody = finalResult.charge?.status === 'unknown' || finalResult.charge?.status === 'refused' ? body : undefined;
+      // The cursor carries source progress for the next round; a round without one keeps the previous progress.
+      update(id, c => ({
+        ...c,
+        cursor: finalResult.cursor ?? c.cursor,
+        messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: heading, result: finalResult, retryBody } : m)),
+      }));
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        update(id, c => ({ ...c, messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮已取消，未取得完整结果。', error: 'cancelled' } : m)) }));
+      } else {
+        const apiError = e instanceof ApiError ? e : null;
+        const message = messageFor(e, '本轮未完成搜索，可以保留条件后重试。');
+        const staleCursor = apiError?.code === 'invalid_cursor';
+        // The server's refusal tells what changed: the session is gone, or the main site cannot vouch right now.
+        if (apiError?.code === 'site_signin_required' || apiError?.code === 'site_account_disabled') patchSite({ identity: null, balance: null });
+        if (apiError?.code === 'site_unavailable') patchSite({ available: false });
+        // A transport failure or a server-side breakdown left the round unconfirmed: retry it with the same roundId.
+        const retryBody = apiError && apiError.status < 500 && apiError.code !== 'search_failed' ? undefined : body;
+        update(id, c => ({
+          ...c,
+          // A refused cursor stays refused; drop it so the next message starts over instead of failing forever.
+          ...(staleCursor ? { cursor: null } : {}),
+          messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮未完成搜索。', error: message, retryBody } : m)),
+        }));
+      }
+    } finally {
+      controller.current = null;
+      setBusy(false);
+      setProgress(null);
+    }
+  }
   async function send() {
     const text = input.trim();
-    if (!text || busy || locked) return;
+    if (!text || busy || !canSend) return;
     let conversation: Conversation;
     if (active && active.messages.length > 0) conversation = active;
     else if (active) {
@@ -143,44 +215,11 @@ export function UserApp() {
       ...(current.cursor ? { cursor: current.cursor } : {}),
     };
     setInput('');
-    setBusy(true);
-    setProgress('正在开始搜索');
-    update(id, c => ({ ...c, messages: [...c.messages, { role: 'user', content: text }, { role: 'assistant', content: '', pending: true }] }));
-    const abort = new AbortController();
-    controller.current = abort;
-    try {
-      let result: RoundResult | null = null;
-      await streamRound(body, abort.signal, event => {
-        if (event.type === 'progress') { setProgress(event.data.message ?? '搜索中'); return; }
-        if (event.type === 'result') result = event.data;
-      });
-      if (!result) throw new ApiError(500, 'incomplete');
-      const finalResult: RoundResult = result;
-      const heading = resultHeading(finalResult);
-      // The cursor carries source progress for the next round; a round without one keeps the previous progress.
-      update(id, c => ({
-        ...c,
-        cursor: finalResult.cursor ?? c.cursor,
-        messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: heading, result: finalResult } : m)),
-      }));
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') {
-        update(id, c => ({ ...c, messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮已取消，未取得完整结果。', error: 'cancelled' } : m)) }));
-      } else {
-        const message = messageFor(e, '本轮未完成搜索，可以保留条件后重试。');
-        const staleCursor = e instanceof ApiError && e.code === 'invalid_cursor';
-        update(id, c => ({
-          ...c,
-          // A refused cursor stays refused; drop it so the next message starts over instead of failing forever.
-          ...(staleCursor ? { cursor: null } : {}),
-          messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮未完成搜索。', error: message } : m)),
-        }));
-      }
-    } finally {
-      controller.current = null;
-      setBusy(false);
-      setProgress(null);
-    }
+    await dispatch(id, body, text);
+  }
+  function retry(message: Message) {
+    if (busy || message.role !== 'assistant' || !message.retryBody || !active) return;
+    void dispatch(active.id, message.retryBody);
   }
   function stop() { controller.current?.abort(); }
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -195,7 +234,7 @@ export function UserApp() {
         <Alert>
           <Settings className="size-4" />
           <AlertTitle>当前仅管理员可以使用搜索</AlertTitle>
-          <AlertDescription>管理员可在后台把访问范围改为公开。<a className="underline ml-1" href="/admin/">前往管理后台</a></AlertDescription>
+          <AlertDescription>管理员可在后台调整访问范围。<a className="underline ml-1" href="/admin/">前往管理后台</a></AlertDescription>
         </Alert>
       </Centered>
     );
@@ -214,9 +253,11 @@ export function UserApp() {
       onDelete={id => { void removeConversation(id); }}
       onClear={() => { void clearAll(); }}
       siteName={bootstrap.siteName}
+      identity={site?.identity?.displayName ?? null}
       onClose={() => setSidebarOpen(false)}
     />
   );
+  const price = site?.pricePerRound ?? 0;
   return (
     <div className="flex h-dvh bg-background text-foreground">
       <aside className="hidden md:flex w-64 shrink-0 border-r">{sidebar}</aside>
@@ -230,7 +271,14 @@ export function UserApp() {
         <header className="flex h-12 items-center gap-2 border-b px-3">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)} aria-label="打开会话列表"><PanelLeft /></Button>
           <span className="font-semibold truncate">{active?.title ?? '新对话'}</span>
-          <a href="/admin/" className="ml-auto text-xs text-muted-foreground hover:text-foreground">管理</a>
+          <span className="ml-auto flex items-center gap-3">
+            {site && (
+              <span className="hidden sm:inline text-xs text-muted-foreground" data-testid="site-chip">
+                {site.identity ? <>主站用户 {site.identity.displayName}{site.balance !== null ? ` · 余额 ${site.balance}` : ''}</> : site.disabled ? '主站账号已停用' : isAdmin ? '管理员（不扣积分）' : '未登录主站'}
+              </span>
+            )}
+            <a href="/admin/" className="text-xs text-muted-foreground hover:text-foreground">管理</a>
+          </span>
         </header>
         {storageNote && (
           <Alert className="m-3 mb-0" variant="destructive"><AlertDescription>{storageNote}</AlertDescription></Alert>
@@ -241,12 +289,40 @@ export function UserApp() {
             <AlertDescription>模型或搜索服务未配置，管理员可在<a className="underline mx-1" href="/admin/">管理后台</a>填写。配置完成前无法发起搜索。</AlertDescription>
           </Alert>
         )}
+        {site && !site.configured && (
+          <Alert className="m-3" variant="destructive">
+            <AlertTitle>主站关联配置不完整</AlertTitle>
+            <AlertDescription>本站按主站积分提供搜索，但关联配置不完整或服务令牌无效。管理员可在<a className="underline mx-1" href="/admin/">管理后台</a>检查；修复前暂停搜索，不会改为免费。</AlertDescription>
+          </Alert>
+        )}
+        {site && site.configured && !site.available && (
+          <Alert className="m-3" variant="destructive">
+            <AlertTitle>主站暂时不可用</AlertTitle>
+            <AlertDescription>暂时无法向主站确认身份和余额，已暂停搜索；恢复后刷新本页即可。主站恢复前不会改为免费搜索。</AlertDescription>
+          </Alert>
+        )}
+        {site && site.available && !site.identity && site.disabled && (
+          <Alert className="m-3" variant="destructive">
+            <AlertTitle>该主站账号已停用</AlertTitle>
+            <AlertDescription>主站拒绝了当前登录账号，本站不能为它提供搜索。如有疑问请联系主站管理员。</AlertDescription>
+          </Alert>
+        )}
+        {site && site.available && !site.identity && !site.disabled && !isAdmin && (
+          <Alert className="m-3">
+            <LogIn className="size-4" />
+            <AlertTitle>登录主站后即可搜索</AlertTitle>
+            <AlertDescription>
+              {price > 0 ? `每轮实际搜索消耗 ${price} 积分，未发起搜索的回复不扣积分。` : '当前每轮搜索免费。'}
+              {site.loginUrl && <>请先<a className="underline mx-1" href={site.loginUrl} rel="noopener noreferrer">登录主站</a>，再回到此页刷新。</>}
+            </AlertDescription>
+          </Alert>
+        )}
         <div ref={scroller} className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">
             {!active || active.messages.length === 0 ? (
-              <Welcome onPick={setInput} />
+              <Welcome onPick={setInput} price={site ? price : null} />
             ) : (
-              active.messages.map((m, i) => <MessageView key={i} message={m} sourceNames={sourceNames} progress={'pending' in m && m.pending ? progress : null} />)
+              active.messages.map((m, i) => <MessageView key={i} message={m} sourceNames={sourceNames} progress={'pending' in m && m.pending ? progress : null} onRetry={() => retry(m)} busy={busy} />)
             )}
           </div>
         </div>
@@ -288,11 +364,12 @@ export function UserApp() {
               {busy ? (
                 <Button type="button" variant="outline" onClick={stop}><Square />停止</Button>
               ) : (
-                <Button type="submit" disabled={!input.trim() || needsConfig}><Send />发送</Button>
+                <Button type="submit" disabled={!input.trim() || needsConfig || !canSend}><Send />发送</Button>
               )}
             </div>
           </div>
           <p className="mx-auto w-full max-w-3xl mt-2 text-xs text-muted-foreground">
+            {site && price > 0 && !isAdmin ? `每轮实际搜索扣 ${price} 积分，未发起搜索的回复不扣积分。` : ''}
             标签是可选的明确条件，不选时由模型判断。{uncovered.length ? `暂无启用来源覆盖：${uncovered.map(m => MEDIA_LABELS[m]).join('、')}。` : ''}
             结果是搜索候选；文件、版本和链接有效性尚待核实。
           </p>
@@ -322,11 +399,11 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center p-6"><div className="w-full max-w-md">{children}</div></div>;
 }
 
-function Welcome({ onPick }: { onPick: (text: string) => void }) {
+function Welcome({ onPick, price }: { onPick: (text: string) => void; price: number | null }) {
   return (
     <div className="space-y-4 pt-12">
       <h1 className="text-2xl font-semibold">从一个明确的目标开始</h1>
-      <p className="text-muted-foreground">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。</p>
+      <p className="text-muted-foreground">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。{price !== null && price > 0 ? `每轮实际搜索消耗 ${price} 积分。` : ''}</p>
       <div className="flex flex-wrap gap-2">
         {EXAMPLES.map(example => (
           <Button key={example} type="button" variant="outline" size="sm" onClick={() => onPick(example)}>{example}</Button>
@@ -336,7 +413,7 @@ function Welcome({ onPick }: { onPick: (text: string) => void }) {
   );
 }
 
-function MessageView({ message, sourceNames, progress }: { message: Message; sourceNames: Map<string, string>; progress: string | null }) {
+function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, string>; progress: string | null; onRetry: () => void; busy: boolean }) {
   if (message.role === 'user') {
     return <div className="flex justify-end"><div className="max-w-[85%] rounded-lg bg-primary text-primary-foreground px-3 py-2 whitespace-pre-wrap">{message.content}</div></div>;
   }
@@ -346,14 +423,17 @@ function MessageView({ message, sourceNames, progress }: { message: Message; sou
       {message.result && <ResultView result={message.result} sourceNames={sourceNames} />}
       {!message.pending && !message.result && <p className="text-sm">{message.content}</p>}
       {message.error && message.error !== 'cancelled' && <p className="text-sm text-destructive">{message.error}</p>}
+      {!message.pending && message.retryBody && (
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onRetry}><RotateCcw />重试本轮（沿用本轮，不另起一轮）</Button>
+      )}
     </div>
   );
 }
 
-function Sidebar({ conversations, activeId, confirmDelete, confirmClear, onSelect, onNew, onAskDelete, onAskClear, onDelete, onClear, siteName, onClose }: {
+function Sidebar({ conversations, activeId, confirmDelete, confirmClear, onSelect, onNew, onAskDelete, onAskClear, onDelete, onClear, siteName, identity, onClose }: {
   conversations: Conversation[]; activeId: string; confirmDelete: string | null; confirmClear: boolean;
   onSelect: (id: string) => void; onNew: () => void; onAskDelete: (id: string | null) => void; onAskClear: (v: boolean) => void; onDelete: (id: string) => void; onClear: () => void;
-  siteName: string; onClose: () => void;
+  siteName: string; identity: string | null; onClose: () => void;
 }) {
   return (
     <div className="flex w-full flex-col">
@@ -361,6 +441,7 @@ function Sidebar({ conversations, activeId, confirmDelete, confirmClear, onSelec
         <a href="/" className="font-semibold truncate">{siteName}</a>
         <Button variant="ghost" size="icon-xs" className="md:hidden" onClick={onClose} aria-label="关闭会话列表"><X /></Button>
       </div>
+      {identity && <p className="px-3 pt-2 text-xs text-muted-foreground">本地会话按主站账号分开保存：{identity}</p>}
       <div className="p-2">
         <Button variant="outline" className="w-full justify-start" onClick={onNew}><Plus />新建对话</Button>
       </div>

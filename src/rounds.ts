@@ -20,7 +20,11 @@ export type Attempt = {sourceId: string; status: AttemptStatus};
 // queried: every source already asked for this target. A failed source stays failed until an explicit retry.
 export type CursorPayload = {v: 1; sid: string; target: string; intent: Intent; eligible: string[]; queried: Attempt[]; exp: number};
 export type ProgressState = 'first' | 'continued' | 'adjusted' | 'reset';
-export type RoundDeps = {sources: PilotSource[]; ratings?: RatingBook; rankingDay?: string; sitesPerRound?: number; search: (source: PilotSource, query: string, budget: Budget) => Promise<SearchReply>; extract?: (messages: Message[], budget: Budget) => Promise<Intent>; review?: (intent: Intent, observations: Observation[], budget: Budget) => Promise<Review>; cursors: CursorCodec; now?: () => number};
+// Billing happens once per round, after the plan is known and before any source is queried. free: nothing to charge
+// (administrator, price 0, or no search happened). charged/duplicate: the round was paid. refused/unknown: no source
+// is queried; unknown means the site never answered definitively and the visitor must not be served for free.
+export type ChargeOutcome = {status: 'free' | 'charged' | 'duplicate' | 'refused' | 'unknown'; price: number; balance: number | null; reason?: string};
+export type RoundDeps = {sources: PilotSource[]; ratings?: RatingBook; rankingDay?: string; sitesPerRound?: number; search: (source: PilotSource, query: string, budget: Budget) => Promise<SearchReply>; extract?: (messages: Message[], budget: Budget) => Promise<Intent>; review?: (intent: Intent, observations: Observation[], budget: Budget) => Promise<Review>; cursors: CursorCodec; now?: () => number; billing?: {beforeSearch: (plan: {traceId: string; sources: PilotSource[]}) => Promise<ChargeOutcome>}};
 export const CURSOR_TTL_MS = 12 * 60 * 60 * 1000;
 export const SOURCE_CONCURRENCY = 2;
 export const MAX_OBSERVATIONS = 30;
@@ -98,7 +102,7 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
   const {prior, expired} = readCursor(request.cursor, deps.cursors, now());
   const last = request.messages.at(-1)!.content, kind = continuationKind(last);
   let intent: Intent | null = null, state: ProgressState = 'first', queried: Attempt[] = [], sid: string = randomUUID(), stopped = '', reviewStatus: 'not_run' | 'accepted' | 'fallback' = 'not_run';
-  let reviewedIds: string[] | null = null, eligible: PilotSource[] = [], noSearchReason: string | null = null;
+  let reviewedIds: string[] | null = null, eligible: PilotSource[] = [], noSearchReason: string | null = null, charge: ChargeOutcome | null = null;
   const observations: (Observation & {sourceId: string})[] = [], failures: {sourceId: string; kind: string}[] = [], tasks: {sourceId: string; query: string; status: string}[] = [], attempted: Attempt[] = [];
   function finish(override?: {status: string; reason: string}) {
     // A search snippet is always a candidate; it does not prove a working file or version.
@@ -114,7 +118,7 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
     return {roundId: request.roundId, traceId, ...result, intent, reviewStatus, results: selected.slice(0, 8), failures, tasks, attempted,
       progress: {state, queried, total: eligible.length, remaining, exhausted: Boolean(intent) && eligible.length > 0 && remaining === 0, resetReason: expired ? 'cursor_expired' : null, noSearchReason},
       cursor, sitesPerRound, used: {...budget.used}, scope: 'selected_sources_only', candidatePolicy: 'list_variants', rankingPolicy: RANKING_VERSION,
-      candidateCounts: {retainedUnique: selected.length, displayed: Math.min(selected.length, 8), omittedByDisplayLimit: Math.max(0, selected.length - 8)}, detailVerified: false, commentsRead: false, elapsedMs: budget.clock() - budget.started};
+      candidateCounts: {retainedUnique: selected.length, displayed: Math.min(selected.length, 8), omittedByDisplayLimit: Math.max(0, selected.length - 8)}, detailVerified: false, commentsRead: false, elapsedMs: budget.clock() - budget.started, charge};
   }
   try {
     budget.check();
@@ -151,6 +155,13 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
     const batch = eligible.filter(s => !queried.some(a => a.sourceId === s.id && a.status !== 'attempted')).slice(0, sitesPerRound);
     if (!batch.length) {noSearchReason = 'all_sources_queried';return finish({status: 'no_search', reason: noSearchReason});}
     emit({stage: 'planning', message: `本轮查询 ${batch.length} 个来源：${batch.map(s => s.name).join('、')}`});
+    // The charge point: a real batch is about to run. Rounds that search nothing never reach it.
+    if (deps.billing) {
+      emit({stage: 'charging', message: '正在结算本轮积分'});
+      try {charge = await deps.billing.beforeSearch({traceId, sources: batch});}
+      catch (e) {if (budget.signal.aborted) throw budget.signal.reason;charge = {status: 'unknown', price: 0, balance: null, reason: 'site_charge_unknown'};}
+      if (charge.status === 'refused' || charge.status === 'unknown') {stopped = '';return finish({status: 'unavailable', reason: charge.reason ?? (charge.status === 'unknown' ? 'site_charge_unknown' : 'site_unavailable')});}
+    }
     async function execute(source: PilotSource) {
       const entry: Attempt = {sourceId: source.id, status: 'attempted'};queried.push(entry);attempted.push(entry);
       budget.check();emit({stage: 'searching', message: `正在查询${source.name}`, sourceId: source.id});

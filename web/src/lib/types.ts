@@ -1,18 +1,23 @@
-// Browser-side mirrors of src/server.ts, src/settings.ts, src/source-store.ts and src/rounds.ts.
+// Browser-side mirrors of src/server.ts, src/settings.ts, src/source-store.ts, src/rounds.ts and src/site.ts.
+export type Access = 'admin' | 'public' | 'core';
+// Present only while core mode is live. identity comes from the main site's session cookie; balance is a read-only figure.
+export type SiteBootstrap = { configured: boolean; available: boolean; loginUrl: string; pricePerRound: number; identity: { userId: number; displayName: string } | null; balance: number | null; disabled?: boolean };
 export type Bootstrap = {
   siteName: string;
-  access: 'admin' | 'public';
+  access: Access;
+  admin: boolean;
   readiness: { model: boolean; search: boolean };
   sitesPerRound: number;
   labels: { mediaTypes: string[]; tasks: string[] };
   sources: { id: string; name: string; mediaTypes: string[]; tasks: string[] }[];
+  site: SiteBootstrap | null;
 };
 
 export type SecretView = { configured: boolean; suffix: string };
 export type SecretEdit = { value: string; clear: boolean };
 export type Settings = {
   siteName: string;
-  access: 'admin' | 'public';
+  access: Access;
   model: {
     provider: 'groq' | 'cloudflare';
     model: string;
@@ -23,13 +28,15 @@ export type Settings = {
     maxOutputTokens: number;
   };
   search: { baseUrl: string; language: string; timeoutMs: number; sitesPerRound: number };
+  site: { serviceUrl: string; loginUrl: string; pricePerRound: number };
 };
-export type SecretName = 'modelKey' | 'cloudflareAccount' | 'searchToken';
+export type SecretName = 'modelKey' | 'cloudflareAccount' | 'searchToken' | 'siteServiceKey';
 export type SettingsView = {
   version: number;
   settings: Settings;
   secrets: Record<SecretName, SecretView>;
-  readiness: { model: boolean; search: boolean };
+  readiness: { model: boolean; search: boolean; site: boolean };
+  capabilities: { siteIntegration: boolean };
 };
 export type SettingsSave = { expectedVersion: number; settings: Settings; secrets: Partial<Record<SecretName, SecretEdit>> };
 export type SessionView = { username: string; csrfToken: string };
@@ -42,6 +49,9 @@ export type Attempt = { sourceId: string; status: 'succeeded' | 'empty' | 'faile
 export type Progress = { state: 'first' | 'continued' | 'adjusted' | 'reset'; queried: Attempt[]; total: number; remaining: number; exhausted: boolean; resetReason: string | null };
 export type Ranking = { titleMatch: 'exact' | 'contains' | 'other'; modelRelevant: boolean; sourceQuality: { status: string; score: number; coverage: number } };
 export type Card = { sourceId: string; title: string; url: string; snippet?: string; ranking?: Ranking };
+// charge is null outside core mode. free: nothing was charged; charged/duplicate: the round was paid;
+// refused/unknown: nothing was searched (see reason).
+export type Charge = { status: 'free' | 'charged' | 'duplicate' | 'refused' | 'unknown'; price: number; balance: number | null; reason?: string };
 export type RoundResult = {
   roundId: string;
   traceId: string;
@@ -58,6 +68,7 @@ export type RoundResult = {
   cursor?: string | null;
   sitesPerRound?: number;
   candidateCounts?: { retainedUnique: number; displayed: number; omittedByDisplayLimit: number };
+  charge?: Charge | null;
 };
 
 export type ProgressEvent = { stage?: string; message?: string; sourceId?: string };

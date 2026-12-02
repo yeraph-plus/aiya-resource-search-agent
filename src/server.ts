@@ -7,16 +7,22 @@ import { createHash, createHmac } from 'node:crypto';
 import { Budget } from './budget.ts';
 import { createRuntime } from './runtime.ts';
 import { validateRound } from './rounds.ts';
-import type { RoundRequest } from './rounds.ts';
+import type { ChargeOutcome, RoundRequest } from './rounds.ts';
 import type { EventSink, PilotSource } from './agent.ts';
 import { openStore } from './storage.ts';
 import type { AppStore, Session } from './storage.ts';
+import type { BeginResult, Owner } from './ledger.ts';
+import { RoundLedger } from './ledger.ts';
 import type { Instance } from './source-store.ts';
 import { AppError } from './settings.ts';
+import type { Access } from './settings.ts';
+import { SiteClient, SiteFailure, readSiteToken } from './site.ts';
+import type { SiteConfig, SiteIdentity } from './site.ts';
 
 export type Readiness = {model: boolean;search: boolean;modelTemporarilyStopped?: boolean};
-export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);readiness?: () => Readiness;round: (request: RoundRequest,budget: Budget,emit: EventSink) => Promise<unknown>;verifyCursor?: (token: string) => boolean;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
-export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean;manifestPath?: string|null};
+export type RoundHooks = {beforeSearch?: (plan: {traceId: string; sources: PilotSource[]}) => Promise<ChargeOutcome>};
+export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);readiness?: () => Readiness;round: (request: RoundRequest,budget: Budget,emit: EventSink,hooks?: RoundHooks) => Promise<unknown>;verifyCursor?: (token: string) => boolean;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
+export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean;manifestPath?: string|null;fetcher?: typeof fetch;siteTimeoutMs?: number};
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 const COOKIE = 'rsa_session';
@@ -62,7 +68,7 @@ function cookie(token: string,secure: boolean,maxAge = 28800) {
   return `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure?'; Secure':''}`;
 }
 function fail(res: ServerResponse,e: unknown,fallback: string) {
-  json(res,e instanceof AppError?e.status:500,{error:e instanceof AppError?e.code:fallback});
+  json(res,e instanceof AppError?e.status:500,e instanceof AppError?{error:e.code,...e.details}:{error:fallback});
 }
 
 export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
@@ -77,40 +83,69 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   let active=false;
 
   const readiness=(): Readiness => (runtime.readiness?.() ?? {model:true,search:true}) as Readiness;
-  const bootstrap=() => {
-    const ready=readiness();
-    const settings=store?store.view().settings:null;
+  // The main-site client reads its configuration from the store on every call; only core mode yields one.
+  const site=new SiteClient(()=>store?store.snapshot().site:null,options.fetcher,Date.now,options.siteTimeoutMs);
+  const siteToken=(req: IncomingMessage)=>readSiteToken(req.headers.cookie,store?.capabilities.sessionCookie??'aiya_session');
+  // Bootstrap carries main-site fields only while core mode is live; otherwise nothing about the site is exposed.
+  const bootstrap=async (req: IncomingMessage) => {
+    const ready=readiness(),snapshot=store?store.snapshot():null;
+    const settings=snapshot?.settings??null,access: Access=snapshot?.access??'public';
     const sources=activeSources().filter(s=>s.enabled);
     // Labels offered to the user are only those some enabled source can serve; the rest is reported as a coverage gap.
     const mediaTypes=[...new Set(sources.flatMap(s=>s.mediaTypes))].sort(),tasks=[...new Set(sources.flatMap(s=>s.tasks))].sort();
-    return {siteName:settings?.siteName??'资源搜索',access:settings?.access??'public',readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks}))};
+    let siteInfo: {configured: boolean;available: boolean;loginUrl: string;pricePerRound: number;identity: {userId: number;displayName: string}|null;balance: number|null;disabled: boolean}|null=null;
+    if (access==='core') {
+      const config=snapshot?.site??null;
+      const state=config?await site.identify(siteToken(req)):{state:'fail' as const,code:'site_not_configured'};
+      const identity=state.state==='ok'?state.identity:null;
+      siteInfo={configured:Boolean(config),available:state.state!=='fail',loginUrl:settings?.site.loginUrl??'',pricePerRound:settings?.site.pricePerRound??0,
+        identity:identity?{userId:identity.userId,displayName:identity.displayName}:null,balance:identity?await site.balance(identity.userId):null,
+        disabled:state.state==='none'&&state.reason==='banned'};
+    }
+    return {siteName:settings?.siteName??'资源搜索',access,admin:Boolean(session(req)),readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks})),site:siteInfo};
   };
   const session=(req: IncomingMessage): Session|null => store?store.session(parseCookies(req.headers.cookie)[COOKIE]):null;
   const csrf=(req: IncomingMessage,s: Session) => req.headers['x-csrf-token']===s.csrf;
   const clientKey=(req: IncomingMessage) => createHash('sha256').update(req.socket.remoteAddress??'unknown').digest('hex');
-  // A round submitted twice with the same roundId and the same content (double click, reconnect) replays the stored
+  // A round submitted twice with the same owner, roundId and content (double click, reconnect) replays the stored
   // outcome instead of running upstream queries again. Bounded and short-lived; a different body under the same id is refused.
   const REPLAY_MS=10*60*1000,replays=new Map<string,{fingerprint: string;at: number;result: unknown}>();
-  const remember=(roundId: string,fingerprint: string,result: unknown) => {
-    replays.set(roundId,{fingerprint,at:Date.now(),result});
+  const remember=(key: string,fingerprint: string,result: unknown) => {
+    replays.set(key,{fingerprint,at:Date.now(),result});
     while (replays.size>50) replays.delete(replays.keys().next().value!);
   };
 
   const round: Handler = async (req,res) => {
     if (req.headers['content-type']?.split(';')[0].trim()!=='application/json') {json(res,415,{error:'json_required'});return;}
-    if (store && store.view().settings.access==='admin' && !session(req)) {json(res,403,{error:'admin_only'});return;}
+    const snapshot=store?store.snapshot():null;
+    const access: Access=snapshot?.access??'public',isAdmin=Boolean(session(req));
+    if (access==='admin'&&!isAdmin) {json(res,403,{error:'admin_only'});return;}
+    // Who is asking. In core mode the visitor's identity comes from the main site's session cookie; the administrator
+    // keeps using the app's own session and never pays credits. No free fallback exists when the site cannot vouch.
+    let owner: Owner|'anonymous'='anonymous',identity: SiteIdentity|null=null;
+    if (access==='core') {
+      if (!snapshot?.site) {json(res,503,{error:'site_not_configured'});return;}
+      if (isAdmin) owner='admin';
+      else {
+        const state=await site.identify(siteToken(req));
+        if (state.state==='none') {json(res,state.reason==='banned'?403:401,{error:state.reason==='banned'?'site_account_disabled':'site_signin_required'});return;}
+        if (state.state==='fail') {json(res,503,{error:state.code});return;}
+        identity=state.identity;owner=`site:${identity.userId}`;
+      }
+    }
     const ready=readiness();
     if (!ready.model||!ready.search) {json(res,503,{error:!ready.model?'model_not_configured':'search_not_configured'});return;}
     if (active) {json(res,409,{error:'search_in_progress'});return;}
     active=true;
-    let budget: Budget|null=null;
+    let budget: Budget|null=null,claimed: BeginResult|null=null,ownerId: Owner|'anonymous'='anonymous',roundId='',settled=false;
     try {
       const body=await readJson(req);
       if (!body.ok) {json(res,body.status,{error:body.error});return;}
       let request: RoundRequest;
       try {request=validateRound(body.value,activeSources(),token=>runtime.verifyCursor?runtime.verifyCursor(token):true);}catch (e) {json(res,e instanceof AppError?e.status:400,{error:e instanceof AppError?e.code:'invalid_round_request'});return;}
-      const {roundId,...content}=request,fingerprint=createHash('sha256').update(JSON.stringify(content)).digest('hex');
-      const prior=replays.get(roundId);
+      roundId=request.roundId;ownerId=owner;
+      const {roundId:id,...content}=request,fingerprint=createHash('sha256').update(JSON.stringify(content)).digest('hex'),key=`${owner}:${id}`;
+      const prior=replays.get(key);
       if (prior) {
         if (prior.fingerprint!==fingerprint) {json(res,409,{error:'round_id_reused'});return;}
         if (Date.now()-prior.at<REPLAY_MS) {
@@ -118,18 +153,48 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
           res.write(`event: progress\ndata: ${JSON.stringify({stage:'replay',message:'返回本次轮次已有的结果，未重新查询'})}\n\n`);
           res.write(`event: result\ndata: ${JSON.stringify(prior.result)}\n\n`);res.end();return;
         }
-        replays.delete(roundId);
+        replays.delete(key);
       }
+      // The durable claim decides whether this roundId may run and whether a charge is due.
+      const price=identity&&snapshot?.site?snapshot.site.pricePerRound:0;
+      if (store) claimed=store.rounds.begin(owner as Owner,id,fingerprint,price,snapshot!.version);
       res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','x-accel-buffering':'no'});res.flushHeaders();
       const caller=new AbortController();res.on('close',()=>caller.abort());budget=new Budget({totalMs:60000},caller.signal);
       const send=(event: string,data: unknown) => {if (!res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
-      const result=await runtime.round(request,budget,event => send('progress',event));
-      if (result && typeof result==='object' && (result as {execution?: string}).execution!=='cancelled') remember(roundId,fingerprint,result);
+      const hooks: RoundHooks={};
+      if (claimed&&access==='core'&&!(claimed.action==='charge'&&identity)) hooks.beforeSearch=async () => ({status: 'free', price: 0, balance: null});
+      if (claimed?.action==='charge'&&identity) hooks.beforeSearch=async () => {
+        const c=claimed as Extract<BeginResult,{action:'charge'}>;
+        try {
+          const reply=await site.spend(identity.userId,c.price,RoundLedger.ref(id),c.dedupe);
+          const status=reply.duplicate?'duplicate':'charged';
+          store!.rounds.setCharge(owner,id,status,reply.balance);
+          return {status,price:c.price,balance:reply.balance};
+        } catch (e) {
+          // A definitive refusal books nothing; anything else leaves the outcome unknown and nothing is served.
+          const refused=e instanceof SiteFailure&&e.kind==='rejected';
+          const balance=refused&&typeof e.details.balance==='number'?e.details.balance:null;
+          store!.rounds.setCharge(owner,id,refused?'refused':'unknown',balance);
+          return {status:refused?'refused':'unknown',price:c.price,balance,reason:refused?(e as SiteFailure).code:'site_charge_unknown'};
+        }
+      };
+      const result=await runtime.round(request,budget,event => send('progress',event),hooks) as {execution?: string;traceId?: string;attempted?: {sourceId: string;status: string}[];used?: Record<string,unknown>;charge?: ChargeOutcome}|null;
+      if (store&&claimed) {
+        const charge=result?.charge?.status??'free';
+        // A round that never reached the charge point owes nothing.
+        if (charge==='free') store.rounds.setCharge(owner,id,'free');
+        store.rounds.finish(owner,id,result?.execution==='cancelled'||charge==='refused'||charge==='unknown'?'failed':'completed',{traceId:result?.traceId??null,sources:result?.attempted??[],used:result?.used??{}});
+        settled=true;
+      }
+      // Only a round whose charge settled (paid, duplicate or free) is replayed; a refused or unknown charge must be
+      // retried through the ledger with the same key, never answered from a cached failure.
+      const chargeStatus=result?.charge?.status??'free';
+      if (result&&result.execution!=='cancelled'&&chargeStatus!=='refused'&&chargeStatus!=='unknown') remember(key,fingerprint,result);
       send('result',result);res.end();
     } catch (e) {
-      if (!res.headersSent) json(res,e instanceof AppError?e.status:500,{error:e instanceof AppError?e.code:'search_failed'});
+      if (!res.headersSent) json(res,e instanceof AppError?e.status:500,e instanceof AppError?{error:e.code,...e.details}:{error:'search_failed'});
       else if (!res.destroyed) {res.write(`event: error\ndata: ${JSON.stringify({error:e instanceof AppError?e.code:'search_failed'})}\n\n`);res.end();}
-    } finally {budget?.close();active=false;}
+    } finally {if (store&&claimed&&!settled) store.rounds.interrupt(ownerId,roundId);budget?.close();active=false;}
   };
 
   const admin: Handler = async (req,res) => {
@@ -156,6 +221,8 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       try {json(res,200,store.save(body.value));} catch (e) {fail(res,e,'invalid_settings');}
       return;
     }
+    // One redeem round trip with an unknown ticket: proves the service key without moving credits.
+    if (path==='/api/admin/settings/site-check' && method==='POST') {json(res,200,await site.probe());return;}
     if (path==='/api/admin/account' && method==='PUT') {
       const body=await readJson(req);
       if (!body.ok) {json(res,body.status,{error:body.error});return;}
@@ -229,7 +296,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
     try {
       if (method==='GET' && path==='/health/live') {json(res,200,{status:'live'});}
       else if (method==='GET' && path==='/health/ready') {const r=readiness(),ok=Boolean(r.model&&r.search);json(res,ok?200:503,{status:ok?'ready':'needs_config',model:Boolean(r.model),search:Boolean(r.search)});}
-      else if (store && method==='GET' && path==='/api/bootstrap') {json(res,200,bootstrap());}
+      else if (store && method==='GET' && path==='/api/bootstrap') {json(res,200,await bootstrap(req));}
       else if (method==='POST' && path==='/api/chat/rounds') {await round(req,res);}
       else if (store && path.startsWith('/api/admin/')) {await admin(req,res);}
       else if (method==='GET'||method==='HEAD') {if (staticDir) await serveStatic(res,staticDir,path,method==='HEAD');else json(res,404,{error:'not_found'});}
