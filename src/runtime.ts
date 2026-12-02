@@ -1,4 +1,4 @@
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, readdir, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { Budget } from './budget.ts';
 import { modelConfig, searchConfig } from './config.ts';
@@ -28,6 +28,9 @@ export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig 
 export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch; sources?: SourceStore | null; cursorSecret?: Buffer | string };
 export type ProbeResult = {sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: {title: string; url: string}[]; instanceVersion: string | null};
 const INSTANCE_TTL_MS = 10 * 60 * 1000;
+// Metadata reports are operational logs, not an archive; the usage ledger only ever reads the current day, so anything
+// older than this window is swept (startup and once per day) instead of growing without bound.
+const REPORT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 // Without an explicit secret (tests, CLI) cursors are signed with a process-wide random key.
 const PROCESS_SECRET = randomBytes(32);
 
@@ -46,6 +49,18 @@ export async function createRuntime(options: RuntimeOptions = {}) {
   const seedRatings=sources?null:validateRatings(JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8')),new Set<string>(registry!.sources.map((s: PilotSource)=>s.id)));
   const current = (): Snapshot => options.snapshot ? options.snapshot() : envSnapshot!;
   const dir=new URL('../eval/runs/',import.meta.url);await mkdir(dir,{recursive:true});
+  // Report filenames start with the ISO recording day; sweep best-effort and never fail a request over cleanup.
+  async function sweepReports() {
+    let names: string[]=[];
+    try {names=await readdir(dir);} catch {return;}
+    const cutoff=Date.now()-REPORT_RETENTION_MS;
+    for (const name of names) {
+      if (!name.endsWith('.json')) continue;
+      const day=Date.parse(name.slice(0,10));
+      if (Number.isFinite(day)&&day<cutoff) await rm(new URL(name,dir),{force:true}).catch(()=>{});
+    }
+  }
+  await sweepReports();
   // Registration seen by this process. The store's last recorded instance is the fallback before the first discovery.
   let live: {registered: Set<string>; version: string | null; forUrl: string; at: number} | null=null;
   const instance = (): Instance | null => live ? {registered: [...live.registered], version: live.version, checkedAt: live.at, url: live.forUrl} : sources?.instance() ?? null;
@@ -67,6 +82,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     const today=new Date().toISOString().slice(0,10);
     if (today!==allowanceDay) {
       allowanceDay=today;groqCalls=0;
+      await sweepReports();
       if (model?.provider==='cloudflare') {
         const prior=await readLocalUsage(dir,today,model.model);unbounded=prior.unboundedCalls;allowance=new NeuronsAllowance(8000,prior.used);
       }

@@ -7,13 +7,14 @@ const KEY = 'svc-key-0123456789', TOKEN = '7.ABCDEFGHIJKLMNOP';
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json'}});
 const wpError = (status: number, code: string, extra: Record<string, unknown> = {}) => json({code, message: 'x', data: {status, ...extra}}, status);
 function fakeSite() {
-  const state = {banned: false, unreachable: false, hang: false, wrongKey: false, balance: 100, claimed: new Set<string>(), issued: new Set<string>(), spends: [] as any[], calls: [] as {path: string; auth: string; body: any}[]};
+  const state = {banned: false, unreachable: false, hang: false, wrongKey: false, rateLimited: false, balance: 100, claimed: new Set<string>(), issued: new Set<string>(), spends: [] as any[], calls: [] as {path: string; auth: string; body: any}[]};
   const fetcher = (async (input: any, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input)), auth = (init!.headers as any).authorization, body = typeof init!.body === 'string' ? JSON.parse(init!.body) : null;
     state.calls.push({path: url.pathname.replace('/wp-json/aiya/integrations/v1', ''), auth, body});
     if (state.unreachable) throw new TypeError('fetch failed');
     if (state.hang) return new Promise((_, reject) => init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
     if (url.pathname.endsWith('/auth/tickets')) {
+      if (state.rateLimited) return wpError(429, 'rate_limited');
       if (auth !== `Bearer ${TOKEN}`) return wpError(401, 'rest_forbidden');
       state.issued.add('a'.repeat(32)); return json({ticket: 'a'.repeat(32), expires_at: 1});
     }
@@ -116,4 +117,31 @@ test('the administrator check tells an accepted service key from a wrong one wit
   state.unreachable = true;
   assert.deepEqual(await site.probe(), {ok: false, code: 'site_unavailable'});
   assert.equal(state.spends.length, 0);
+});
+
+test('identity: a rate-limited site is unavailable, never an anonymous visitor', async () => {
+  const {state, fetcher} = fakeSite();
+  let clock = 1_000_000;
+  const site = new SiteClient(config, fetcher, () => clock);
+  state.rateLimited = true;
+  assert.deepEqual(await site.identify(TOKEN), {state: 'fail', code: 'site_rate_limited'});
+  assert.equal(state.calls.length, 1, 'the rate limit is cached briefly like any other failure');
+  clock += 16_000;
+  state.rateLimited = false;
+  assert.deepEqual(await site.identify(TOKEN), {state: 'ok', identity: {userId: 7, displayName: 'Alice'}});
+});
+
+test('identity: a run of consecutive site failures pauses forwarding instead of hammering the site', async () => {
+  const {state, fetcher} = fakeSite();
+  let clock = 1_000_000;
+  const site = new SiteClient(config, fetcher, () => clock);
+  // Fresh invalid bearers bypass the per-bearer cache, so a spray reaches the site once each — until the backoff.
+  const spray = (i: string) => `7.SPRAYBEARER${'A'.repeat(12)}${i}`;
+  for (let i = 0; i < 10; i++) assert.deepEqual(await site.identify(spray(String(i))), {state: 'none'});
+  const callsAfterSpray = state.calls.length;
+  assert.ok(callsAfterSpray >= 10, 'each fresh bearer did reach the site');
+  assert.deepEqual(await site.identify(spray('Z')), {state: 'fail', code: 'site_throttled'});
+  assert.equal(state.calls.length, callsAfterSpray, 'no further traffic while paused');
+  clock += 31_000;
+  assert.deepEqual(await site.identify(TOKEN), {state: 'ok', identity: {userId: 7, displayName: 'Alice'}}, 'forwarding resumes after the pause');
 });

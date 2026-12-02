@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -238,4 +238,25 @@ test('without the deployment switch the association stays hidden and a stored co
     assert.equal(world.siteCalls.length, 0);
     assert.equal(store.view().settings.access, 'core', 'the stored choice is kept for when the switch returns');
   } finally {await stop(); await removeReports(reports); await rm(dir, {recursive: true, force: true});}
+});
+
+test('the ledger keeps a booked round closed when the price later drops to zero, and boot sweeps old reports', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'rsa-ledger-')), reports = await reportSnapshot();
+  // A report dated beyond the retention window exists before boot; createRuntime sweeps it best-effort.
+  await writeFile(new URL('2020-01-01T00-00-00-000Z-round-old.json', runsDir), '{}\n');
+  const {store, stop} = await boot(dir, capsOff);
+  try {
+    const ledger = store.rounds, fingerprint = 'fp-1';
+    const booked = '22222222-2222-4222-8222-222222222222';
+    assert.equal(ledger.begin('site:7', booked, fingerprint, 3, 1).action, 'charge');
+    ledger.setCharge('site:7', booked, 'charged', 97);
+    ledger.finish('site:7', booked, 'completed', {traceId: null, sources: [], used: {}});
+    assert.throws(() => ledger.begin('site:7', booked, fingerprint, 0, 2), (e: unknown) => e instanceof AppError && e.code === 'round_already_completed', 'price 0 does not reopen a round that already booked');
+    const refused = '33333333-3333-4333-8333-333333333333';
+    ledger.begin('site:7', refused, fingerprint, 3, 1);
+    ledger.setCharge('site:7', refused, 'refused');
+    ledger.interrupt('site:7', refused);
+    assert.deepEqual(ledger.begin('site:7', refused, fingerprint, 0, 2), {action: 'free'}, 'a refused round may rerun free after the price drops');
+  } finally {await stop(); await rm(new URL('2020-01-01T00-00-00-000Z-round-old.json', runsDir), {force: true}).catch(() => {}); await removeReports(reports); await rm(dir, {recursive: true, force: true});}
+  assert.equal((await readdir(runsDir)).includes('2020-01-01T00-00-00-000Z-round-old.json'), false, 'the out-of-window report was swept at boot');
 });

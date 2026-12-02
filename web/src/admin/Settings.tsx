@@ -22,6 +22,7 @@ const SITE_CHECKS: Record<string, string> = {
   service_key_accepted: '服务令牌已被主站接受。',
   site_not_configured: '主站拒绝了服务令牌（或尚未填写服务地址／令牌），请核对后重新填写。',
   site_unavailable: '连不上主站或应答异常，请检查服务地址与网络。',
+  site_rate_limited: '主站限流中，请稍后再试。',
   unexpected_answer: '主站应答不符合约定，请确认地址指向主站而非其他站点。',
 };
 

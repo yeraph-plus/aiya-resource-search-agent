@@ -42,6 +42,8 @@ const MESSAGES: Record<string, string> = {
   site_account_disabled: '该主站账号已被停用。',
   site_insufficient_credits: '主站积分不足。',
   site_unavailable: '主站服务暂时不可用，稍后再试；在主站恢复前不会提供免费搜索。',
+  site_rate_limited: '请求主站过于频繁，请稍等片刻再试。',
+  site_throttled: '主站请求暂时受限，稍后再试。',
   site_not_configured: '主站关联配置不完整或服务令牌无效，请管理员检查。',
   site_charge_unknown: '扣费请求没有得到主站的明确答复，本轮没有搜索，也没有再次扣费。请稍后用同一轮重试或联系管理员核对。',
   source_not_ready: '该来源尚不可执行：需要已打包的配方、实例已注册该引擎，并通过探针核验。',

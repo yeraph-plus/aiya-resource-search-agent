@@ -19,6 +19,9 @@ export const SITE_TOKEN = /^[0-9]{1,10}\.[A-Za-z0-9]{16,128}$/;
 export const INTEGRATIONS = '/wp-json/aiya/integrations/v1';
 const IDENTITY_TTL_MS = 60 * 1000, FAILURE_TTL_MS = 15 * 1000, BALANCE_TTL_MS = 15 * 1000;
 const CACHE_MAX = 512, CACHE_KEEP = 256, MAX_BODY = 65536, TIMEOUT_MS = 5000;
+// Process-level backoff: cookie-shaped garbage sprayed with fresh bearers bypasses the per-bearer cache, so a run of
+// consecutive network negatives (unreachable, refused, rate limited) pauses all forwarding to the site for a while.
+const NEGATIVE_LIMIT = 10, PAUSE_MS = 30 * 1000;
 export const SPEND_SOURCE = 'search_round';
 
 export type SiteIdentity = {userId: number; displayName: string};
@@ -51,6 +54,8 @@ export class SiteClient {
   private timeoutMs: number;
   private identities = new Map<string, {state: IdentityState; expires: number}>();
   private balances = new Map<number, {value: number; expires: number}>();
+  private negatives = 0;
+  private pausedUntil = 0;
   constructor(config: () => SiteConfig | null, fetcher: typeof fetch = fetch, now: () => number = Date.now, timeoutMs = TIMEOUT_MS) {this.config = config;this.fetcher = fetcher;this.now = now;this.timeoutMs = timeoutMs;}
   get configured(): boolean {const c = this.config();return Boolean(c && c.serviceUrl && c.serviceKey);}
 
@@ -60,6 +65,7 @@ export class SiteClient {
     if (!token || !SITE_TOKEN.test(token)) return {state: 'none'};
     const key = cacheKey(token), hit = this.identities.get(key);
     if (hit && hit.expires > this.now()) return hit.state;
+    if (this.pausedUntil > this.now()) return {state: 'fail', code: 'site_throttled'};
     const remember = (state: IdentityState, ttl: number) => {this.identities.set(key, {state, expires: this.now() + ttl});this.sweep();return state;};
     let identity: SiteIdentity;
     try {
@@ -72,11 +78,21 @@ export class SiteClient {
       if (data.banned === true) return remember({state: 'none', reason: 'banned'}, IDENTITY_TTL_MS);
     } catch (e) {
       const failure = e instanceof SiteFailure ? e : new SiteFailure('unreachable', 503, 'site_unavailable');
-      // Unreachable is retried sooner; a bad service key is a configuration fault; any other refusal means the cookie is no good.
-      if (failure.kind === 'unreachable' || failure.code === 'site_not_configured') return remember({state: 'fail', code: failure.code}, failure.kind === 'unreachable' ? FAILURE_TTL_MS : IDENTITY_TTL_MS);
+      // Unreachable and rate limited are retried sooner; a bad service key is a configuration fault; any other refusal
+      // means the cookie is no good. A rate limit says nothing about the cookie, so it must not read as "not signed in".
+      const transient = failure.kind === 'unreachable' || failure.code === 'site_rate_limited';
+      this.noteNegative();
+      if (transient || failure.code === 'site_not_configured') return remember({state: 'fail', code: failure.code}, transient ? FAILURE_TTL_MS : IDENTITY_TTL_MS);
       return remember({state: 'none'}, IDENTITY_TTL_MS);
     }
+    this.negatives = 0;
     return remember({state: 'ok', identity}, IDENTITY_TTL_MS);
+  }
+  private noteNegative() {
+    this.negatives++;
+    if (this.negatives < NEGATIVE_LIMIT) return;
+    this.pausedUntil = this.now() + PAUSE_MS;
+    this.negatives = 0;
   }
 
   // Read-only balance for a verified identity; failures surface as null rather than blocking the page.
@@ -139,6 +155,7 @@ export class SiteClient {
     if (status === 409) return new SiteFailure('rejected', 409, 'site_insufficient_credits', isInt(balance) ? {balance} : {});
     if (status === 403) return new SiteFailure('rejected', 403, 'site_account_disabled');
     if (status === 401) return new SiteFailure('rejected', 401, 'site_signin_required');
+    if (status === 429) return new SiteFailure('rejected', 429, 'site_rate_limited');
     return new SiteFailure('rejected', 503, 'site_unavailable');
   }
   // Bounds the identity cache: cookie-shaped garbage sprayed at public endpoints must not grow it without limit.

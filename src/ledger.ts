@@ -39,8 +39,10 @@ export class RoundLedger {
           .run(id, owner, roundId, fingerprint, 'running', freeNow ? 'free' : 'pending', price, dedupe, settingsVersion, now, now);
         return freeNow ? {action: 'free'} : {action: 'charge', price, dedupe: dedupe!, retry: false};
       }
-      // Free rounds (administrator, public mode, price 0) carry no charge risk and may simply run again.
-      if (row.charge === 'free' || freeNow) {
+      // Free rounds (administrator, public mode, price 0) carry no charge risk and may simply run again — but a round
+      // that already reached the site's ledger (charged, duplicate) stays closed even if the price has since become 0.
+      const rerunnable = row.charge === 'free' || (freeNow && (row.charge === 'pending' || row.charge === 'refused' || row.charge === 'unknown'));
+      if (rerunnable) {
         if (row.state === 'running') throw new AppError(409, 'round_in_progress');
         s.db.prepare('UPDATE rounds SET state=?,charge=?,price=?,attempts=attempts+1,updated_at=? WHERE id=?').run('running', 'free', 0, now, id);
         return {action: 'free'};
