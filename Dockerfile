@@ -5,7 +5,8 @@
 # No secret enters either stage: settings.yml, .env and data are excluded from the build context.
 FROM node:24-bookworm AS build
 WORKDIR /app
-COPY package.json package-lock.json tsconfig.json tsconfig.web.json ./
+# vite.config.ts lives at the repo root (its root option points at web/); index.html files are inside web/.
+COPY package.json package-lock.json tsconfig.json tsconfig.web.json vite.config.ts ./
 COPY web ./web
 RUN npm ci --no-audit --no-fund
 COPY sources ./sources
