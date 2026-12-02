@@ -1,0 +1,23 @@
+# The build context is the deployable source only. Secrets, local data and git history never
+# enter an image: docker/searxng/settings.yml holds the SearXNG secret and stays host-side.
+.git
+.env
+.env.*
+!.env.example
+.secrets/
+data/
+dist/
+coverage/
+eval/
+tests/
+docs/
+research/
+node_modules/
+web/dist/
+web/node_modules/
+*.log
+docker/searxng/settings.yml
+compose.searxng.yml
+compose.yaml
+Dockerfile
+.dockerignore

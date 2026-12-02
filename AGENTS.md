@@ -1,6 +1,6 @@
 # Resource Search Agent 工作约定
 
-本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）与 R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）已落地；容器（E）与整体验收（F）仍未实现，主站关联未做真实主站在线验收；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md 与 docs/17-frontend-stack.md。同名、续作、原声带和版本按用户要求并列展示。
+本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）、R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）与 R3-E 基础（容器发布包：多阶段零依赖 Dockerfile、compose.yaml、secrets、探活、部署文档）已落地；容器内实跑验收与整体验收（F）仍未实现，主站关联未做真实主站在线验收；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md、docs/17-frontend-stack.md 与 docs/18-deployment.md。同名、续作、原声带和版本按用户要求并列展示。
 
 - 工作范围为本目录。旧参考目录仅用于按需读取：`../search-agent-probe`、`../resource-chat-for-worker`、`../publisher/skills`、`../SKILLS_ME`。不修改、运行或导入它们的实现。
 - 站长指定的方向：面向他人的线上搜索服务；优先 Groq、Cloudflare Workers AI 等免费额度渠道和小模型；本机发帖技能属于第二批。
@@ -17,6 +17,7 @@
 - 线上探针只在显式执行 `probe:model`、`eval:model`、`probe:search` 时使用本项目环境变量。不要读取其他目录的 .env 或 .secrets。
 
 - 本机 SearXNG 使用本项目 compose.searxng.yml，127.0.0.1:8797；生成的 docker/searxng/settings.yml 含随机密钥且被 Git 忽略。不要修改或重启其他 SearXNG／WordPress 容器。
+- R3-E 容器发布规则（2026-12-02）：`Dockerfile`＋`compose.yaml` 是生产交付，`compose.searxng.yml` 只管本机开发。构建上下文由 .dockerignore 排除 .env、data/、settings.yml 与测试文档——密钥永不进镜像；运行阶段零 npm 依赖、非 root、数据在 /app/data 卷；secrets 经 .secrets/（master_key、admin_password）文件挂载，`PUBLIC_ORIGIN` 在 compose 里必填。容器内实跑验收（空卷首启／升级保留／恢复解密）需 Docker 环境后按 docs/18-deployment.md 补证。
 - 2026-11-30 Cloudflare 实测收到 HTTP429，未完成48次模型题评估。用户随后确认控制台用量318.76／10k，所述观察时点日额度未耗尽；429原因仍未知，不盲目重跑整批。结果见 research/r1-live-summary.json 与 docs/09-live-results.md。
 - `eval:model:samples` 的 Neurons 预算只是本机串行探针记账，不能当成 Cloudflare 账户剩余额度或公共服务原子限额。
 

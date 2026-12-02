@@ -1,0 +1,63 @@
+name: resource-search-agent
+
+# R3-E production deployment: two containers, one application instance (SQLite is not a shared
+# ledger; do not scale the app service). The app port is published on the host loopback only —
+# put an HTTPS reverse proxy in front (docs/18-deployment.md).
+# Before first start:
+#   1. cp docker/searxng/settings.example.yml docker/searxng/settings.yml
+#      Set a real secret_key (openssl rand -hex 32) and enable limiter: true for anything
+#      reachable beyond your own machine.
+#   2. mkdir -p .secrets
+#      openssl rand -hex 32 > .secrets/master_key.txt
+#      printf '%s\n' '<first-boot password>' > .secrets/admin_password.txt
+#      The first-boot password initializes the single administrator and is ignored afterwards;
+#      rotate the password in /admin/ (which revokes old sessions). Losing master_key.txt loses
+#      the stored API keys — back it up together with the data volume.
+#   3. cp .env.example .env and set PUBLIC_ORIGIN=https://your.domain
+services:
+  app:
+    build: .
+    image: resource-search-agent:local
+    restart: unless-stopped
+    depends_on:
+      searxng:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8798:8798"
+    environment:
+      SEARCH_AGENT_PORT: "8798"
+      SEARXNG_BASE_URL: http://searxng:8080/
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN=https://your.domain in .env}
+      APP_SECURE_COOKIES: "1"
+      APP_MASTER_KEY_FILE: /run/secrets/master_key
+      ADMIN_INITIAL_PASSWORD_FILE: /run/secrets/admin_password
+      # Optional main-site association: completely hidden until enabled (docs/15-r3-plan.md).
+      SITE_INTEGRATION_ENABLED: ${SITE_INTEGRATION_ENABLED:-0}
+      SITE_SESSION_COOKIE: ${SITE_SESSION_COOKIE:-aiya_session}
+      # Optional first-boot model seed; daily configuration lives in /admin/.
+      # MODEL_PROVIDER: groq
+    volumes:
+      - app-data:/app/data
+    secrets:
+      - master_key
+      - admin_password
+    mem_limit: 1g
+  searxng:
+    image: ghcr.io/searxng/searxng@sha256:932f69dca010db9880bddebb2171f05d8e1a25d04a59149ff65409993d680024
+    restart: unless-stopped
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+volumes:
+  app-data:
+secrets:
+  master_key:
+    file: ./.secrets/master_key.txt
+  admin_password:
+    file: ./.secrets/admin_password.txt

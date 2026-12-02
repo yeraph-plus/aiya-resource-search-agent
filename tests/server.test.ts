@@ -18,6 +18,15 @@ const read=async (response: Response) => {const text=await response.text();const
 test('chat rounds stream stages and the final result; the legacy search and status routes are gone and pages need a frontend build',async()=>{
  const f=await fixture();try{const r=await post(f.base);assert.equal(r.status,200);assert.ok(r.headers.get('content-type')?.includes('text/event-stream'));const {text}=await read(r);assert.ok(text.includes('event: progress'));assert.equal((await fetch(f.base)).status,404);assert.ok((await fetch(f.base)).headers.get('content-security-policy')?.includes("script-src 'self'"));assert.equal((await fetch(f.base+'/api/search',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).status,404);assert.equal((await fetch(f.base+'/api/status')).status,404);}finally{await f.close();}
 });
+test('liveness always answers and readiness distinguishes ready from needs_config without leaking configuration',async()=>{
+ const f=await fixture();try{
+  const live=await fetch(f.base+'/health/live');assert.equal(live.status,200);assert.deepEqual(await live.json(),{status:'live'});
+  const ready=await fetch(f.base+'/health/ready');assert.equal(ready.status,200);assert.deepEqual(await ready.json(),{status:'ready',model:true,search:true});
+ }finally{await f.close();}
+ const app=createApp({sources:[],readiness:()=>({model:false,search:false}),round:async()=>({})},{staticDir:null});app.listen(0,'127.0.0.1');await once(app,'listening');
+ try{const a=app.address() as any;const r=await fetch(`http://127.0.0.1:${a.port}/health/ready`);assert.equal(r.status,503);assert.deepEqual(await r.json(),{status:'needs_config',model:false,search:false});}
+ finally{app.closeAllConnections();await new Promise<void>(resolve=>app.close(()=>resolve()));}
+});
 test('cross-origin and rebinding Host requests are rejected before any model or search activity',async()=>{
  let calls=0;const f=await fixture(async()=>{calls++;return {};});try{assert.equal((await post(f.base,request,{headers:{'content-type':'application/json',origin:'https://evil.example'}})).status,403);const hostStatus=await new Promise<number>((resolve,reject)=>{const req=httpRequest(f.base+'/health/live',{headers:{host:'evil.example'}},res=>{res.resume();resolve(res.statusCode!);});req.on('error',reject);req.end();});assert.equal(hostStatus,403);assert.equal(calls,0);}finally{await f.close();}
 });
