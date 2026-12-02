@@ -17,12 +17,16 @@ export class ModelClient {
   async chat(messages: Message[], budget: Budget, extra: Record<string, unknown> = {}) {
     budget.reserve('model');
     const c = this.config;
-    const url = c.provider === 'groq' ? 'https://api.groq.com/openai/v1/chat/completions' : `https://api.cloudflare.com/client/v4/accounts/${c.account}/ai/v1/chat/completions`;
+    // The endpoint may be a full /chat/completions URL or its base; {account} is substituted for
+    // templates that place the account id in the path (Cloudflare).
+    const target = c.account && c.endpoint.includes('{account}') ? c.endpoint.replace('{account}', encodeURIComponent(c.account)) : c.endpoint;
+    let url: URL; try { url = new URL(target); } catch { throw new Error('invalid model endpoint'); }
+    if (!/\/chat\/completions\/?$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/$/, '') + '/chat/completions';
     const started = Date.now();
-    const record: ModelClient['calls'][number] = {elapsedMs: 0, transportOk: false, responseShapeOk: false, httpStatus: null, usage: null, returnedModel: null, neuronReserveUpperBound: c.provider === 'cloudflare' && c.model === '@cf/qwen/qwen3.8-27b' ? qwen27UpperBound(messages, extra) : null, failureDiagnostic: null};
+    const record: ModelClient['calls'][number] = {elapsedMs: 0, transportOk: false, responseShapeOk: false, httpStatus: null, usage: null, returnedModel: null, neuronReserveUpperBound: c.preset === 'cloudflare' && c.model === '@cf/qwen/qwen3.8-27b' ? qwen27UpperBound(messages, extra) : null, failureDiagnostic: null};
     this.calls.push(record);
     try {
-      const raw = await jsonRequest(url, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: c.model, messages, ...(c.provider === 'cloudflare' ? {max_completion_tokens: c.maxOutputTokens ?? 1800} : {max_tokens: c.maxOutputTokens ?? 1800}), temperature: 0, ...(c.reasoningEffort ? { reasoning_effort: c.reasoningEffort } : {}), ...extra }) }, budget, this.fetcher, 200_000, this.timeoutMs, status => { record.httpStatus = status; record.transportOk = status >= 200 && status < 300; });
+      const raw = await jsonRequest(url, { method: 'POST', headers: { authorization: `Bearer ${c.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: c.model, messages, ...(c.tokenLimitParam === 'max_completion_tokens' ? {max_completion_tokens: c.maxOutputTokens ?? 1800} : {max_tokens: c.maxOutputTokens ?? 1800}), temperature: 0, ...(c.reasoningEffort ? { reasoning_effort: c.reasoningEffort } : {}), ...extra }) }, budget, this.fetcher, 200_000, this.timeoutMs, status => { record.httpStatus = status; record.transportOk = status >= 200 && status < 300; });
       const message = raw?.choices?.[0]?.message;
       if (!message || typeof message !== 'object' || (message.content != null && typeof message.content !== 'string') || (message.tool_calls != null && !Array.isArray(message.tool_calls))) throw new Error('unsupported model response shape');
       const usage = raw.usage && typeof raw.usage === 'object' ? Object.fromEntries(Object.entries(raw.usage).filter(([k, v]) => /^[a-z_]{1,60}$/.test(k) && typeof v === 'number' && Number.isFinite(v) && v >= 0)) as Record<string, number> : null;

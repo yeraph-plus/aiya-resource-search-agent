@@ -91,6 +91,28 @@ test('bindings need a packaged recipe and its verified hosts; any change voids t
   }finally{await s.close();}
 });
 
+test('the user-visible note is edited with the profile, audited, exported and imported; it never rides on model output',async()=>{
+  const s=await sandbox();try{
+    const pilot=s.sources.get('nyaa',instance());
+    const profile={name: pilot.name, mediaTypes: pilot.mediaTypes, tasks: pilot.tasks, resourceKinds: pilot.resourceKinds, deliveries: pilot.deliveries, role: pilot.role, priority: pilot.priority};
+    const updated=s.sources.update('nyaa',{...profile,note:'注册登录后可免费下载'},'admin');
+    assert.equal(updated.note,'注册登录后可免费下载');
+    const audit=s.sources.audit('nyaa');
+    assert.equal(JSON.stringify(audit[0]!.after).includes('注册登录后可免费下载'),true);
+    assert.throws(()=>s.sources.update('nyaa',{...profile,note:'x'.repeat(121)},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.update('nyaa',{...profile,note:'bad\nnote'},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    const file=s.sources.exportFile();
+    assert.equal(file.sources.find(x=>x.id==='nyaa')!.note,'注册登录后可免费下载');
+    // Import restores the note onto another record from the same file shape.
+    const exported=JSON.parse(JSON.stringify(file));
+    const target=exported.sources.find((x: any)=>x.id==='mwmbl');
+    target.note='无需登录，直接下载';
+    s.sources.importFile(exported,'admin');
+    assert.equal(s.sources.get('mwmbl',instance()).note,'无需登录，直接下载');
+    assert.equal(s.sources.get('nyaa',instance()).note,'注册登录后可免费下载');
+  }finally{await s.close();}
+});
+
 test('ratings accept dimensions only, are scored by the server and keep an audit trail of old and new values',async()=>{
   const s=await sandbox();try{
     assert.throws(()=>s.sources.rate('nyaa',{values:{cleanliness:2},evidence:['https://nyaa.si/'],note:'',score:100},'admin'),(e: unknown)=>status(e)==='invalid_source');

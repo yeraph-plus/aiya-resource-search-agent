@@ -32,14 +32,14 @@ test('the real runtime runs rounds in manual-score order, continues through unqu
     const url=new URL(input instanceof Request?input.url:String(input));
     if(url.pathname.endsWith('/config')) return json({engines:ALL.map(name=>({name})),version:'fixture'});
     if(url.pathname.endsWith('/search')) {const engine=(url.searchParams.get('engines')??'').split(',')[0]!;searches.push(engine);return json({results:(answers[engine]??[]).map(r=>({url:r.url,title:r.title,content:'',engine})),unresponsive_engines:[]});}
-    assert.equal(url.href,'https://api.groq.com/openai/v1/chat/completions','only the fixed provider endpoint is called');
+    assert.equal(url.href,'https://api.groq.example/v1/chat/completions','only the configured endpoint is called');
     const body=JSON.parse(init!.body as string) as {messages: {role: string;content: string}[]};
     const review=body.messages.some(m=>m.role==='system'&&m.content.includes('资源候选检查器'));
     if(!review) extractions.push(body.messages.at(-1)!.content);
     return json({model:'fixture-returned',choices:[{message:{content:JSON.stringify(review?{relevantIds:[],expansion:null}:intent)}}],usage:{prompt_tokens:12,completion_tokens:8,total_tokens:20}});
   }) as unknown as typeof fetch;
   let sitesPerRound=2;
-  const runtime=await createRuntime({snapshot:()=>({model:{provider:'groq',key:'FAKE-test-key',model:'fixture-model',jsonMode:'prompt',reasoningEffort:'',maxOutputTokens:1800},search:{base:new URL('http://searxng.test/'),engines:[],language:'auto',timeoutMs:3000},modelTimeoutMs:3000,sitesPerRound}),fetcher,sources:store.sources,cursorSecret:'runtime round test secret 0123456789'});
+  const runtime=await createRuntime({snapshot:()=>({model:{preset:'groq',endpoint:'https://api.groq.example/v1/chat/completions',tokenLimitParam:'max_tokens',key:'FAKE-test-key',model:'fixture-model',jsonMode:'prompt',reasoningEffort:'',maxOutputTokens:1800},search:{base:new URL('http://searxng.test/'),engines:[],language:'auto',timeoutMs:3000},modelTimeoutMs:3000,sitesPerRound}),fetcher,sources:store.sources,cursorSecret:'runtime round test secret 0123456789'});
   const run=async (request: RoundRequest): Promise<Round>=>{const budget=new Budget({totalMs:60000});try{return await runtime.round(request,budget,()=>{}) as Round;}finally{budget.close();}};
   const reportOf=async (roundId: string)=>{const names=(await readdir(new URL('../eval/runs/',import.meta.url))).filter(n=>n.endsWith(`-round-${roundId}.json`));assert.equal(names.length,1,'one metadata report per round');return readFile(new URL('../eval/runs/'+names[0]!,import.meta.url),'utf8');};
   const tag=`t${Date.now().toString(36)}`,id=(n: number)=>`${tag}-${n}`;

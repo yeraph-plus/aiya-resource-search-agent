@@ -23,6 +23,9 @@ WORKDIR /app
 ENV NODE_ENV=production APP_DATA_DIR=/app/data APP_HOST=0.0.0.0 APP_REPORTS_DIR=/app/data/reports
 COPY --from=build /app/web/dist ./web/dist
 COPY --from=build /app/docker/searxng/manifest.json ./docker/searxng/manifest.json
+# Template for the app-owned SearXNG settings.yml (the app substitutes its own secret when the
+# mounted config file does not exist yet; see SEARXNG_CONFIG_FILE in compose.yaml).
+COPY docker/searxng/settings.example.yml ./docker/searxng/settings.example.yml
 COPY --from=build /app/package.json ./package.json
 COPY sources ./sources
 COPY src ./src

@@ -1,6 +1,6 @@
 # 19 · 下一批计划：模型服务商通用化、访问三档收尾、SearXNG 维护流程、来源备注
 
-状态：2026-12-02，Asia/Shanghai。应用户四点要求形成的 R3-G 批次实施计划。调研含外部资料（NVIDIA NIM 官方文档、SearXNG 官方 settings 文档）与本地代码核对；本文件只描述计划与依据，不声称已实现。
+状态：2026-12-02，Asia/Shanghai。应用户四点要求形成的 R3-G 批次实施计划；**同日已按本计划实施完毕**（用户随后决定：settings.yml 由应用持有并随镜像版本发布、线上 compose 增 searxng 注释端口块、不做旧配置兼容）。实施证据见 [PLAN](../PLAN.md) R3-G 节。
 
 ## G1 模型服务商通用化（链接填写＋预设模板）
 
@@ -18,7 +18,7 @@
 1. `Settings.model` 增改字段：`endpoint`（必填，允许两种填法：base URL 自动补 `/chat/completions`，或完整 URL；仅 https，回环允许 http）、`tokenLimitParam: 'max_tokens'|'max_completion_tokens'`（新增，默认 `max_tokens`）、`preset`（模板 id，仅前端展示与默认值填充用，服务端不依赖）；删除 `provider` 枚举。
 2. `src/model.ts`：URL 由 `endpoint` 直接构造，去掉 provider 分支；请求体按 `tokenLimitParam` 选字段；cloudflare 的 account id 拼路径与 neuron 预留量特判保留（`preset==='cloudflare'` 时要求 `cloudflareAccount` secret，校验 32 hex，与现状一致）。
 3. 内置预设常量（前端下拉选择后自动填默认值，可覆盖）：`groq`、`cloudflare`、`nvidia-nim`、`openrouter`、`deepseek`、`siliconflow`、`moonshot`、`local-openai`（Ollama/vLLM/NIM 自托管）、`custom`。模板字段：默认 endpoint、常见模型名示例（占位提示，不写死校验）、jsonMode 默认、tokenLimitParam、说明文案。
-4. 迁移与兼容：`validateSettings` 对旧行（含 `provider`、无 `endpoint`）映射为对应 endpoint 后继续校验，用户无感升级；`jsonMode`、`reasoningEffort` 语义不变。env 初始化兼容旧 `GROQ_*`/`CLOUDFLARE_*` 变量，新增 `MODEL_API_KEY`/`MODEL_ENDPOINT`/`MODEL_NAME`。
+4. 迁移与兼容：**不做旧配置兼容**（用户决定 2026-12-02）：加载到旧形状（含 `provider` 无 `endpoint`）的设置行时，模型段重置为未配置默认值（endpoint 空），其余段保留；用户重新在后台填写即可。env 初始化用新变量 `MODEL_API_KEY`／`MODEL_ENDPOINT`／`MODEL_NAME`／`MODEL_ACCOUNT_ID`（cloudflare 模板用），旧 `GROQ_*`／`CLOUDFLARE_*` 不再读取。
 5. 连带交付此前遗留的**"检查模型连接"按钮**：后台发一次最小 chat 请求（或 400 探测）区分"密钥被接受／被拒／连不上"。
 6. 预算侧：`qwen27UpperBound` 按模型 id 特判保留；token 统计逻辑不依赖 provider，无需改。
 
@@ -46,12 +46,16 @@
 - 官方扩展引擎的方式就是 `use_default_settings` 的 engines 按名合并／`keep_only`／`remove`——本项目"配方包→受管块→构建期生成 settings.yml"与此机制一致，方向正确，**不需要推翻**。
 - 应用侧"直接编辑 SearXNG"的可行边界：应用容器写共享 bind mount 的 settings.yml 没有技术障碍，但**让应用重启 searxng 容器**需要挂 docker.sock 或 watcher sidecar——安全面大、复杂度高于收益，不采用。
 
-### 设计（应用侧生成，重启交给部署者）
+### 设计（应用持有 settings.yml，随镜像版本发布）
 
-1. 后台"来源"页新增**"生成 SearXNG settings.yml"**：服务端以 `managedBlock(bundle)`＋当前引擎绑定状态生成完整可部署文件（secret 从部署处现有文件保留，不回显），提供下载/复制；页面提示"写入部署目录 `./searxng/settings.yml` 后执行 `docker compose restart searxng`"。
-2. 可选增强（默认不做，记录备选）：rsa-deploy compose 把 `./searxng` 同时挂给 app 容器，后台增加"写入"按钮（仍提示需手动重启）。
-3. 一致性防线沿用现状：绑定与实例不匹配时 `engine_missing` 状态＋探针不可用，改动生成的文件必须与配方包版本对应（`recipeVersion` 注释写入文件头）。
-4. `docs/18-deployment.md` 增"引擎变更流程"小节，明确：改来源→配方包（git）→后台生成→落盘→重启→探针验证。
+用户决定（2026-12-02）：**settings.yml 由应用持有**——内容与版本由应用镜像里的配方包决定，不做部署者手工维护的平级文件。
+
+1. compose 把 searxng 配置目录同时挂给 app（可写 `settings.yml`）。后台"来源"页新增 **"SearXNG 配置"卡片**：显示磁盘文件与当前配方包受管块的漂移状态（配方版本、是否一致）；**"写入 settings.yml"** 由服务端生成完整文件落盘——读取现有文件保留 `server.secret_key` 等部署内容（无文件时生成随机 secret 存入 DB meta，跨重启稳定），受管块与文件头版本注释（配方包 recipeVersion＋应用版本）由应用决定。
+2. 写入后页面提示部署者执行 `docker compose restart searxng`（SearXNG 无热重载，应用不碰 docker.sock）。恢复部署、升级镜像后重复同一操作即可。
+3. 不让应用重启 searxng 容器（挂 docker.sock／watcher sidecar 均不采用）。
+4. **线上 compose.yaml 的 searxng 服务加注释端口块**：默认不发布端口（仅 compose 内网），需要外网可达时取消注释 `ports: - "127.0.0.1:8797:8080"`（本机）或 `8080:8080`（公网，需自行加反代与限流）。
+5. 一致性防线沿用现状：绑定与实例不匹配时 `engine_missing` 状态＋探针不可用。
+6. `docs/18-deployment.md` 增"引擎变更流程"小节。
 
 ## G4 来源站备注列（用户可见提示）
 

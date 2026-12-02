@@ -9,12 +9,13 @@ import { Select } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { api, ApiError, messageFor } from '@/lib/api';
+import { MODEL_PRESETS } from '@/lib/types';
 import type { SecretEdit, SecretName, SecretView, Settings as SettingsData, SettingsView } from '@/lib/types';
 
 type Model = SettingsData['model'];
 type Search = SettingsData['search'];
-const PROVIDERS = [{ value: 'groq', label: 'Groq' }, { value: 'cloudflare', label: 'Cloudflare Workers AI' }];
 const JSON_MODES = [{ value: 'prompt', label: '提示词 JSON 模式（通用）' }, { value: 'json_object', label: 'json_object（需提供方支持）' }];
+const TOKEN_PARAMS = [{ value: 'max_tokens', label: 'max_tokens（大多数平台）' }, { value: 'max_completion_tokens', label: 'max_completion_tokens（较新的 OpenAI 风格）' }];
 const EFFORTS = ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 const BASE_ACCESS = [{ value: 'admin', label: '仅管理员可搜索' }, { value: 'public', label: '对访客开放' }];
 const CORE_ACCESS = { value: 'core', label: '主站关联（凭主站登录，按轮扣积分）' };
@@ -24,6 +25,14 @@ const SITE_CHECKS: Record<string, string> = {
   site_unavailable: '连不上主站或应答异常，请检查服务地址与网络。',
   site_rate_limited: '主站限流中，请稍后再试。',
   unexpected_answer: '主站应答不符合约定，请确认地址指向主站而非其他站点。',
+};
+const MODEL_CHECKS: Record<string, string> = {
+  model_accepted: '模型已应答，配置可用。',
+  model_not_configured: '模型尚未配置完整（端点、模型 ID、API Key）。',
+  model_unreachable: '连不上模型端点，请检查地址与网络。',
+  model_rejected: '模型端点拒绝了 API Key，请核对后重新填写。',
+  model_rate_limited: '模型平台限流中，请稍后再试。',
+  model_unexpected_answer: '模型端点应答不符合约定，请确认地址与平台。',
 };
 
 export function Settings() {
@@ -36,6 +45,7 @@ export function Settings() {
   const [notice, setNotice] = useState<string | null>(null);
   const [account, setAccount] = useState({ username: '', currentPassword: '', newPassword: '', confirm: '' });
   const [siteCheck, setSiteCheck] = useState<{ busy: boolean; ok: boolean; text: string } | null>(null);
+  const [modelCheck, setModelCheck] = useState<{ busy: boolean; ok: boolean; text: string } | null>(null);
 
   function load() {
     api.settings().then(v => { setView(v); setDraft(v.settings); setEdits({}); setError(null); setConflict(false); }).catch(e => setError(messageFor(e)));
@@ -48,17 +58,23 @@ export function Settings() {
   function patchSearch(patch: Partial<Search>) { setDraft(d => d ? { ...d, search: { ...d.search, ...patch } } : d); }
   function patchSite(patch: Partial<SettingsData['site']>) { setDraft(d => d ? { ...d, site: { ...d.site, ...patch } } : d); }
   const coreAllowed = view.capabilities.siteIntegration;
-  const ACCESS = coreAllowed
-    ? [...BASE_ACCESS, CORE_ACCESS]
-    : view.settings.access === 'core'
-      ? [...BASE_ACCESS, { value: 'core', label: '主站关联（部署已关闭此能力）' }]
-      : BASE_ACCESS;
+  // With the deployment switch off, the main site leaves no trace: no core option, no tab, no fields.
+  const ACCESS = coreAllowed ? [...BASE_ACCESS, CORE_ACCESS] : BASE_ACCESS;
+  const accessValue = coreAllowed ? draft.access : draft.access === 'core' ? 'admin' : draft.access;
   const runSiteCheck = async () => {
     setBusy(true);
     try {
       const r = await api.siteCheck();
       setSiteCheck({ busy: false, ok: r.ok, text: SITE_CHECKS[r.code] ?? (r.ok ? '检查通过。' : `检查未通过（${r.code}）。`) });
     } catch (e) { setSiteCheck({ busy: false, ok: false, text: messageFor(e) }); }
+    finally { setBusy(false); }
+  };
+  const runModelCheck = async () => {
+    setBusy(true);
+    try {
+      const r = await api.modelCheck();
+      setModelCheck({ busy: false, ok: r.ok, text: (MODEL_CHECKS[r.code] ?? (r.ok ? '检查通过。' : `检查未通过（${r.code}）。`)) + (r.ok && r.model ? `（${r.model}）` : '') });
+    } catch (e) { setModelCheck({ busy: false, ok: false, text: messageFor(e) }); }
     finally { setBusy(false); }
   };
   function setEdit(name: SecretName, edit: SecretEdit | null) {
@@ -92,36 +108,48 @@ export function Settings() {
         <TabsList>
           <TabsTrigger value="model">模型</TabsTrigger>
           <TabsTrigger value="search">搜索</TabsTrigger>
-          <TabsTrigger value="site">主站</TabsTrigger>
+          {coreAllowed && <TabsTrigger value="site">主站</TabsTrigger>}
           <TabsTrigger value="admin">管理</TabsTrigger>
         </TabsList>
         <TabsContent value="model" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle>模型服务</CardTitle>
-              <CardDescription>保存后生成新的配置版本，下一轮搜索使用；不会自动切换到收费渠道。Key 只能写入，不会回显。</CardDescription>
+              <CardDescription>预设是 OpenAI 兼容端点的默认值，可自由覆盖；标注“未实测”的模板尚无真实调用验证。Key 只能写入，不会回显。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <Field label="提供方" htmlFor="provider">
-                <Select id="provider" value={draft.model.provider} onValueChange={v => patchModel({ provider: v as Model['provider'] })} options={PROVIDERS} />
+              <Field label="平台预设" htmlFor="preset" hint={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.note}>
+                <Select id="preset" value={draft.model.preset} onValueChange={v => { const p = MODEL_PRESETS.find(x => x.id === v); if (p) patchModel({ preset: p.id, endpoint: p.endpoint, jsonMode: p.jsonMode, tokenLimitParam: p.tokenLimitParam }); }} options={MODEL_PRESETS.map(p => ({ value: p.id, label: p.label }))} />
               </Field>
-              <Field label="模型 ID" htmlFor="model" hint="填写提供方的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
-                <Input id="model" value={draft.model.model} onChange={e => patchModel({ model: e.target.value })} placeholder="模型 ID" maxLength={180} />
+              <Field label="API 端点" htmlFor="endpoint" hint="填 /v1/chat/completions 的完整地址或其 base URL（自动补全路径）；含 {account} 的模板会用账号 ID 替换。仅 HTTPS，回环地址允许 HTTP。">
+                <Input id="endpoint" value={draft.model.endpoint} onChange={e => patchModel({ endpoint: e.target.value })} placeholder="https://…/v1/chat/completions" maxLength={500} />
+              </Field>
+              <Field label="模型 ID" htmlFor="model" hint="填写平台的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
+                <Input id="model" value={draft.model.model} onChange={e => patchModel({ model: e.target.value })} placeholder={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models[0] ?? '模型 ID'} maxLength={180} list="preset-models" />
+                <datalist id="preset-models">{(MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models ?? []).map(m => <option key={m} value={m} />)}</datalist>
               </Field>
               <SecretField label="API Key" secret={view.secrets.modelKey} edit={edits.modelKey} onChange={e => setEdit('modelKey', e)} />
-              {draft.model.provider === 'cloudflare' && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => setEdit('cloudflareAccount', e)} />}
-              <Field label="输出模式" htmlFor="jsonMode">
-                <Select id="jsonMode" value={draft.model.jsonMode} onValueChange={v => patchModel({ jsonMode: v as Model['jsonMode'] })} options={JSON_MODES} />
-              </Field>
+              {draft.model.preset === 'cloudflare' && view.secrets.cloudflareAccount && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => setEdit('cloudflareAccount', e)} />}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="输出模式" htmlFor="jsonMode">
+                  <Select id="jsonMode" value={draft.model.jsonMode} onValueChange={v => patchModel({ jsonMode: v as Model['jsonMode'] })} options={JSON_MODES} />
+                </Field>
+                <Field label="token 上限字段" htmlFor="tokenLimitParam">
+                  <Select id="tokenLimitParam" value={draft.model.tokenLimitParam} onValueChange={v => patchModel({ tokenLimitParam: v as Model['tokenLimitParam'] })} options={TOKEN_PARAMS} />
+                </Field>
+              </div>
               <Field label="推理强度" htmlFor="reasoningEffort" hint="留空使用提供方默认值。">
                 <Select id="reasoningEffort" value={draft.model.reasoningEffort || 'default'} onValueChange={v => patchModel({ reasoningEffort: v === 'default' ? '' : v })} options={[{ value: 'default', label: '提供方默认' }, ...EFFORTS.filter(Boolean).map(v => ({ value: v, label: v }))]} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <NumberField label="单次模型超时（毫秒）" value={draft.model.timeoutMs} min={1000} max={45000} onChange={v => patchModel({ timeoutMs: v })} />
                 <NumberField label="最大输出 token" value={draft.model.maxOutputTokens} min={200} max={1800} onChange={v => patchModel({ maxOutputTokens: v })} />
-                <Field label="自定义端点" htmlFor="endpoint" hint="预留字段，当前运行时不读取。">
-                  <Input id="endpoint" value={draft.model.endpoint} onChange={e => patchModel({ endpoint: e.target.value })} placeholder="https://" maxLength={500} />
-                </Field>
+              </div>
+              <div className="space-y-2">
+                <Button type="button" variant="outline" disabled={busy || dirty} onClick={runModelCheck}>{modelCheck?.busy ? '检查中…' : '检查模型连接'}</Button>
+                {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
+                {modelCheck && !modelCheck.busy && <Alert variant={modelCheck.ok ? 'default' : 'destructive'}><AlertDescription>{modelCheck.text}</AlertDescription></Alert>}
+                <p className="text-xs text-muted-foreground">检查发送一次最小对话请求，消耗少量 token。</p>
               </div>
             </CardContent>
           </Card>
@@ -148,15 +176,12 @@ export function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+        {coreAllowed && (
         <TabsContent value="site" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle>主站关联</CardTitle>
-              <CardDescription>
-                {coreAllowed
-                  ? '选择“主站关联”访问范围后，访客凭主站登录使用搜索，每轮在检索前扣积分。主站不可用时不会降级为免费搜索。'
-                  : '当前部署未打开主站关联能力（SITE_INTEGRATION_ENABLED），以下配置仅可保存，不会生效。'}
-              </CardDescription>
+              <CardDescription>选择“主站关联”访问范围后，访客凭主站登录使用搜索，每轮在检索前扣积分。主站不可用时不会降级为免费搜索。</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <Field label="主站服务地址" htmlFor="serviceUrl" hint="主站集成接口的根地址，不带 /wp-json，例如 https://example.com（服务端会补上 /wp-json/aiya/integrations/v1）。">
@@ -179,6 +204,7 @@ export function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+        )}
         <TabsContent value="admin" className="mt-4 space-y-4">
           <Card>
             <CardHeader>
@@ -189,13 +215,10 @@ export function Settings() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="站点名称" htmlFor="siteName"><Input id="siteName" value={draft.siteName} onChange={e => setDraft(d => d ? { ...d, siteName: e.target.value } : d)} maxLength={80} /></Field>
                 <Field label="访问范围" htmlFor="access">
-                  <Select id="access" value={draft.access} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
+                  <Select id="access" value={accessValue} disabled={!coreAllowed && draft.access === 'core'} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
                 </Field>
               </div>
-              {draft.access === 'core' && !coreAllowed && (
-                <Alert><AlertDescription>当前部署已关闭主站关联能力，保存的主站关联设置会按“仅管理员可搜索”运行。</AlertDescription></Alert>
-              )}
-              {draft.access === 'core' && coreAllowed && !view.readiness.site && (
+              {draft.access === 'core' && !view.readiness.site && (
                 <Alert><AlertDescription>主站关联尚未配置完整（服务地址、登录页、服务令牌），保存前需要补全。</AlertDescription></Alert>
               )}
             </CardContent>
@@ -236,7 +259,7 @@ function Readiness({ view }: { view: SettingsView }) {
     <span className="inline-flex items-center gap-1 text-sm">{ok ? <CheckCircle2 className="size-4 text-emerald-600" /> : <XCircle className="size-4 text-destructive" />}{label}{ok ? '已配置' : '未配置'}</span>
   );
   const ready = view.readiness.model && view.readiness.search;
-  const siteNeeded = view.settings.access === 'core';
+  const siteNeeded = view.settings.access === 'core' && view.capabilities.siteIntegration;
   return (
     <Alert variant={ready && (!siteNeeded || view.readiness.site) ? 'default' : 'destructive'}>
       <AlertTitle>{ready ? '服务已就绪' : '服务尚未就绪'}</AlertTitle>

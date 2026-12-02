@@ -1,4 +1,4 @@
-import type { Bootstrap, Charge, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SourceDetail, SourceProfileSave, SourcesView } from './types';
+import type { Bootstrap, Charge, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SearxngConfigView, SourceDetail, SourceProfileSave, SourcesView } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -16,7 +16,7 @@ const MESSAGES: Record<string, string> = {
   settings_version_conflict: '设置已在其他页面被修改，请重新加载后再保存。',
   invalid_settings: '设置内容不符合要求，请检查各项取值。',
   invalid_secret_edit: '密钥字段填写不正确。',
-  replace_key_for_provider_change: '更换提供方时必须同时填写新的 API Key。',
+  replace_key_for_model_change: '更换模型端点或平台时必须同时填写新的 API Key。',
   site_integration_disabled: '主站关联需要在部署配置里打开能力开关后才能选择。',
   site_incomplete: '主站关联需要完整填写服务地址、登录页地址和服务令牌。',
   invalid_credentials: '用户名或密码不正确。',
@@ -112,4 +112,7 @@ export const api = {
   checkSources: () => request<CheckReport>('/api/admin/sources/check', { method: 'POST' }),
   setSourcesPolicy: (expiresAfterDays: number) => request<SourcesView['policy']>('/api/admin/sources/policy', { method: 'PUT', body: JSON.stringify({ expiresAfterDays }) }),
   siteCheck: () => request<{ ok: boolean; code: string }>('/api/admin/settings/site-check', { method: 'POST' }),
+  modelCheck: () => request<{ ok: boolean; code: string; model?: string | null }>('/api/admin/settings/model-check', { method: 'POST' }),
+  searxngConfig: () => request<SearxngConfigView>('/api/admin/searxng-config'),
+  writeSearxngConfig: () => request<SearxngConfigView & { written?: true }>('/api/admin/searxng-config', { method: 'POST' }),
 };

@@ -1,6 +1,6 @@
 # Resource Search Agent 工作约定
 
-本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）、R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）与 R3-E 基础（容器发布包：多阶段零依赖 Dockerfile、compose.yaml、secrets、探活、部署文档）已落地；容器内实跑验收与整体验收（F）仍未实现，主站关联未做真实主站在线验收；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md、docs/17-frontend-stack.md 与 docs/18-deployment.md。同名、续作、原声带和版本按用户要求并列展示。
+本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）、R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）与 R3-E 基础（容器发布包：多阶段零依赖 Dockerfile、compose.yaml、secrets、探活、部署文档）、R3-G 基础（模型平台预设模板＋OpenAI 兼容端点通用化、访问三档在部署开关关闭时彻底隐身、settings.yml 由应用持有并从后台写入、来源备注列 schema v4）已落地；容器内实跑回归与整体验收（F）仍未实现，主站关联未做真实主站在线验收，模型模板除 Cloudflare qwen 外未实测；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md、docs/17-frontend-stack.md、docs/18-deployment.md 与 docs/19-next-batch-plan.md。同名、续作、原声带和版本按用户要求并列展示。
 
 - 工作范围为本目录。旧参考目录仅用于按需读取：`../search-agent-probe`、`../resource-chat-for-worker`、`../publisher/skills`、`../SKILLS_ME`。不修改、运行或导入它们的实现。
 - 站长指定的方向：面向他人的线上搜索服务；优先 Groq、Cloudflare Workers AI 等免费额度渠道和小模型；本机发帖技能属于第二批。

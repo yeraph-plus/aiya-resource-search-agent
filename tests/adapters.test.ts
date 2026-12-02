@@ -7,26 +7,30 @@ import { jsonRequest, HttpFailure } from '../src/http.ts';
 import { modelConfig, searchConfig, doctor } from '../src/config.ts';
 import { ModelClient, extractIntent, probeTools, intentMessages, IntentFailure } from '../src/model.ts';
 import { SearxngClient, safeQuery } from '../src/searxng.ts';
-const config={provider:'groq' as const,key:'FAKE-test-key',model:'fixture-model',jsonMode:'prompt' as const};
+const config={preset:'groq' as const,endpoint:'https://api.groq.example/v1/chat/completions',tokenLimitParam:'max_tokens' as const,key:'FAKE-test-key',model:'fixture-model',jsonMode:'prompt' as const};
 const sample={subject:'星港纪行',mediaTypes:[],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[]};
 const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
 const completion=(message:unknown)=>({model:'fixture-returned',choices:[{message}],usage:{prompt_tokens:12,completion_tokens:8,total_tokens:20}});
 const fake=(fn:(url:URL,init:RequestInit)=>Response|Promise<Response>)=>(async (url:any,init:RequestInit)=>fn(new URL(url),init)) as typeof fetch;
 test('doctor shows presence without exposing credential, URL or account values',()=>{
- const env={MODEL_PROVIDER:'groq',GROQ_API_KEY:'secret-canary',GROQ_MODEL:'fixture',SEARXNG_BASE_URL:'https://private.example.org/',SEARXNG_ENGINES:'a'};
+ const env={MODEL_ENDPOINT:'https://api.groq.example/v1/chat/completions',MODEL_API_KEY:'secret-canary',MODEL_NAME:'fixture',SEARXNG_BASE_URL:'https://private.example.org/',SEARXNG_ENGINES:'a'};
  const text=JSON.stringify(doctor(env)); assert.ok(!text.includes('secret-canary')); assert.ok(!text.includes('private.example.org')); assert.ok(doctor(env).model.ready);
- assert.equal(doctor({}).model.ready,false); assert.throws(()=>modelConfig({MODEL_PROVIDER:'cloudflare'}),/missing/);
+ assert.equal(doctor({}).model.ready,false); assert.throws(()=>modelConfig({MODEL_ENDPOINT:'https://x.example/v1'}),/missing/);
  assert.throws(()=>searchConfig({SEARXNG_BASE_URL:'https://u:p@example.org',SEARXNG_ENGINES:'a'}),/invalid/);
 });
-test('provider uses fixed official endpoint, omits unconfigured reasoning and records bounded usage',async()=>{
+test('the configured endpoint is called as given, omitting unconfigured reasoning and recording bounded usage',async()=>{
  const b=new Budget();
- try { const client=new ModelClient(config,fake((url,init)=>{assert.equal(url.href,'https://api.groq.com/openai/v1/chat/completions'); assert.equal(init.redirect,'error'); assert.equal((init.headers as any).authorization,'Bearer FAKE-test-key'); const body=JSON.parse(init.body as string); assert.ok(!('reasoning_effort' in body)); assert.ok(!('response_format' in body)); return response(completion({content:JSON.stringify(sample)}));}));
+ try { const client=new ModelClient(config,fake((url,init)=>{assert.equal(url.href,'https://api.groq.example/v1/chat/completions'); assert.equal(init.redirect,'error'); assert.equal((init.headers as any).authorization,'Bearer FAKE-test-key'); const body=JSON.parse(init.body as string); assert.ok(!('reasoning_effort' in body)); assert.ok(!('response_format' in body)); return response(completion({content:JSON.stringify(sample)}));}));
  const result=await extractIntent(client,[{role:'user',content:'星港纪行'}],b); assert.equal(result.repaired,false); assert.equal(client.calls[0].usage?.total_tokens,20); assert.equal(b.used.model,1);
  } finally { b.close(); }
 });
-test('Cloudflare endpoint and optional JSON/effort are explicit settings',async()=>{
- const b=new Budget(); try { const c=modelConfig({MODEL_PROVIDER:'cloudflare',CLOUDFLARE_API_TOKEN:'fake',CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_MODEL:'@cf/fixture',MODEL_REASONING_EFFORT:'low',MODEL_JSON_MODE:'json_object'});
- const client=new ModelClient(c,fake((url,init)=>{assert.ok(url.pathname.endsWith('/ai/v1/chat/completions')); const body=JSON.parse(init.body as string); assert.equal(body.reasoning_effort,'low'); assert.equal(body.max_completion_tokens,1800); assert.ok(!('max_tokens' in body)); assert.deepEqual(body.response_format,{type:'json_object'}); return response(completion({content:JSON.stringify(sample)}));})); await extractIntent(client,[{role:'user',content:'星港纪行'}],b);
+test('Cloudflare preset substitutes the account into the template and switches the token-limit field',async()=>{
+ const b=new Budget(); try { const c=modelConfig({MODEL_PRESET:'cloudflare',MODEL_ENDPOINT:'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions',MODEL_API_KEY:'fake',MODEL_ACCOUNT_ID:'a'.repeat(32),MODEL_NAME:'@cf/fixture',MODEL_TOKEN_LIMIT_PARAM:'max_completion_tokens',MODEL_REASONING_EFFORT:'low',MODEL_JSON_MODE:'json_object'});
+ const client=new ModelClient(c,fake((url,init)=>{assert.ok(url.pathname.startsWith('/client/v4/accounts/'+'a'.repeat(32))&&url.pathname.endsWith('/ai/v1/chat/completions')); const body=JSON.parse(init.body as string); assert.equal(body.reasoning_effort,'low'); assert.equal(body.max_completion_tokens,1800); assert.ok(!('max_tokens' in body)); assert.deepEqual(body.response_format,{type:'json_object'}); return response(completion({content:JSON.stringify(sample)}));})); await extractIntent(client,[{role:'user',content:'星港纪行'}],b);
+ } finally { b.close(); }
+});
+test('a base URL endpoint gains the /chat/completions suffix',async()=>{
+ const b=new Budget(); try { const client=new ModelClient({...config,endpoint:'https://api.groq.example/v1/'},fake((url)=>{assert.equal(url.href,'https://api.groq.example/v1/chat/completions');return response(completion({content:JSON.stringify(sample)}));})); await client.chat([{role:'user',content:'x'}],b);
  } finally { b.close(); }
 });
 test('C20 malformed JSON gets only one repair and costs two calls',async()=>{

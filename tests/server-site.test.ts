@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -63,14 +63,14 @@ const fetcher = (async (input: any, init?: RequestInit) => {
     const results = engine === 'nyaa' ? [{url: 'https://nyaa.si/?c=1_2&q=Frieren', title: 'Frieren'}] : [];
     return json({results: results.map(r => ({url: r.url, title: r.title, content: '', engine})), unresponsive_engines: []});
   }
-  assert.equal(url.href, 'https://api.groq.com/openai/v1/chat/completions', 'only the fixed provider endpoint is called');
+  assert.equal(url.href, 'https://api.groq.example/v1/chat/completions', 'only the configured endpoint is called');
   const messages = (body as {messages: {role: string; content: string}[]}).messages;
   const review = messages.some(m => m.role === 'system' && m.content.includes('资源候选检查器'));
   return json({model: 'fixture-returned', choices: [{message: {content: JSON.stringify(review ? {relevantIds: [], expansion: null} : intent)}}], usage: {prompt_tokens: 12, completion_tokens: 8, total_tokens: 20}});
 }) as unknown as typeof fetch;
 
 const caps = {siteIntegration: true, sessionCookie: 'aiya_session'}, capsOff = {siteIntegration: false, sessionCookie: 'aiya_session'};
-const model = {provider: 'groq' as const, model: 'fixture-model', endpoint: '', jsonMode: 'prompt' as const, reasoningEffort: '', timeoutMs: 3000, maxOutputTokens: 1800};
+const model = {preset: 'groq' as const, model: 'fixture-model', endpoint: 'https://api.groq.example/v1/chat/completions', tokenLimitParam: 'max_tokens' as const, jsonMode: 'prompt' as const, reasoningEffort: '', timeoutMs: 3000, maxOutputTokens: 1800};
 async function boot(dir: string, capabilities: {siteIntegration: boolean; sessionCookie: string}) {
   const store = await openStore({dataDir: dir, env: {ADMIN_INITIAL_PASSWORD: PASSWORD}, capabilities});
   const runtime = await createRuntime({snapshot: () => store.snapshot(), fetcher, sources: store.sources, cursorSecret: SECRET});
@@ -105,7 +105,7 @@ test('core mode: identity from the site cookie, one charge per round, no free fa
     store.sources.recordInstance({registered: ENGINES, version: 'fixture', checkedAt: Date.now(), url: 'http://searxng.test/'});
     world.reset(); world.searches = [];
     let boot0 = await bootstrap(base, TOKEN);
-    assert.equal(boot0.access, 'public'); assert.equal(boot0.site, null); assert.equal(boot0.admin, false);
+    assert.equal(boot0.access, 'public'); assert.equal('site' in boot0, false, 'no site key outside core mode'); assert.equal(boot0.admin, false);
     const sent = await send(base, body('public-round-0001', '找动漫 Frieren 的资源'), `aiya_session=${TOKEN}`);
     assert.equal(sent.status, 200); assert.ok(sent.result);
     assert.equal(world.siteCalls.length, 0, 'a plain deployment never talks to the main site');
@@ -220,6 +220,7 @@ test('without the deployment switch the association stays hidden and a stored co
   try {
     const view = store.view();
     assert.deepEqual(view.capabilities, {siteIntegration: false});
+    assert.equal('siteServiceKey' in view.secrets, false, 'the service key leaves the admin view while the switch is off');
     assert.throws(() => store.save({expectedVersion: view.version, settings: {...view.settings, access: 'core'}, secrets: {}}), (e: unknown) => e instanceof AppError && e.code === 'site_integration_disabled');
   } finally {await stop();}
   // A deployment that enabled core, then dropped the switch: the row stays readable, the app closes instead of serving free.
@@ -233,10 +234,15 @@ test('without the deployment switch the association stays hidden and a stored co
     world.reset();
     assert.equal(store.snapshot().access, 'admin'); assert.equal(store.snapshot().site, null);
     const boot1 = await bootstrap(base, `aiya_session=${TOKEN}`);
-    assert.deepEqual([boot1.access, boot1.site], ['admin', null]);
+    assert.deepEqual([boot1.access, 'site' in boot1], ['admin', false]);
     assert.equal((await send(base, body('closed-round-0001', '找动漫 Frieren 的资源'), `aiya_session=${TOKEN}`)).error, 'admin_only');
     assert.equal(world.siteCalls.length, 0);
     assert.equal(store.view().settings.access, 'core', 'the stored choice is kept for when the switch returns');
+    // The switch off means the whole main site disappears: the check route is gone too.
+    const login = await fetch(base + '/api/admin/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({username: 'admin', password: PASSWORD})});
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0]!, csrf = (await login.json() as {csrfToken: string}).csrfToken;
+    const post = (path: string) => fetch(base + path, {method: 'POST', headers: {cookie, 'x-csrf-token': csrf, 'content-type': 'application/json'}, body: '{}'});
+    assert.equal((await post('/api/admin/settings/site-check')).status, 404, 'the site-check route does not exist while hidden');
   } finally {await stop(); await removeReports(reports); await rm(dir, {recursive: true, force: true});}
 });
 
@@ -259,4 +265,35 @@ test('the ledger keeps a booked round closed when the price later drops to zero,
     assert.deepEqual(ledger.begin('site:7', refused, fingerprint, 0, 2), {action: 'free'}, 'a refused round may rerun free after the price drops');
   } finally {await stop(); await rm(new URL('2020-01-01T00-00-00-000Z-round-old.json', runsDir), {force: true}).catch(() => {}); await removeReports(reports); await rm(dir, {recursive: true, force: true});}
   assert.equal((await readdir(runsDir)).includes('2020-01-01T00-00-00-000Z-round-old.json'), false, 'the out-of-window report was swept at boot');
+});
+
+test('R3-G: model check answers per configuration, and the app writes and owns the searxng settings.yml', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'rsa-g-')), reports = await reportSnapshot();
+  const yml = join(dir, 'searxng', 'settings.yml');
+  process.env.SEARXNG_CONFIG_FILE = yml;
+  const {store, base, stop} = await boot(dir, caps);
+  try {
+    const login = await fetch(base + '/api/admin/session', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({username: 'admin', password: PASSWORD})});
+    const cookie = (login.headers.get('set-cookie') ?? '').split(';')[0]!, csrf = (await login.json() as {csrfToken: string}).csrfToken;
+    const post = async (path: string) => (await fetch(base + path, {method: 'POST', headers: {cookie, 'x-csrf-token': csrf, 'content-type': 'application/json'}, body: '{}'})).json() as Promise<any>;
+    const get = async (path: string) => (await fetch(base + path, {headers: {cookie}})).json() as Promise<any>;
+    const put = async (path: string, value: unknown) => (await fetch(base + path, {method: 'PUT', headers: {cookie, 'x-csrf-token': csrf, 'content-type': 'application/json'}, body: JSON.stringify(value)})).json() as Promise<any>;
+    // Without a model configuration the check reports exactly that.
+    assert.deepEqual(await post('/api/admin/settings/model-check'), {ok: false, code: 'model_not_configured'});
+    const view = await get('/api/admin/settings');
+    await put('/api/admin/settings', {expectedVersion: view.version, settings: {...view.settings, model}, secrets: {modelKey: {value: 'FAKE-test-key', clear: false}}});
+    const check = await post('/api/admin/settings/model-check');
+    assert.equal(check.ok, true, 'the minimal chat call succeeds against the configured endpoint');
+    assert.equal(check.model, 'fixture-returned');
+    // The app owns settings.yml: status reports drift, write produces a deployable file, second write keeps the secret.
+    const recipeVersion = store.sources.bundle.version;
+    assert.deepEqual(await get('/api/admin/searxng-config'), {available: true, fileExists: false, matches: false, recipeVersion});
+    const written = await post('/api/admin/searxng-config');
+    assert.deepEqual(written, {available: true, fileExists: true, matches: true, recipeVersion});
+    const first = await readFile(yml, 'utf8');
+    assert.ok(first.includes('# BEGIN RESOURCE-SEARCH-AGENT ENGINES') && !first.includes('REPLACE_WITH_RANDOM_SECRET') && first.includes('secret_key'), 'a full deployable file with a real secret');
+    const second = await post('/api/admin/searxng-config');
+    assert.deepEqual(second, {available: true, fileExists: true, matches: true, recipeVersion});
+    assert.equal(await readFile(yml, 'utf8'), first, 'an unchanged bundle rewrites byte-identically (secret preserved)');
+  } finally {delete process.env.SEARXNG_CONFIG_FILE; await stop(); await removeReports(reports); await rm(dir, {recursive: true, force: true});}
 });

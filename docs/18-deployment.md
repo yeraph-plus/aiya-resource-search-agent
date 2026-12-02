@@ -17,7 +17,7 @@
 
 前置：Docker 与 Compose v2；除本仓库外不需要工作区的其他项目。
 
-1. **SearXNG 配置**：`cp docker/searxng/settings.example.yml docker/searxng/settings.yml`，把 `secret_key` 换成随机值（`openssl rand -hex 32`）。**公网可达实例必须把 `limiter` 改回 `true`**（样例中的 `false` 只适合本机开发）。该文件不进 git、不进镜像。
+1. **SearXNG 配置**（R3-G 起可省略）：settings.yml 由应用持有——compose 已把配置目录挂给 app，后台"来源"页可一键写入受管引擎块（无文件时自动生成随机 secret）。也可以手工 `cp docker/searxng/settings.example.yml docker/searxng/settings.yml` 并替换 secret。**公网可达实例必须把 `limiter` 改回 `true`**（样例中的 `false` 只适合本机开发）。该文件不进 git、不进镜像。
 2. **secrets**（compose 强制要求存在，权限 0600）：
    ```
    mkdir -p .secrets
@@ -75,6 +75,7 @@ server {
 ## 日常维护边界
 
 - **单实例**：SQLite 维护共享额度与扣费幂等，应用服务不可横向扩容；`rounds` 表按 400 天清理，`eval/runs` 报告按 14 天清理。
-- **SearXNG 引擎**：来源配方包版本化，manifest 由 `sources:build` 确定性生成并烘进镜像；后台漂移检查以它为基准。修改 SearXNG 底层（代理、引擎）属于"需重新应用"的配置，改 `docker/searxng/settings.yml` 后重启 searxng 容器，并在后台重新生成 manifest。
+- **SearXNG 引擎变更流程**（R3-G 起 settings.yml 由应用持有）：来源配方包随应用镜像版本化，compose 把 searxng 配置目录同时挂进 app 容器（`SEARXNG_CONFIG_FILE=/searxng/settings.yml`）。改来源→后台"来源"页**写入 settings.yml**（应用以当前配方包受管块重写文件，保留部署侧 secret；首次自动生成随机 secret）→ `docker compose restart searxng`（SearXNG 无热重载，应用不操作 docker）→ 后台"检查实例与配置漂移"确认。宿主机目录需允许容器用户（uid 1000）写入。**searxng 外网可达性**默认关闭（无端口映射），compose 中有注释端口块：本机调试取消 `127.0.0.1:8797:8080` 注释；公网暴露必须先开 `limiter: true` 并换强 secret_key，再加反代。
+- **模型平台**（R3-G 起）：预设模板（Groq／Cloudflare／NVIDIA NIM／OpenRouter／DeepSeek／SiliconFlow／Moonshot／本地 vLLM 等）只是 OpenAI 兼容端点的默认值，后台可改端点、模型 ID、token 上限字段；除 Cloudflare 的 `@cf/qwen/qwen3.8-27b` 外其余模板**未做真实调用验证**，接入新平台用"检查模型连接"按钮验收。首启种子环境变量为 `MODEL_PRESET`／`MODEL_ENDPOINT`／`MODEL_NAME`／`MODEL_API_KEY`／`MODEL_ACCOUNT_ID`。
 - **日志**：应用不打印密钥、bearer 或查询原文；轮次报告只含元数据。
 - **主站关联**：默认关闭。开启后服务令牌在后台填写并存 SQLite 加密，永不进入浏览器或日志；主站失联时拒绝收费搜索，不降级为免费游客。

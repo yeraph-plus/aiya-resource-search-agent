@@ -2,7 +2,7 @@ import { randomBytes, createHash, createCipheriv, createDecipheriv, scrypt, timi
 import { DatabaseSync } from 'node:sqlite';
 import { mkdir, readFile, writeFile, stat, chmod } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { AppError, DEFAULT_CAPABILITIES, SECRET_NAMES, initialSettings, runtimeConfig, siteComplete, validateSettings, validateSecrets } from './settings.ts';
+import { AppError, DEFAULT_CAPABILITIES, DEFAULT_MODEL, SECRET_NAMES, initialSettings, runtimeConfig, siteComplete, validateSettings, validateSecrets } from './settings.ts';
 import type { Capabilities, Settings, Secrets, SecretName } from './settings.ts';
 import { SourceStore } from './source-store.ts';
 import { RoundLedger, newInstanceId } from './ledger.ts';
@@ -46,9 +46,18 @@ export class AppStore {
   seal(name: string,value: string) {const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',this.key,iv);cipher.setAAD(Buffer.from('resource-search-agent:v1:'+name));const body=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64');}
   unseal(name: string,value: string) {const data=Buffer.from(value,'base64');const cipher=createDecipheriv('aes-256-gcm',this.key,data.subarray(0,12));cipher.setAAD(Buffer.from('resource-search-agent:v1:'+name));cipher.setAuthTag(data.subarray(12,28));return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString('utf8');}
   secret(name: SecretName) {const row=this.db.prepare('SELECT value FROM secrets WHERE name=?').get(name) as any;return row?this.unseal(name,row.value):'';}
-  privateSettings() {const row=this.db.prepare('SELECT version,value FROM settings WHERE id=1').get() as any;const secrets=Object.fromEntries(SECRET_NAMES.map(n=>[n,this.secret(n)])) as Secrets;return {version:row.version as number,settings:validateSettings(JSON.parse(row.value)),secrets};}
+  metaValue(name: string) {const row=this.db.prepare('SELECT value FROM meta WHERE name=?').get(name) as any;if(!row)return null;try {return this.unseal(name,row.value);}catch {return null;}}
+  setMeta(name: string,value: string) {this.db.prepare('INSERT INTO meta(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value').run(name,this.seal(name,value));}
+  privateSettings() {const row=this.db.prepare('SELECT version,value FROM settings WHERE id=1').get() as any;const secrets=Object.fromEntries(SECRET_NAMES.map(n=>[n,this.secret(n)])) as Secrets;
+    // Pre-R3-G rows carry a provider enum and are not migrated: the model section reads as unconfigured.
+    let raw=JSON.parse(row.value) as any;
+    if(raw?.model&&!raw.model.preset)raw={...raw,model:{...DEFAULT_MODEL}};
+    return {version:row.version as number,settings:validateSettings(raw),secrets};}
   snapshot() {const row=this.privateSettings();return {version:row.version,settings:row.settings,...runtimeConfig(row.settings,row.secrets,this.capabilities)};}
-  view() {const row=this.privateSettings(),config=runtimeConfig(row.settings,row.secrets,this.capabilities);return {version:row.version,settings:row.settings,secrets:Object.fromEntries(SECRET_NAMES.map(name=>[name,{configured:Boolean(row.secrets[name]),suffix:row.secrets[name]?row.secrets[name].slice(-4):''}])),readiness:{model:Boolean(config.model),search:Boolean(config.search),site:Boolean(config.site)},capabilities:{siteIntegration:this.capabilities.siteIntegration}};}
+  view() {const row=this.privateSettings(),config=runtimeConfig(row.settings,row.secrets,this.capabilities);
+    // With the deployment switch off, the main site leaves no trace anywhere in the admin UI.
+    const names=SECRET_NAMES.filter(n=>n!=='siteServiceKey'||this.capabilities.siteIntegration);
+    return {version:row.version,settings:row.settings,secrets:Object.fromEntries(names.map(name=>[name,{configured:Boolean(row.secrets[name]),suffix:row.secrets[name]?row.secrets[name].slice(-4):''}])),readiness:{model:Boolean(config.model),search:Boolean(config.search),site:Boolean(config.site)},capabilities:{siteIntegration:this.capabilities.siteIntegration}};}
   save(raw: any) {
     if(!raw||!Number.isInteger(raw.expectedVersion)||!raw.secrets||typeof raw.secrets!=='object'||Array.isArray(raw.secrets)||Object.keys(raw).some(k=>!['expectedVersion','settings','secrets'].includes(k))||Object.keys(raw.secrets).some(k=>!SECRET_NAMES.includes(k as SecretName)))throw new AppError(400,'invalid_settings');
     const settings=validateSettings(raw.settings);
@@ -57,7 +66,7 @@ export class AppStore {
       const secrets={...old.secrets};
       for(const name of SECRET_NAMES){const edit=raw.secrets[name];if(edit===undefined)continue;if(!edit||typeof edit!=='object'||Array.isArray(edit)||Object.keys(edit).some(k=>!['value','clear'].includes(k))||typeof edit.value!=='string'||typeof edit.clear!=='boolean'||(edit.clear&&edit.value.trim()))throw new AppError(400,'invalid_secret_edit');if(edit.clear)secrets[name]='';else if(edit.value.trim())secrets[name]=edit.value.trim();}
       validateSecrets(secrets);
-      if((old.settings.model.provider!==settings.model.provider||old.settings.model.endpoint!==settings.model.endpoint)&&old.secrets.modelKey&&!raw.secrets.modelKey?.clear&&!raw.secrets.modelKey?.value?.trim())throw new AppError(400,'replace_key_for_provider_change');
+      if((old.settings.model.preset!==settings.model.preset||old.settings.model.endpoint!==settings.model.endpoint)&&old.secrets.modelKey&&!raw.secrets.modelKey?.clear&&!raw.secrets.modelKey?.value?.trim())throw new AppError(400,'replace_key_for_model_change');
       // core mode needs the deployment switch and a complete configuration; a stored core row stays readable without the switch.
       if(settings.access==='core') {
         if(old.settings.access!=='core'&&!this.capabilities.siteIntegration)throw new AppError(400,'site_integration_disabled');
@@ -113,7 +122,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
   const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>3)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>4)throw new Error('database version is newer than this app');
     db.exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -127,8 +136,11 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE TABLE IF NOT EXISTS source_health(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,engine TEXT,recipe_version TEXT,outcome TEXT NOT NULL,at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS source_health_source ON source_health(source_id,id);
       CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY,owner TEXT NOT NULL,round_id TEXT NOT NULL,fingerprint TEXT NOT NULL,state TEXT NOT NULL,charge TEXT NOT NULL,price INTEGER NOT NULL,balance INTEGER,dedupe TEXT,settings_version INTEGER,attempts INTEGER NOT NULL,trace_id TEXT,sources TEXT,used TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
-      CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);
-      PRAGMA user_version=3;`);
+      CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);`);
+    // Schema v4 adds the user-visible source note. Old databases migrate in place; fresh ones ALTER too
+    // because the CREATE TABLE above intentionally omits the column.
+    if (version<4) db.exec("ALTER TABLE sources ADD COLUMN note TEXT NOT NULL DEFAULT '';");
+    db.exec('PRAGMA user_version=4;');
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));

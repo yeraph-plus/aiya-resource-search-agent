@@ -7,7 +7,7 @@ import type { Intent, Message, Source } from './contracts.ts';
 import { safeQuery } from './searxng.ts';
 import { rankCandidates, sourceQuality, RANKING_VERSION } from './ranking.ts';
 import type { RatingBook } from './ranking.ts';
-export type PilotSource = Source & {name: string; engine: string; allowedHosts: string[]; role: string};
+export type PilotSource = Source & {name: string; engine: string; allowedHosts: string[]; role: string; note?: string};
 export type AgentRequest = {mode: 'model' | 'keyword'; messages: Message[]; mediaType?: string; task?: string; sourceId?: string};
 export type Observation = {id: string; title: string; url: string; snippet: string; engines: string[]; level: string; match: string; taskIndex?: number; sourcePosition?: number};
 export type SearchReply = {status: string; results: Observation[]; failures: {engine: string; reason: string}[]; observedCount: number; cropped: boolean};

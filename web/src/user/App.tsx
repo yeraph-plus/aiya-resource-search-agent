@@ -81,7 +81,7 @@ export function UserApp() {
 
   const active = conversations.find(c => c.id === activeId) ?? conversations[0] ?? null;
   const activeLabels: Labels = active?.labels ?? { mediaType: null, task: null };
-  const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, s.name])), [bootstrap]);
+  const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, { name: s.name, note: s.note }])), [bootstrap]);
   const access = bootstrap?.access ?? 'public';
   const isAdmin = Boolean(bootstrap?.admin);
   const locked = access === 'admin' && !isAdmin;
@@ -413,7 +413,7 @@ function Welcome({ onPick, price }: { onPick: (text: string) => void; price: num
   );
 }
 
-function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, string>; progress: string | null; onRetry: () => void; busy: boolean }) {
+function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, { name: string; note: string }>; progress: string | null; onRetry: () => void; busy: boolean }) {
   if (message.role === 'user') {
     return <div className="flex justify-end"><div className="max-w-[85%] rounded-lg bg-primary text-primary-foreground px-3 py-2 whitespace-pre-wrap">{message.content}</div></div>;
   }

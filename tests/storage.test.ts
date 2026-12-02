@@ -73,7 +73,7 @@ test('a password change revokes every session and accepts only the new password'
 test('settings are versioned; secrets can be kept, replaced or cleared and are never echoed',async()=>{
   const s=await sandbox();try{
     const store=await s.open();let view=store.view();
-    const settings={...view.settings,model:{...view.settings.model,provider:'groq' as const,model:'llama-test'}};
+    const settings={...view.settings,model:{...view.settings.model,preset:'groq' as const,endpoint:'https://api.groq.example/v1/chat/completions',model:'llama-test'}};
     view=store.save({expectedVersion:1,settings,secrets:{modelKey:{value:'sk-test-secret-0001',clear:false}}});
     assert.equal(view.version,2);assert.deepEqual(view.secrets.modelKey,{configured:true,suffix:'0001'});
     assert.equal(store.secret('modelKey'),'sk-test-secret-0001');
@@ -82,9 +82,9 @@ test('settings are versioned; secrets can be kept, replaced or cleared and are n
     // Absent or blank secret edits keep the stored value.
     view=store.save({expectedVersion:2,settings,secrets:{modelKey:{value:'',clear:false}}});
     assert.deepEqual(view.secrets.modelKey,{configured:true,suffix:'0001'});
-    // Changing provider requires a replacement key.
-    assert.throws(()=>store.save({expectedVersion:3,settings:{...settings,model:{...settings.model,provider:'cloudflare' as const}},secrets:{}}),(e: unknown)=>status(e)==='replace_key_for_provider_change');
-    view=store.save({expectedVersion:3,settings:{...settings,model:{...settings.model,provider:'cloudflare' as const}},secrets:{modelKey:{value:'cf-token-2',clear:false},cloudflareAccount:{value:'a'.repeat(32),clear:false},searchToken:{value:'',clear:true}}});
+    // Changing the preset requires a replacement key.
+    assert.throws(()=>store.save({expectedVersion:3,settings:{...settings,model:{...settings.model,preset:'cloudflare' as const}},secrets:{}}),(e: unknown)=>status(e)==='replace_key_for_model_change');
+    view=store.save({expectedVersion:3,settings:{...settings,model:{...settings.model,preset:'cloudflare' as const,endpoint:'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions',tokenLimitParam:'max_completion_tokens' as const}},secrets:{modelKey:{value:'cf-token-2',clear:false},cloudflareAccount:{value:'a'.repeat(32),clear:false},searchToken:{value:'',clear:true}}});
     assert.equal(view.readiness.model,true);assert.equal(store.secret('modelKey'),'cf-token-2');
     view=store.save({expectedVersion:4,settings,secrets:{modelKey:{value:'',clear:true},cloudflareAccount:{value:'',clear:true}}});
     assert.deepEqual(view.secrets.modelKey,{configured:false,suffix:''});assert.equal(store.secret('modelKey'),'');assert.equal(view.readiness.model,false);

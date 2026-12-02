@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageFor } from '@/lib/api';
-import type { CheckReport, ProbeResult, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
+import type { CheckReport, ProbeResult, SearxngConfigView, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
 
 export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件' };
 const TASK: Record<string, string> = { identity: '识别', resource: '资源', official: '官方入口', profile: '资料', discussion: '讨论' };
@@ -46,12 +46,14 @@ export function Sources() {
   const [state, setState] = useState('all');
   const [text, setText] = useState('');
   const [report, setReport] = useState<CheckReport | null>(null);
+  const [searxng, setSearxng] = useState<SearxngConfigView | null>(null);
   const [busy, setBusy] = useState(false);
   const [days, setDays] = useState('');
 
   const load = async () => {
     try { const v = await api.sources(); setView(v); setDays(String(v.policy.expiresAfterDays)); setError(null); }
     catch (e) { setError(messageFor(e)); }
+    try { setSearxng(await api.searxngConfig()); } catch { setSearxng({ available: false }); }
   };
   useEffect(() => { void load(); }, []);
   const replace = (detail: SourceDetail) => setView(v => v ? { ...v, sources: v.sources.map(s => s.id === detail.id ? detail : s) } : v);
@@ -82,6 +84,12 @@ export function Sources() {
     catch (e) { setError(messageFor(e)); }
     finally { setBusy(false); }
   };
+  const writeSearxng = async () => {
+    setBusy(true); setError(null);
+    try { const r = await api.writeSearxngConfig(); setSearxng(r); setNotice(`settings.yml 已写入（配方包 ${r.recipeVersion ?? ''}）。到部署目录执行 docker compose restart searxng 后生效。`); }
+    catch (e) { setError(messageFor(e)); }
+    finally { setBusy(false); }
+  };
 
   if (!view) return <p className="text-sm text-muted-foreground">{error ?? '正在读取来源表…'}</p>;
   const instance = view.instance;
@@ -105,6 +113,13 @@ export function Sources() {
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => { void check(); }} disabled={busy}>检查实例与配置漂移</Button>
             <div className="flex items-center gap-2 text-sm"><Label htmlFor="policy-days">评分有效期（天）</Label><Input id="policy-days" className="h-7 w-20" value={days} onChange={e => setDays(e.target.value)} /><Button size="sm" variant="outline" onClick={() => { void savePolicy(); }} disabled={busy}>保存</Button></div>
+            {searxng?.available && (
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-muted-foreground">settings.yml{searxng.fileExists ? (searxng.matches ? ' 与配方包一致' : ' 落后于配方包') : ' 尚未生成'}{searxng.recipeVersion ? ` · 配方包 ${searxng.recipeVersion}` : ''}</span>
+                <Button size="sm" variant="outline" disabled={busy || (searxng.fileExists === true && searxng.matches === true)} onClick={() => { void writeSearxng(); }}>写入 settings.yml</Button>
+                <span className="text-xs text-muted-foreground">写入部署目录后需重启 searxng 容器（无热重载）。</span>
+              </div>
+            )}
           </div>
           {report && <CheckPanel report={report} />}
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
@@ -124,7 +139,7 @@ export function Sources() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>来源</TableHead><TableHead>媒体</TableHead><TableHead>状态</TableHead><TableHead>有效分</TableHead><TableHead>引擎</TableHead><TableHead className="text-right">启用</TableHead>
+              <TableHead>来源</TableHead><TableHead>媒体</TableHead><TableHead>状态</TableHead><TableHead>有效分</TableHead><TableHead>引擎</TableHead><TableHead>备注</TableHead><TableHead className="text-right">启用</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -138,6 +153,7 @@ export function Sources() {
                 <TableCell><StateBadge state={s.assessment.state} />{s.assessment.detail && <div className="mt-1 text-xs text-muted-foreground">{DETAIL[s.assessment.detail] ?? s.assessment.detail}</div>}</TableCell>
                 <TableCell><QualityCell source={s} /></TableCell>
                 <TableCell className="text-sm">{s.engine ?? '—'}</TableCell>
+                <TableCell className="max-w-40 text-sm"><span className="text-muted-foreground">{s.note ? <Badge variant="secondary" className="font-normal">{s.note}</Badge> : '—'}</span></TableCell>
                 <TableCell className="text-right">
                   <Switch checked={s.desiredEnabled} disabled={busy || (!s.desiredEnabled && !s.assessment.executable)} onCheckedChange={v => { void toggle(s, v); }} onClick={e => e.stopPropagation()} />
                 </TableCell>
@@ -244,6 +260,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
               <div className="space-y-2"><Label>展示名</Label><Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></div>
               <div className="space-y-2"><Label>角色</Label><Select value={profile.role} onValueChange={v => setProfile({ ...profile, role: v })} options={[...new Set([...ROLES, profile.role])].map(r => ({ value: r, label: r }))} /></div>
               <div className="space-y-2"><Label>排序优先级（0～9999，小者在前；R3-C 起只按人工分排序）</Label><Input className="w-32" value={String(profile.priority)} onChange={e => setProfile({ ...profile, priority: Number(e.target.value) })} /></div>
+              <div className="space-y-2"><Label>用户备注</Label><Input value={profile.note} maxLength={120} onChange={e => setProfile({ ...profile, note: e.target.value })} placeholder="例如：注册登录后可免费下载" /><p className="text-xs text-muted-foreground">展示在用户结果卡片上的提示标签；留空不显示。</p></div>
             </div>
             <div className="space-y-3">
               <CheckGroup title="媒体类型" options={MEDIA} value={profile.mediaTypes} onChange={v => setProfile({ ...profile, mediaTypes: v })} />
@@ -327,7 +344,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
   );
 }
 
-function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], tasks: [...s.tasks], resourceKinds: [...s.resourceKinds], deliveries: [...s.deliveries], role: s.role, priority: s.priority }; }
+function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], tasks: [...s.tasks], resourceKinds: [...s.resourceKinds], deliveries: [...s.deliveries], role: s.role, priority: s.priority, note: s.note }; }
 function fromRating(r: { values: Record<string, number | null> } | null): RatingDraft { return Object.fromEntries(DIMENSIONS.map(d => [d, r?.values[d] ?? null])); }
 function CheckGroup({ title, options, value, onChange }: { title: string; options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
   return (

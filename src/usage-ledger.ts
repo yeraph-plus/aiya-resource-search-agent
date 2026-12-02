@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 export function sumLocalUsage(reports: any[], day: string, model: string) {
   let used=0, conservativeCalls=0, unboundedCalls=0;
   for (const r of reports) {
-    if (!r.recordedAt?.startsWith(day) || r.provider!=='cloudflare' || r.model!==model) continue;
+    if (!r.recordedAt?.startsWith(day) || r.preset!=='cloudflare' || r.model!==model) continue;
     if (r.kind==='live_model_batch' && Number.isFinite(r.additionalNeurons) && r.additionalNeurons>=0) {used+=r.additionalNeurons;continue;}
     const calls=r.calls??r.results?.flatMap((x: any) => x.calls??[])??[];
     for (const c of calls) {

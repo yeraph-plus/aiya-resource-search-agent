@@ -39,9 +39,11 @@ function safeUrl(raw: string) {
 const labelFor = (type: string) => MEDIA_LABELS[type] ?? type;
 const taskFor = (task: string) => TASK_LABELS[task] ?? task;
 
-export function ResultView({ result, sourceNames }: { result: RoundResult; sourceNames: Map<string, string> }) {
+export type SourceInfo = { name: string; note: string };
+export function ResultView({ result, sourceNames }: { result: RoundResult; sourceNames: Map<string, SourceInfo> }) {
   const cards = useMemo(() => (result.results ?? []).map(card => ({ card, url: safeUrl(card.url) })).filter((item): item is { card: Card; url: URL } => item.url !== null), [result]);
-  const name = (id: string) => sourceNames.get(id) ?? id;
+  const name = (id: string) => sourceNames.get(id)?.name ?? id;
+  const note = (id: string) => sourceNames.get(id)?.note ?? '';
   const sources = [...new Set((result.tasks ?? []).map(t => t.sourceId))];
   const failures = [...new Set((result.failures ?? []).map(f => f.sourceId))];
   const progress = result.progress;
@@ -66,7 +68,7 @@ export function ResultView({ result, sourceNames }: { result: RoundResult; sourc
       {cards.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {cards.map(({ card, url }) => (
-            <CardView key={card.url} card={card} url={url} sourceName={name(card.sourceId)} />
+            <CardView key={card.url} card={card} url={url} sourceName={name(card.sourceId)} sourceNote={note(card.sourceId)} />
           ))}
         </div>
       )}
@@ -102,7 +104,7 @@ function ProgressView({ progress, name, attempted }: { progress: Progress; name:
   );
 }
 
-function CardView({ card, url, sourceName }: { card: Card; url: URL; sourceName: string }) {
+function CardView({ card, url, sourceName, sourceNote }: { card: Card; url: URL; sourceName: string; sourceNote: string }) {
   const ranking = card.ranking;
   const quality = ranking?.sourceQuality;
   const qualityLabel = quality
@@ -114,7 +116,7 @@ function CardView({ card, url, sourceName }: { card: Card; url: URL; sourceName:
   return (
     <article className="rounded-lg border bg-card p-4 space-y-2">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{sourceName}</span>
+        <span>{sourceName}{sourceNote && <Badge variant="secondary" className="ml-2 font-normal">{sourceNote}</Badge>}</span>
         <Badge variant="secondary">搜索摘要</Badge>
       </div>
       <h4 className="font-medium leading-snug break-words">

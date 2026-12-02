@@ -1,11 +1,15 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { resolve, extname, sep } from 'node:path';
-import { createHash, createHmac } from 'node:crypto';
+import { resolve, dirname, extname, sep } from 'node:path';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { Budget } from './budget.ts';
 import { createRuntime } from './runtime.ts';
+import { ModelClient } from './model.ts';
+import { HttpFailure } from './http.ts';
+import { managedBlock } from './recipes.ts';
+import { mergeSettings } from './searxng-settings.ts';
 import { validateRound } from './rounds.ts';
 import type { ChargeOutcome, RoundRequest } from './rounds.ts';
 import type { EventSink, PilotSource } from './agent.ts';
@@ -30,6 +34,7 @@ const MAX_BODY = 60000;
 const TYPES: Record<string,string> = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.txt':'text/plain; charset=utf-8'};
 const STATIC_ROOT = fileURLToPath(new URL('../web/dist/', import.meta.url));
 const MANIFEST_PATH = fileURLToPath(new URL('../docker/searxng/manifest.json', import.meta.url));
+const SEARXNG_TEMPLATE = fileURLToPath(new URL('../docker/searxng/settings.example.yml', import.meta.url));
 
 type Body = {ok: true;value: any} | {ok: false;status: number;error: string};
 type Handler = (req: IncomingMessage,res: ServerResponse) => Promise<void>;
@@ -77,6 +82,8 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   const secureCookies=options.secureCookies??Boolean(publicOrigin?.startsWith('https://'));
   const staticDir=options.staticDir===undefined?STATIC_ROOT:options.staticDir;
   const manifestPath=options.manifestPath===undefined?MANIFEST_PATH:options.manifestPath;
+  // The app owns the searxng settings.yml: point SEARXNG_CONFIG_FILE at a location mounted into the searxng container.
+  const searxngConfigFile=process.env.SEARXNG_CONFIG_FILE?.trim()?resolve(process.env.SEARXNG_CONFIG_FILE.trim()):null;
   // With a store the effective source list is read from SQLite on every call; the test runtime passes a fixed array.
   const activeSources=(): PilotSource[] => typeof runtime.sources==='function'?runtime.sources():runtime.sources;
   const readManifest=async()=>{if (!manifestPath) return null;try {return JSON.parse(await readFile(manifestPath,'utf8')) as {sourceBundleVersion: string};} catch {return null;}};
@@ -86,6 +93,28 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   // The main-site client reads its configuration from the store on every call; only core mode yields one.
   const site=new SiteClient(()=>store?store.snapshot().site:null,options.fetcher,Date.now,options.siteTimeoutMs);
   const siteToken=(req: IncomingMessage)=>readSiteToken(req.headers.cookie,store?.capabilities.sessionCookie??'aiya_session');
+  const readSearxngFile=async(): Promise<string|null> => {
+    if (!searxngConfigFile) return null;
+    try {return await readFile(searxngConfigFile,'utf8');} catch (e) {if ((e as NodeJS.ErrnoException).code!=='ENOENT') throw e;return null;}
+  };
+  const searxngManaged=()=>managedBlock(store!.sources.bundle);
+  const searxngMatches=(current: string)=>{const managed=searxngManaged(),lines=managed.split('\n'),a=current.indexOf(lines[0]!),b=current.indexOf(lines.at(-1)!);return a>=0&&b>=0&&current.slice(a,b+lines.at(-1)!.length)===managed;};
+  const searxngConfigStatus=async()=>{if (!store||!searxngConfigFile) return {available:false as const};const current=await readSearxngFile();return {available:true as const,fileExists:current!==null,matches:current!==null&&searxngMatches(current),recipeVersion:store.sources.bundle.version};};
+  const writeSearxngConfig=async()=>{
+    if (!store||!searxngConfigFile) return {available:false as const};
+    const managed=searxngManaged();
+    let current=await readSearxngFile();
+    if (current===null) {
+      // A fresh file needs a secret; it is generated once and sealed in the meta table for stable rewrites.
+      let secret=store.metaValue('searxng_secret');
+      if (!secret) {secret=randomBytes(32).toString('hex');store.setMeta('searxng_secret',secret);}
+      current=(await readFile(SEARXNG_TEMPLATE,'utf8')).replace('REPLACE_WITH_RANDOM_SECRET',secret);
+    }
+    const merged=mergeSettings(current,managed);
+    await mkdir(dirname(searxngConfigFile),{recursive:true});
+    await writeFile(searxngConfigFile,merged);
+    return {available:true as const,fileExists:true,matches:true,recipeVersion:store.sources.bundle.version};
+  };
   // Bootstrap carries main-site fields only while core mode is live; otherwise nothing about the site is exposed.
   const bootstrap=async (req: IncomingMessage) => {
     const ready=readiness(),snapshot=store?store.snapshot():null;
@@ -102,7 +131,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
         identity:identity?{userId:identity.userId,displayName:identity.displayName}:null,balance:identity?await site.balance(identity.userId):null,
         disabled:state.state==='none'&&state.reason==='banned'};
     }
-    return {siteName:settings?.siteName??'资源搜索',access,admin:Boolean(session(req)),readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks})),site:siteInfo};
+    return {siteName:settings?.siteName??'资源搜索',access,admin:Boolean(session(req)),readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks,note:s.note??''})),...(siteInfo?{site:siteInfo}:{})};
   };
   const session=(req: IncomingMessage): Session|null => store?store.session(parseCookies(req.headers.cookie)[COOKIE]):null;
   const csrf=(req: IncomingMessage,s: Session) => req.headers['x-csrf-token']===s.csrf;
@@ -222,7 +251,31 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       return;
     }
     // One redeem round trip with an unknown ticket: proves the service key without moving credits.
-    if (path==='/api/admin/settings/site-check' && method==='POST') {json(res,200,await site.probe());return;}
+    // Hidden entirely (404) when the deployment switch is off — the main site leaves no trace.
+    if (path==='/api/admin/settings/site-check' && method==='POST') {
+      if (!store.capabilities.siteIntegration) {json(res,404,{error:'not_found'});return;}
+      json(res,200,await site.probe());return;
+    }
+    // One minimal chat call with the stored configuration; costs a few tokens by design (like the site probe).
+    if (path==='/api/admin/settings/model-check' && method==='POST') {
+      const config=store.snapshot().model;
+      if (!config) {json(res,200,{ok:false,code:'model_not_configured'});return;}
+      const client=new ModelClient(config,options.fetcher??fetch,8000),budget=new Budget();
+      try {
+        await client.chat([{role:'user',content:'reply with the single word ok'}],budget);
+        const call=client.calls.at(-1)!;
+        json(res,200,call.responseShapeOk?{ok:true,model:call.returnedModel}:{ok:false,code:'model_unexpected_answer'});
+      } catch (e) {
+        if (e instanceof HttpFailure) json(res,200,{ok:false,code:e.status===401||e.status===403?'model_rejected':e.status===429?'model_rate_limited':'model_unexpected_answer'});
+        else json(res,200,{ok:false,code:'model_unreachable'});
+      } finally {budget.close();}
+      return;
+    }
+    // SearXNG settings.yml owned by the app: the deployment mounts the same config directory here and
+    // into the searxng container. Writing keeps everything outside the managed block (secret included);
+    // a restart of the searxng container applies it — SearXNG has no hot reload.
+    if (path==='/api/admin/searxng-config' && method==='GET') {json(res,200,await searxngConfigStatus());return;}
+    if (path==='/api/admin/searxng-config' && method==='POST') {json(res,200,await writeSearxngConfig());return;}
     if (path==='/api/admin/account' && method==='PUT') {
       const body=await readJson(req);
       if (!body.ok) {json(res,body.status,{error:body.error});return;}

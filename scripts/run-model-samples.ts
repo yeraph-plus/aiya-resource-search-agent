@@ -7,13 +7,13 @@ import { readData, semanticDifferences } from '../src/evaluation.ts';
 import { NeuronsAllowance, qwen27UpperBound } from '../src/allowance.ts';
 import type { Message } from '../src/contracts.ts';
 const config = modelConfig();
-if (config.provider !== 'cloudflare' || config.model !== '@cf/qwen/qwen3.8-27b') throw new Error('this measured allowance only supports the selected Cloudflare Qwen 27B model');
+if (config.preset !== 'cloudflare' || config.model !== '@cf/qwen/qwen3.8-27b') throw new Error('this measured allowance only supports the selected Cloudflare Qwen 27B model');
 const dir=new URL('../eval/runs/',import.meta.url);await mkdir(dir,{recursive:true});
 const today=new Date().toISOString().slice(0,10);let prior=0, unknownPrior=false;
 for(const name of await readdir(dir)){
  if(!name.endsWith('.json'))continue;
  const r=JSON.parse(await readFile(new URL(name,dir),'utf8'));
- if(!r.recordedAt?.startsWith(today)||r.provider!=='cloudflare'||r.model!==config.model)continue;
+ if(!r.recordedAt?.startsWith(today)||r.preset!=="cloudflare"||r.model!==config.model)continue;
  if(r.kind==='live_model_batch' && typeof r.additionalNeurons==='number'){prior+=r.additionalNeurons;continue;}
  const calls=r.calls??r.results?.flatMap((x:any)=>x.calls??[])??[];
  for(const c of calls){if(typeof c.usage?.neurons==='number')prior+=c.usage.neurons;else if(typeof c.neuronReserveUpperBound==='number')prior+=c.neuronReserveUpperBound;else unknownPrior=true;}
@@ -29,7 +29,7 @@ class GuardedClient extends ModelClient {
 }
 const data=await readData('eval/model-cases.json'), sources=await readData('eval/fixtures/sources.json'),plan=await readData('eval/sample-plan.json');
 const cancel=new AbortController();process.once('SIGINT',()=>cancel.abort());
-const report:any={recordedAt:new Date().toISOString(),kind:'live_model_batch',provider:config.provider,model:config.model,datasetVersion:data.version,promptVersion:PROMPT_VERSION,reasoningEffort:config.reasoningEffort??'provider_default',jsonMode:config.jsonMode,priorRecordedNeurons:prior,localDailyLimit:8000,accountWideRemaining:'unknown',priorMayIncludeConservativeReservations:true,results:[],status:'running',stopReason:null};
+const report:any={recordedAt:new Date().toISOString(),kind:'live_model_batch',preset:config.preset,model:config.model,datasetVersion:data.version,promptVersion:PROMPT_VERSION,reasoningEffort:config.reasoningEffort??'provider_default',jsonMode:config.jsonMode,priorRecordedNeurons:prior,localDailyLimit:8000,accountWideRemaining:'unknown',priorMayIncludeConservativeReservations:true,results:[],status:'running',stopReason:null};
 const path=new URL(`${new Date().toISOString().replace(/[:.]/g,'-')}-model-batch-${randomUUID()}.json`,dir);
 async function save(){report.recordedNeuronsIncludingPrior=allowance.used;report.additionalNeurons=allowance.used-prior;await writeFile(path,JSON.stringify(report,null,2)+'\n');}
 console.log(JSON.stringify({report:path.pathname.split('/').at(-1),priorRecordedNeurons:prior,localLimit:allowance.limit}));

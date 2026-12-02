@@ -55,7 +55,7 @@ async function main() {
       try { result = await probeTools(client, budget); }
       catch (e) { failure = safeFailure(e); }
       finally { budget.close(); }
-      await save('tools', {kind: 'live_tool_roundtrip', provider: config.provider, model: config.model, reasoningEffort: config.reasoningEffort ?? 'provider_default', ...result, failure, calls: client.calls, used: budget.used});
+      await save('tools', {kind: 'live_tool_roundtrip', preset: config.preset, model: config.model, reasoningEffort: config.reasoningEffort ?? 'provider_default', ...result, failure, calls: client.calls, used: budget.used});
       if (!result.functionCallOk || !result.roundtripOk || failure) process.exitCode = 1;
       return;
     }
@@ -73,7 +73,7 @@ async function main() {
         const tools = await probeTools(client, budget); toolCallOk = tools.functionCallOk; toolRoundtripOk = tools.roundtripOk;
       } catch (e) { transportOk ||= client.calls.some(c => c.transportOk) || (e instanceof IntentFailure && e.transportOk); failure = safeFailure(e); }
       finally { budget.close(); }
-      await save('model', { kind: 'live_model_capability', datasetVersion: data.version, provider: config.provider, model: config.model, jsonMode: config.jsonMode, reasoningEffort: config.reasoningEffort ?? 'provider_default', promptVersion: PROMPT_VERSION, transportOk, structureOk, semanticOk, toolCallOk, toolRoundtripOk, failure, calls: client.calls, used: budget.used });
+      await save('model', { kind: 'live_model_capability', datasetVersion: data.version, preset: config.preset, model: config.model, jsonMode: config.jsonMode, reasoningEffort: config.reasoningEffort ?? 'provider_default', promptVersion: PROMPT_VERSION, transportOk, structureOk, semanticOk, toolCallOk, toolRoundtripOk, failure, calls: client.calls, used: budget.used });
       if (!(structureOk && semanticOk && toolCallOk && toolRoundtripOk)) process.exitCode = 1;
       return;
     }
@@ -98,7 +98,7 @@ async function main() {
       // Stop after transport failure (including throttling). No channel or paid fallback.
       if (!row.transportOk || client.calls.some(call => call.httpStatus !== null && call.httpStatus >= 400)) break;
     }
-    await save('model-eval', { kind: 'live_model_gold', datasetVersion: data.version, provider: config.provider, model: config.model, promptVersion: PROMPT_VERSION, jsonMode: config.jsonMode, reasoningEffort: config.reasoningEffort ?? 'provider_default', requested: selected.length, completed: results.length, semanticPass: results.filter(r => r.semanticOk).length, totalGoldCases: data.cases.length, results });
+    await save('model-eval', { kind: 'live_model_gold', datasetVersion: data.version, preset: config.preset, model: config.model, promptVersion: PROMPT_VERSION, jsonMode: config.jsonMode, reasoningEffort: config.reasoningEffort ?? 'provider_default', requested: selected.length, completed: results.length, semanticPass: results.filter(r => r.semanticOk).length, totalGoldCases: data.cases.length, results });
     if (results.length !== selected.length || results.some(r => !r.semanticOk)) process.exitCode = 1;
     return;
   }

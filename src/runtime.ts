@@ -87,7 +87,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     if (today!==allowanceDay) {
       allowanceDay=today;groqCalls=0;
       await sweepReports();
-      if (model?.provider==='cloudflare') {
+      if (model?.preset==='cloudflare') {
         const prior=await readLocalUsage(dir,today,model.model);unbounded=prior.unboundedCalls;allowance=new NeuronsAllowance(8000,prior.used);
       }
     }
@@ -97,7 +97,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     async chat(messages: Message[], budget: Budget, extra: Record<string,unknown> = {}) {
       const now=current().model;
       const state=await refreshAllowance(now);
-      const measured=this.config.provider==='cloudflare';
+      const measured=this.config.preset==='cloudflare';
       if (measured) {
         if (this.config.model!=='@cf/qwen/qwen3.8-27b' || state.unbounded || !state.allowance) throw new Error('local model allowance unavailable');
         state.allowance.reserve(qwen27UpperBound(messages,extra));
@@ -143,7 +143,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
         review:(intent,observations,b) => reviewCandidates(client,intent,observations,b)
       }:{}),
     },budget,emit);
-    await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-agent-${result.traceId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_agent',intentPromptVersion:PROMPT_VERSION,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,calls:client?.calls??[],result},null,2)+'\n');
+    await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-agent-${result.traceId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_agent',intentPromptVersion:PROMPT_VERSION,preset:snapshot.model?.preset??null,model:snapshot.model?.model??null,calls:client?.calls??[],result},null,2)+'\n');
     return result;
   }
   // R3-C round path used by the chat page. The report keeps metadata only: no query text, intent or result body.
@@ -163,7 +163,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
       }:{}),
     },budget,emit);
     const modelCalls=client?.calls??[];
-    await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-round-${result.roundId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_round',privacy:'metadata_only',roundId:result.roundId,traceId:result.traceId,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,
+    await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-round-${result.roundId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_round',privacy:'metadata_only',roundId:result.roundId,traceId:result.traceId,preset:snapshot.model?.preset??null,model:snapshot.model?.model??null,
       status:result.status,reason:result.reason??null,execution:result.execution??null,reviewStatus:result.reviewStatus,progress:{state:result.progress.state,total:result.progress.total,remaining:result.progress.remaining},
       charge:result.charge?{status:result.charge.status,price:result.charge.price}:null,
       sources:result.attempted.map(a=>({sourceId:a.sourceId,status:a.status})),progressQueried:result.progress.queried.length,failures:result.failures,tasks:result.tasks.map(t=>({sourceId:t.sourceId,status:t.status})),displayed:result.results.length,candidateCounts:result.candidateCounts,
