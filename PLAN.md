@@ -14,6 +14,7 @@
 | R3-D | 默认隐身的主站关联、余额和每轮幂等扣积分 | **基础已交付 2026-12-02**（见下节）；核对后不需要子域票据桥接；待：真实主站在线验收、`/api/chat/rounds/{id}`、排队 |
 | R3-E | 应用＋SearXNG 容器发布包、初始化、探活、备份恢复、反代文档 | **基础已交付 2026-12-02**（见下节）；待：容器内实跑验收（空卷首启／升级保留／恢复解密，需 Docker 环境） |
 | R3-F | 两种模式与共享预算的集成、浏览器、容器和受控真实样本验收 | 未开始 |
+| R3-G | 模型服务商通用化（预设模板）、访问三档彻底隐身、SearXNG settings.yml 后台生成、来源备注列 | 计划已定稿 2026-12-02（[docs/19](docs/19-next-batch-plan.md)）；未实施 |
 
 R3 明确改变的旧方案：用户不再手选来源；来源先按能力过滤后仅按有效人工分排序，旧 priority 不作隐藏权重；首轮取少量站点，继续对话再推进其他站点；全量历史只保存在浏览器，后端仅持久化配置／安全／额度／幂等元数据。R3 实现后才替代当前单源＋一次自动补查的运行方式。
 
@@ -111,7 +112,11 @@ R3 明确改变的旧方案：用户不再手选来源；来源先按能力过�
 - compose 离线校验通过（`docker compose config`，含 `PUBLIC_ORIGIN` 必填守卫的报错路径）。
 - 关键设计：镜像不含任何密钥（settings.yml／.env／data 被 .dockerignore 排除）；manifest 在构建期由配方包确定性生成、不读 secret；运行阶段无 `npm install`，攻击面与镜像体积最小。
 - **容器内实跑验收未取得**（本机 Docker Desktop 未运行）：空数据卷首启可配置、有数据升级保留、备份后恢复可解密三项需 `docker compose up` 后补证；文档已写明步骤。
-- 未做／下一步：容器实跑三项验收（需启动 Docker）、镜像仓库与正式标签、R3-F 整体验收。
+- 未做／下一步：容器实跑三项验收（空卷首启已补证 2026-12-02；升级保留、恢复解密待用户测）、镜像仓库与正式标签、R3-F 整体验收。
+
+### R3-G 计划定稿（2026-12-02，未实施）
+
+应用户四点要求形成下一批计划，详见 [docs/19 下一批计划](docs/19-next-batch-plan.md)：G1 模型服务商通用化（`endpoint`＋`tokenLimitParam` 取代 provider 枚举，内置 NVIDIA NIM／OpenRouter／DeepSeek／SiliconFlow／Moonshot／本地 vLLM 等预设模板，均 OpenAI 兼容但**未实测**；连带补"检查模型连接"按钮）；G2 访问三档收尾（开关关闭时后台不渲染 core 选项与主站标签、`site-check` 404、secrets 面板不出现 siteServiceKey）；G3 来源站表×SearXNG（调研确认 SearXNG 无热重载、受管块方向正确；后台新增"生成 settings.yml"下载，落盘后由部署者 `docker compose restart searxng`，不让应用碰 docker.sock）；G4 来源备注列（schema v4 加 `note`，后台编辑、用户卡片标签式提示）。
 
 ## R2d 来源评分与排序（历史记录，2026-11-30）
 
