@@ -106,8 +106,12 @@ export class SourceStore {
         insert.run(e.id, e.name, JSON.stringify(e.hosts), JSON.stringify(e.urls), JSON.stringify((e.tagHints?.mediaTypes ?? []).filter((m: string) => MEDIA.includes(m))), '["info"]', 1, 1000, 'searchable', null, '[]', null, null, null, null, null, 0, 0, 'catalog', typeof e.note === 'string' ? e.note.slice(0, 120) : '', now, now);
       }
       if (!first) return;
+      if (registry.version !== 3) throw new Error('registry.json must be version 3 (forms tag layer)');
       for (const s of registry.sources) {
-        if (registry.version !== 3) throw new Error('registry.json must be version 3 (forms tag layer)');
+        if (!ID.test(s.id) || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 80) throw new Error('invalid registry source: ' + JSON.stringify(s.id));
+        if (!Array.isArray(s.mediaTypes) || s.mediaTypes.some((m: string) => !MEDIA.includes(m))) throw new Error('invalid registry mediaTypes: ' + s.id);
+        if (!Array.isArray(s.forms) || s.forms.some((f: string) => !FORMS.includes(f))) throw new Error('invalid registry forms: ' + s.id);
+        if (typeof s.general !== 'boolean' || !Number.isInteger(s.priority) || s.priority < 0 || s.priority > 9999 || s.access !== 'searchable') throw new Error('invalid registry profile: ' + s.id);
         const recipe = this.bundle.byName.get(s.engine), entry = catalog.entries.find((e: any) => e.id === s.id && e.kind === 'site');
         if (!recipe || !recipe.sourceHosts.every((h: string) => s.allowedHosts.includes(h))) throw new Error('pilot source is not backed by the recipe pack: ' + s.id);
         const hosts: string[] = s.allowedHosts, verifiedOn: string = s.verifiedOn;

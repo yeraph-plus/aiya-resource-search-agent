@@ -1,5 +1,5 @@
 {
-  "version": "r2.2-expanded",
+  "version": "r3.0-expanded",
   "keywordRepetitions": 1,
   "modelRepetitions": 1,
   "cases": [
@@ -73,7 +73,7 @@
         "mediaTypes": [
           "software"
         ],
-        "task": "resource",
+        "forms": [],
         "constraints.siteScope": "only",
         "constraints.siteIds": [
           "ghxi"
@@ -97,7 +97,9 @@
         "mediaTypes": [
           "game"
         ],
-        "task": "official",
+        "forms": [
+          "official"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [
@@ -136,7 +138,7 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [

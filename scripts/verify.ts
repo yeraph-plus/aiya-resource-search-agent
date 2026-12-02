@@ -41,7 +41,9 @@ const gold=json.get('eval/model-cases.json').cases;
 const samplePlan=json.get('eval/sample-plan.json');
 assert.equal(gold.length,samplePlan.modelCount);assert.equal(new Set(gold.map((c:any)=>c.id)).size,gold.length);
 assert.equal(new Set(gold.flatMap((c:any)=>c.expected.mediaTypes)).size,9);
-assert.equal(new Set(gold.map((c:any)=>c.expected.task)).size,5);
+// R3-H: expectations must use the forms layer only; the main resource forms stay covered by the gold set.
+assert.ok(gold.every((c:any)=>!['task','resourceKind','constraints.excludedDeliveries'].some(k=>Object.hasOwn(c.expected,k))),'gold expectations must not carry retired task/resourceKind/delivery fields');
+assert.ok(new Set(gold.flatMap((c:any)=>c.expected.forms??[])).size>=6,'gold set must cover the main resource forms');
 const searchCases=json.get(samplePlan.searchCases).cases;
 assert.equal(searchCases.length,samplePlan.searchCount);
 assert.equal(new Set(searchCases.map((c:any)=>c.id)).size,searchCases.length);
@@ -82,7 +84,7 @@ for(const c of expandedCases.cases){
  if(c.mode==='model'){
   assert.ok(c.expectedIntent&&Object.keys(c.expectedIntent).length);
   // Expected fields are deliberately partial; defaults only complete the schema for validation.
-  const expected:any={resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,excludedDeliveries:[]},claims:[]};
+  const expected:any={forms:[],claims:[],constraints:{season:null,year:null,platform:null,language:null}};
   for(const [path,value] of Object.entries(c.expectedIntent)){
    const keys=path.split('.');assert.ok(keys.length<=2);
    if(keys.length===2){expected[keys[0]]??={};expected[keys[0]][keys[1]]=value;}else expected[keys[0]]=value;

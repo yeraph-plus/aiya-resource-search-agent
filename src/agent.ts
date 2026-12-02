@@ -75,6 +75,9 @@ export async function runAgent(raw: unknown, deps: Dependencies, budget: Budget,
       catch {if (budget.signal.aborted) throw budget.signal.reason;return finish({status:'unavailable',reason:'model_unavailable'});}
       const known=new Set(deps.sources.map(s => s.id));
       if ([...intent.constraints.siteIds,...intent.constraints.excludedSiteIds].some(id => !known.has(id))) return finish({status:'needs_clarification',reason:'unknown_source'});
+      // Explicit user labels win over model inference (same rule as rounds.ts).
+      if (request.mediaType) intent.mediaTypes = [request.mediaType];
+      if (request.forms?.length) intent.forms = [...request.forms];
     } else intent=keywordIntent(request);
     if (intent.needsClarification) return finish({status:'needs_clarification',reason:'ambiguous'});
     let eligible=selectSources(intent,deps.sources,6,deps.ratings,rankingDay) as PilotSource[];

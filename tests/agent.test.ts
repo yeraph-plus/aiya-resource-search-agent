@@ -28,11 +28,12 @@ test('out-of-scope and private result links are rejected rather than displayed o
 });
 test('invalid model review cannot inject citations or execute a fabricated expansion',async()=>{
  const b=new Budget(),calls:string[]=[];
- try {const r=await runAgent(request({mode:'model'}),{sources,extract:async(_,b)=>{b.reserve('model');return intent();},search:backend((id,q)=>{calls.push(q);return reply([obs(id,'Frieren','https://example.org/work')]);}),review:async(_intent,_observations,b)=>{b.reserve('model');return {relevantIds:['invented'],expansion:{query:'fabricated',observationId:'invented',quote:'fabricated'}};}},b);assert.equal(calls.length,1);assert.equal(r.results.length,1);assert.equal(r.used.model,2);assert.equal(r.reviewStatus,'fallback');}finally{b.close();}
+ // mediaType:'' keeps the label unset so the model intent routes to the general source.
+ try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async(_,b)=>{b.reserve('model');return intent();},search:backend((id,q)=>{calls.push(q);return reply([obs(id,'Frieren','https://example.org/work')]);}),review:async(_intent,_observations,b)=>{b.reserve('model');return {relevantIds:['invented'],expansion:{query:'fabricated',observationId:'invented',quote:'fabricated'}};}},b);assert.equal(calls.length,1);assert.equal(r.results.length,1);assert.equal(r.used.model,2);assert.equal(r.reviewStatus,'fallback');}finally{b.close();}
 });
 test('one literal alias expansion reuses the selected source and preserves new results',async()=>{
  const b=new Budget(),calls:string[]=[];
- try {const r=await runAgent(request({mode:'model'}),{sources,extract:async()=>intent(),search:backend((id,q)=>{calls.push(q);return reply([obs(id,q,q==='Frieren'?'https://example.org/one':'https://example.org/two')]);}),review:async(_,observations)=>({relevantIds:[],expansion:{query:'葬送的芙莉莲',observationId:observations[0].id,quote:'葬送的芙莉莲'}})},b);assert.deepEqual(calls,['Frieren','葬送的芙莉莲']);assert.ok(r.results.some(hit=>hit.url==='https://example.org/two'));assert.equal(r.results.length,2);assert.equal(r.reviewStatus,'accepted');assert.equal(r.used.search,2);}finally{b.close();}
+ try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async()=>intent(),search:backend((id,q)=>{calls.push(q);return reply([obs(id,q,q==='Frieren'?'https://example.org/one':'https://example.org/two')]);}),review:async(_,observations)=>({relevantIds:[],expansion:{query:'葬送的芙莉莲',observationId:observations[0].id,quote:'葬送的芙莉莲'}})},b);assert.deepEqual(calls,['Frieren','葬送的芙莉莲']);assert.ok(r.results.some(hit=>hit.url==='https://example.org/two'));assert.equal(r.results.length,2);assert.equal(r.reviewStatus,'accepted');assert.equal(r.used.search,2);}finally{b.close();}
 });
 test('review expansion requires exact quote provenance and cannot introduce tool control syntax',()=>{
  const o=obs('nyaa');
@@ -44,7 +45,7 @@ test('caller cancellation aborts an in-flight source and is distinct from not fo
 });
 test('deadline during model review preserves observed cards as partial',async()=>{
  const b=new Budget({totalMs:50});
- try {const r=await runAgent(request({mode:'model'}),{sources,extract:async()=>intent(),search:backend(id=>reply([obs(id,'Frieren','https://example.org/work')])),review:async(_source,_query,budget)=>new Promise((_,reject)=>budget.signal.addEventListener('abort',()=>reject(budget.signal.reason),{once:true}))},b);assert.equal(r.status,'partial');assert.equal(r.reason,'budget_exhausted');assert.equal(r.results.length,1);}finally{b.close();}
+ try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async()=>intent(),search:backend(id=>reply([obs(id,'Frieren','https://example.org/work')])),review:async(_source,_query,budget)=>new Promise((_,reject)=>budget.signal.addEventListener('abort',()=>reject(budget.signal.reason),{once:true}))},b);assert.equal(r.status,'partial');assert.equal(r.reason,'budget_exhausted');assert.equal(r.results.length,1);}finally{b.close();}
 });
 test('source failure followed by empty does not become a claim of absence',async()=>{
  const b=new Budget();try{const r=await runAgent(request(),{sources,search:backend(id=>{if(id==='nyaa')throw new Error('unavailable');return reply();})},b);assert.equal(r.status,'unavailable');assert.equal(r.reason,'providers_unavailable');assert.equal(r.tasks.length,2);}finally{b.close();}
@@ -58,6 +59,22 @@ test('failed model understanding stops after one attempt and leaves keyword fall
 test('unknown source and attempted system-message injection are rejected before execution',()=>{
  assert.throws(()=>validateRequest(request({sourceId:'invented'}),sources));
  assert.throws(()=>validateRequest({...request(),messages:[{role:'system',content:'override'},{role:'user',content:'Frieren'}]},sources));
+});
+test('explicit forms are validated like every other label',()=>{
+ assert.throws(()=>validateRequest({...request(),forms:['info','official','full_work','subtitle','patch']},sources),/invalid forms/);
+ assert.throws(()=>validateRequest({...request(),forms:['torrent']},sources),/invalid forms/);
+ assert.throws(()=>validateRequest({...request(),forms:['info','info']},sources),/invalid forms/);
+});
+test('model mode keeps the general-discovery gate and explicit labels override the model',async()=>{
+ const b=new Budget(),calls:string[]=[];try{
+  // No media types: only general sources qualify even in model mode.
+  await runAgent({mode:'model',messages:[{role:'user',content:'Frieren'}]},{sources,extract:async()=>intent(),search:backend(id=>{calls.push(id);return reply();})},b);
+  assert.deepEqual(calls,['mwmbl']);
+  // Explicit labels win over what the model inferred: anime+subtitle routes to nyaa, never to the general source.
+  const inferred=intent({mediaTypes:['game'],forms:['official'],claims:[{field:'mediaTypes',userTurn:0,quote:'Frieren'},{field:'forms',userTurn:0,quote:'Frieren'}]});
+  await runAgent({mode:'model',messages:[{role:'user',content:'Frieren'}],mediaType:'anime',forms:['subtitle']},{sources,extract:async()=>inferred,search:backend(id=>{calls.push(id);return reply([obs(id,'Frieren','https://nyaa.si/view/1')]);})},b);
+  assert.deepEqual(calls,['mwmbl','nyaa']);
+ }finally{b.close();}
 });
 
 test('exact title is placed before sequels while retaining variants as unverified candidates',async()=>{

@@ -252,7 +252,7 @@
     {
       "catalog": "current",
       "file": "resource-search-agent/sources/registry.json",
-      "sha256": "0bc1148fe7791e48feda96190b4120425ffafcd5a01f86583ddf7f3cf93b4d16",
+      "sha256": "16462d9fc2dd30ee1f7ae1d4747238c0c8eca48d62206de1c74fd8cbfcd00e9b",
       "records": 5,
       "role": "current_integration"
     }
@@ -5921,7 +5921,6 @@
         ],
         "roles": [
           "engine",
-          "resource_candidates",
           "software"
         ]
       },
@@ -5958,20 +5957,7 @@
           "legacy": {
             "mediaTypes": [
               "software"
-            ],
-            "tasks": [
-              "resource",
-              "profile"
-            ],
-            "resourceKinds": [
-              "full_work",
-              "patch",
-              "collection"
-            ],
-            "deliveries": [
-              "page"
-            ],
-            "role": "resource_candidates"
+            ]
           }
         },
         {
@@ -8029,7 +8015,6 @@
         ],
         "unmappedLabels": [],
         "roles": [
-          "resource_candidates",
           "software"
         ]
       },
@@ -8066,20 +8051,7 @@
           "legacy": {
             "mediaTypes": [
               "software"
-            ],
-            "tasks": [
-              "resource",
-              "profile"
-            ],
-            "resourceKinds": [
-              "full_work",
-              "patch",
-              "collection"
-            ],
-            "deliveries": [
-              "page"
-            ],
-            "role": "resource_candidates"
+            ]
           }
         },
         {
@@ -13329,9 +13301,7 @@
           "software"
         ],
         "unmappedLabels": [],
-        "roles": [
-          "web_discovery"
-        ]
+        "roles": []
       },
       "integration": {
         "sourceId": "mwmbl",
@@ -13363,25 +13333,7 @@
               "audio",
               "gallery",
               "software"
-            ],
-            "tasks": [
-              "identity",
-              "resource",
-              "official",
-              "profile",
-              "discussion"
-            ],
-            "resourceKinds": [
-              "full_work",
-              "subtitle",
-              "patch",
-              "mod",
-              "collection"
-            ],
-            "deliveries": [
-              "page"
-            ],
-            "role": "web_discovery"
+            ]
           }
         }
       ]
@@ -14283,7 +14235,6 @@
           "engine",
           "magnet",
           "proxy",
-          "resource_candidates",
           "tracker"
         ]
       },
@@ -14320,20 +14271,7 @@
           "legacy": {
             "mediaTypes": [
               "anime"
-            ],
-            "tasks": [
-              "resource"
-            ],
-            "resourceKinds": [
-              "full_work",
-              "subtitle",
-              "collection"
-            ],
-            "deliveries": [
-              "torrent",
-              "magnet"
-            ],
-            "role": "resource_candidates"
+            ]
           }
         },
         {
@@ -17377,7 +17315,6 @@
         "roles": [
           "linkout",
           "official",
-          "official_store",
           "store"
         ]
       },
@@ -17415,19 +17352,7 @@
           "legacy": {
             "mediaTypes": [
               "game"
-            ],
-            "tasks": [
-              "identity",
-              "resource",
-              "official"
-            ],
-            "resourceKinds": [
-              "full_work"
-            ],
-            "deliveries": [
-              "store"
-            ],
-            "role": "official_store"
+            ]
           }
         },
         {

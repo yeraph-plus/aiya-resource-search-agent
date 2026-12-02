@@ -124,9 +124,10 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
     const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>5)throw new Error('database version is newer than this app');
     // Schema v5 replaces the task/resourceKind/delivery/role columns with the single forms tag layer plus a
-    // general-discovery flag. There is no legacy data to keep: pre-v5 source tables are rebuilt and reseeded.
+    // general-discovery flag. There is no legacy data to keep: pre-v5 source tables are dropped and reseeded.
+    // The dependent rating/audit/health tables go too so stale rows for removed ids cannot survive.
     // The rebuild happens before the CREATE block below, so both fresh and old databases end up with the new shape.
-    if (version<5) db.exec('DROP TABLE IF EXISTS sources;');
+    if (version<5) db.exec('DROP TABLE IF EXISTS sources;DROP TABLE IF EXISTS source_ratings;DROP TABLE IF EXISTS source_audit;DROP TABLE IF EXISTS source_health;');
     db.exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);

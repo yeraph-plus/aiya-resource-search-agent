@@ -17,6 +17,9 @@ test('C01 structure rejects extra fields, wrong numeric types and duplicate enum
   assert.throws(() => validateIntent({...intent(), forms:['download']}), /enum/);
   assert.throws(() => validateIntent({...intent(), forms:['subtitle','subtitle']}), /duplicate/);
 });
+test('C01b forms accept at most four labels', () => {
+  assert.throws(() => validateIntent({...intent(), forms: ['info', 'official', 'full_work', 'subtitle', 'patch']}), /too many items/);
+});
 test('C08 evidence must reference an actual user turn and exact quote', () => {
   const i=intent(); i.constraints.season=2;
   assert.throws(() => validateIntent(i,[{role:'user',content:'第二季'}]), /missing user evidence/);

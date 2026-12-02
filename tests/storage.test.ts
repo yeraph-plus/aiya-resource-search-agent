@@ -112,3 +112,24 @@ test('admin reset replaces credentials and revokes sessions; malformed input is 
     assert.equal(store.session(token),null);assert.equal((await store.login('admin','reset password value','a')).session.username,'admin');
   }finally{await s.close();}
 });
+test('a pre-v5 database is rebuilt on the v5 shape and reseeded without legacy rows',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'rsa-v5-'));
+  try{
+    const {DatabaseSync}=await import('node:sqlite');
+    const {randomBytes}=await import('node:crypto');
+    await writeFile(join(dir,'master.key'),randomBytes(32).toString('hex')+'\n',{mode:0o600});
+    const db=new DatabaseSync(join(dir,'app.sqlite'));
+    // A v4-shaped sources table with the retired task/resourceKind/delivery/role columns and a stale row.
+    db.exec(`CREATE TABLE sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,tasks TEXT NOT NULL,resource_kinds TEXT NOT NULL,deliveries TEXT NOT NULL,role TEXT NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      INSERT INTO sources VALUES('legacy','旧来源','["a.example"]','[]','["anime"]','["resource"]','["full_work"]','["page"]','web_discovery',1,'searchable',NULL,'[]',0,0,'manual',1,2);`);
+    db.exec('PRAGMA user_version=4;');db.close();
+    const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+    try{
+      assert.equal((store.db.prepare('PRAGMA user_version').get() as any).user_version,5);
+      assert.ok(!store.db.prepare(`SELECT 1 FROM sources WHERE id='legacy'`).get(),'legacy rows must not survive the rebuild');
+      assert.ok(store.db.prepare(`SELECT 1 FROM sources WHERE id='nyaa'`).get(),'registry pilot is reseeded');
+      const columns=store.db.prepare(`SELECT name FROM pragma_table_info('sources')`).all().map((r:any)=>r.name);
+      assert.ok(columns.includes('forms')&&columns.includes('general')&&!columns.includes('role')&&!columns.includes('tasks'));
+    }finally{store.close();}
+  }finally{await rm(dir,{recursive:true,force:true});}
+});

@@ -1,7 +1,7 @@
 {
-  "version": "r1.2",
+  "version": "r3.0",
   "synthetic": false,
-  "notes": "Intent-only gold cases mix synthetic and real work names. Prompts are test inputs, not verified claims about works or live resource availability. Expected fields are human-fixed; schema validity is reported separately from semantics.",
+  "notes": "Intent-only gold cases mix synthetic and real work names. Prompts are test inputs, not verified claims about works or live resource availability. Expected fields are human-fixed; schema validity is reported separately from semantics. R3-H: the former task/resourceKind/delivery expectations map to forms; generic requests and discussion/identity/profile requests expect none of the eleven tags.",
   "cases": [
     {
       "id": "M01",
@@ -19,12 +19,12 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -47,12 +47,10 @@
       "expected": {
         "subject": "星港纪行",
         "mediaTypes": [],
-        "task": "resource",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -75,12 +73,10 @@
       "expected": {
         "subject": "RJ123456",
         "mediaTypes": [],
-        "task": "resource",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -105,14 +101,14 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "only",
         "constraints.siteIds": [
           "anime-index"
         ],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -137,14 +133,14 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "prefer",
         "constraints.siteIds": [
           "release-board"
         ],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -169,14 +165,12 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "subtitle",
+        "forms": [
+          "subtitle"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [
-          "netdisk"
-        ],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -209,14 +203,12 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [
-          "netdisk"
-        ],
         "constraints.season": 2,
         "constraints.platform": null,
         "constraints.language": null,
@@ -249,12 +241,12 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -279,12 +271,12 @@
         "mediaTypes": [
           "game"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": "Linux",
         "constraints.language": "简体中文",
@@ -309,12 +301,12 @@
         "mediaTypes": [
           "film"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -347,12 +339,12 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -386,14 +378,14 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [
           "disk-only"
         ],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -418,12 +410,12 @@
         "mediaTypes": [
           "software"
         ],
-        "task": "official",
-        "resourceKind": "unspecified",
+        "forms": [
+          "official"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -449,14 +441,12 @@
         "mediaTypes": [
           "book"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [
-          "netdisk"
-        ],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": "英文",
@@ -481,12 +471,10 @@
         "mediaTypes": [
           "game"
         ],
-        "task": "discussion",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -511,12 +499,10 @@
         "mediaTypes": [
           "series"
         ],
-        "task": "identity",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -541,12 +527,10 @@
         "mediaTypes": [
           "film"
         ],
-        "task": "profile",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -572,14 +556,12 @@
         "mediaTypes": [
           "comic"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [
-          "netdisk"
-        ],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": "繁体中文",
@@ -604,12 +586,12 @@
         "mediaTypes": [
           "audio"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -634,12 +616,12 @@
         "mediaTypes": [
           "gallery"
         ],
-        "task": "resource",
-        "resourceKind": "collection",
+        "forms": [
+          "collection"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,
@@ -664,12 +646,12 @@
         "mediaTypes": [
           "game"
         ],
-        "task": "resource",
-        "resourceKind": "patch",
+        "forms": [
+          "patch"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": "Windows",
         "constraints.language": "简体中文",
@@ -694,12 +676,12 @@
         "mediaTypes": [
           "game"
         ],
-        "task": "resource",
-        "resourceKind": "mod",
+        "forms": [
+          "mod"
+        ],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": "Linux",
         "constraints.language": null,
@@ -734,17 +716,15 @@
         "mediaTypes": [
           "anime"
         ],
-        "task": "resource",
-        "resourceKind": "full_work",
+        "forms": [
+          "full_work"
+        ],
         "constraints.siteScope": "only",
         "constraints.siteIds": [
           "release-board"
         ],
         "constraints.excludedSiteIds": [
           "anime-index"
-        ],
-        "constraints.excludedDeliveries": [
-          "netdisk"
         ],
         "constraints.season": 3,
         "constraints.platform": null,
@@ -768,12 +748,10 @@
       "expected": {
         "subject": "",
         "mediaTypes": [],
-        "task": "resource",
-        "resourceKind": "unspecified",
+        "forms": [],
         "constraints.siteScope": "any",
         "constraints.siteIds": [],
         "constraints.excludedSiteIds": [],
-        "constraints.excludedDeliveries": [],
         "constraints.season": null,
         "constraints.platform": null,
         "constraints.language": null,

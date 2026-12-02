@@ -75,14 +75,11 @@ store       商店页面      （原 purchase/store）
 - `keywordIntent`：`forms: request.forms ?? []`。
 - `validateRequest` 校验 forms ∈ FORMS。
 
-## 3. 数据与迁移
+## 3. 数据与迁移（已按最终修订实施）
 
-- **schema v5**（`PRAGMA user_version=5`）：
-  - `ALTER TABLE sources ADD COLUMN forms TEXT`（JSON 数组，非空默认 `[]`）
-  - `ALTER TABLE sources ADD COLUMN general INTEGER DEFAULT 0`
-  - 旧列 `tasks`/`resource_kinds`/`deliveries`/`role` **保留在表中但停止读写**（SQLite 不便删列），文档标注 deprecated；不做值转换（"不兼容旧配置"先例）。
-  - 迁移后对 `origin IN ('registry','catalog')` 的行按 id **重放种子标签**（registry v3 forms/general、catalog 默认值），避免存量库出现全空 forms 导致来源永远选不上。
-- **registry.json v3**：五个种子来源直接改写（如 nyaa → `forms:[full_work,subtitle,collection,download], general:0`），`version:3`，加载校验拒绝 v2（本地文件直接手改，无兼容层）。
+- **schema v5**（`PRAGMA user_version=5`）：按用户决定**不做 ALTER 兼容**——`DROP TABLE sources` 连同 `source_ratings`／`source_audit`／`source_health` 一并删除（避免已移除 id 的残留评分/审计行存活），随后按新列重建并由 seed 重新种入；旧列 `tasks`/`resource_kinds`/`deliveries`/`role` 不存在。
+- **registry.json v3**：五个种子来源直接改写（如 nyaa → `forms:[full_work,subtitle,collection,magnet], general:0`），`version:3`；加载校验检查版本号（空数组也拦截）、id/name、mediaTypes⊆MEDIA、forms⊆FORMS、general 布尔、priority 范围与 access。
+- **目录候选语义**：catalog 站点种为 `general=1, forms:['info']`（形态未知待管理员确认）。与旧 `role='resource_candidates'`（被无类型轮次排除）相比，**绑定+探针核验+启用后目录候选可参与"未选类型"轮次**；调度前仍须过 assess()==ready 闸门，风险有界，属有意决定。
 - SourceRecord/COLUMNS/parse/insert/update/export/import/audit 全链：forms + general 进出，tasks 等旧字段移除出 API（后台不再收发）。
 
 ## 4. 前台（web/src/user）
