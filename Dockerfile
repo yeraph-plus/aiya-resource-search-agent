@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # R3-E deployable image. The runtime has zero npm dependencies, so the build stage exists only to
 # produce the frontend bundle (Vite, devDependencies) and the deterministic SearXNG manifest —
 # the same recipe pack always yields the same manifest, no secrets or timestamps involved.
@@ -10,7 +9,10 @@ COPY package.json package-lock.json tsconfig.json tsconfig.web.json vite.config.
 COPY web ./web
 RUN npm ci --no-audit --no-fund
 COPY sources ./sources
+COPY src ./src
 COPY scripts ./scripts
+# sources:build writes docker/searxng/manifest.json; the directory itself is not part of the copy set.
+RUN mkdir -p docker/searxng
 RUN npm run build && node scripts/sources.ts build
 
 FROM node:24-slim
@@ -18,7 +20,7 @@ WORKDIR /app
 # The app binds 0.0.0.0 in a container and keeps its data under /app/data (SQLite, master key,
 # bootstrap password). Compose publishes the port on the host loopback only; HTTPS stays with the
 # reverse proxy (see docs/18-deployment.md).
-ENV NODE_ENV=production APP_DATA_DIR=/app/data APP_HOST=0.0.0.0
+ENV NODE_ENV=production APP_DATA_DIR=/app/data APP_HOST=0.0.0.0 APP_REPORTS_DIR=/app/data/reports
 COPY --from=build /app/web/dist ./web/dist
 COPY --from=build /app/docker/searxng/manifest.json ./docker/searxng/manifest.json
 COPY --from=build /app/package.json ./package.json

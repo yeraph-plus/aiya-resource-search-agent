@@ -1,5 +1,7 @@
 import { readFile, mkdir, writeFile, readdir, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import { Budget } from './budget.ts';
 import { modelConfig, searchConfig } from './config.ts';
 import { ModelClient, extractIntent, PROMPT_VERSION } from './model.ts';
@@ -48,7 +50,9 @@ export async function createRuntime(options: RuntimeOptions = {}) {
   const registry=sources?null:JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8'));
   const seedRatings=sources?null:validateRatings(JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8')),new Set<string>(registry!.sources.map((s: PilotSource)=>s.id)));
   const current = (): Snapshot => options.snapshot ? options.snapshot() : envSnapshot!;
-  const dir=new URL('../eval/runs/',import.meta.url);await mkdir(dir,{recursive:true});
+  // Metadata reports: APP_REPORTS_DIR relocates them (containers point this into the data volume;
+  // a non-root process cannot write next to the source tree).
+  const dir=(process.env.APP_REPORTS_DIR?pathToFileURL(resolve(process.env.APP_REPORTS_DIR)+'/'):new URL('../eval/runs/',import.meta.url)) as URL;await mkdir(dir,{recursive:true});
   // Report filenames start with the ISO recording day; sweep best-effort and never fail a request over cleanup.
   async function sweepReports() {
     let names: string[]=[];

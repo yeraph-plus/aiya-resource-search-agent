@@ -1,12 +1,12 @@
 # 18 部署（R3-E）：容器发布包
 
-状态：2026-12-02。交付可自行部署的独立容器发布包：单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。计划背景见 [15 R3 计划](15-r3-plan.md)。容器内的实跑验收（空卷首启、有数据升级、恢复解密）需要本机 Docker 运行后补充执行；本文档先描述已交付文件与操作步骤。
+状态：2026-12-02。交付可自行部署的独立容器发布包：单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。计划背景见 [15 R3 计划](15-r3-plan.md)。**容器实跑验收已在本机完成首轮**：空数据卷首启（`needs_config` 不崩溃）、管理员首启登录、searxng 内网可达（259 引擎）均通过；本机测试部署位于工作区根目录 `rsa-deploy/`（数据 bind mount 到 `./data`，仓库内的 `compose.yaml` 用命名卷，适合 Linux 部署）。
 
 ## 文件清单
 
 | 文件 | 作用 |
 | --- | --- |
-| `Dockerfile` | 多阶段构建：build 阶段跑 `npm ci`＋Vite 构建＋`sources:build`（确定性生成 SearXNG manifest，不含 secret）；运行阶段 `node:24-slim`，**零运行时 npm 依赖**，非 root 用户，`/app/data` 数据卷，内置 `HEALTHCHECK` |
+| `Dockerfile` | 多阶段构建：build 阶段跑 `npm ci`＋Vite 构建＋`sources:build`（确定性生成 SearXNG manifest，不含 secret）；运行阶段 `node:24-slim`，**零运行时 npm 依赖**，非 root 用户，`/app/data` 数据卷，内置 `HEALTHCHECK`。轮次报告目录由 `APP_REPORTS_DIR` 指向 `/app/data/reports`（非 root 进程不能写源码旁目录） |
 | `compose.yaml` | 生产编排：app＋searxng 两容器；secrets 以文件挂载；端口只绑宿主回环 |
 | `.dockerignore` | 把 `.env`、`data/`、`docker/searxng/settings.yml`（含 secret）、测试与文档排除在构建上下文外 |
 | `docker/searxng/settings.example.yml` | SearXNG 配置样例（本机开发基线，含占位 secret） |
