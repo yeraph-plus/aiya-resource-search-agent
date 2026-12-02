@@ -104,6 +104,7 @@ npm run eval:app:expanded:model -- --case=B07
 | --- | --- |
 | [17 前端选型与依赖](docs/17-frontend-stack.md) | React＋shadcn＋Vite＋TS 类型检查的选型依据与依赖清单 |
 | [18 部署](docs/18-deployment.md) | 容器发布包：首启、secrets、探活、反代、升级／回滚／备份恢复（R3-E 基础已交付） |
+| [19 下一批计划](docs/19-next-batch-plan.md) | R3-G：模型服务商通用化、访问三档隐身收尾、SearXNG 维护流程、来源备注（计划已定稿） |
 | [15 R3 实施计划](docs/15-r3-plan.md) | 六个子批次、容器、后台、chat 与可选主站积分合同（A～E 基础已交付） |
 | [16 源站维护](docs/16-source-maintenance.md) | 后台业务表／版本化配方／SearXNG 生成配置的归属（R3-B 基础已实现，容器内应用属 R3-E） |
 | [14 来源评分与排序](docs/14-source-ranking.md) | 五维标准、过期／未评处理、选源和卡片顺序 |
