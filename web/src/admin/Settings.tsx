@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { api, ApiError, messageFor } from '@/lib/api';
@@ -78,10 +78,7 @@ export function Settings() {
             </CardHeader>
             <CardContent className="space-y-5">
               <Field label="提供方" htmlFor="provider">
-                <Select value={draft.model.provider} onValueChange={v => patchModel({ provider: v as Model['provider'] })}>
-                  <SelectTrigger id="provider"><SelectValue /></SelectTrigger>
-                  <SelectContent>{PROVIDERS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
-                </Select>
+                <Select id="provider" value={draft.model.provider} onValueChange={v => patchModel({ provider: v as Model['provider'] })} options={PROVIDERS} />
               </Field>
               <Field label="模型 ID" htmlFor="model" hint="填写提供方的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
                 <Input id="model" value={draft.model.model} onChange={e => patchModel({ model: e.target.value })} placeholder="模型 ID" maxLength={180} />
@@ -89,19 +86,10 @@ export function Settings() {
               <SecretField label="API Key" secret={view.secrets.modelKey} edit={edits.modelKey} onChange={e => setEdit('modelKey', e)} />
               {draft.model.provider === 'cloudflare' && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => setEdit('cloudflareAccount', e)} />}
               <Field label="输出模式" htmlFor="jsonMode">
-                <Select value={draft.model.jsonMode} onValueChange={v => patchModel({ jsonMode: v as Model['jsonMode'] })}>
-                  <SelectTrigger id="jsonMode"><SelectValue /></SelectTrigger>
-                  <SelectContent>{JSON_MODES.map(m => <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>)}</SelectContent>
-                </Select>
+                <Select id="jsonMode" value={draft.model.jsonMode} onValueChange={v => patchModel({ jsonMode: v as Model['jsonMode'] })} options={JSON_MODES} />
               </Field>
               <Field label="推理强度" htmlFor="reasoningEffort" hint="留空使用提供方默认值。">
-                <Select value={draft.model.reasoningEffort || 'default'} onValueChange={v => patchModel({ reasoningEffort: v === 'default' ? '' : v })}>
-                  <SelectTrigger id="reasoningEffort"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="default">提供方默认</SelectItem>
-                    {EFFORTS.filter(Boolean).map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Select id="reasoningEffort" value={draft.model.reasoningEffort || 'default'} onValueChange={v => patchModel({ reasoningEffort: v === 'default' ? '' : v })} options={[{ value: 'default', label: '提供方默认' }, ...EFFORTS.filter(Boolean).map(v => ({ value: v, label: v }))]} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-3">
                 <NumberField label="单次模型超时（毫秒）" value={draft.model.timeoutMs} min={1000} max={45000} onChange={v => patchModel({ timeoutMs: v })} />
@@ -128,7 +116,9 @@ export function Settings() {
                   <Input id="language" value={draft.search.language} onChange={e => patchSearch({ language: e.target.value })} maxLength={20} />
                 </Field>
                 <NumberField label="单源超时（毫秒）" value={draft.search.timeoutMs} min={1000} max={15000} onChange={v => patchSearch({ timeoutMs: v })} />
+                <NumberField label="每轮查询站点数（1～5）" value={draft.search.sitesPerRound} min={1} max={5} onChange={v => patchSearch({ sitesPerRound: v })} />
               </div>
+              <p className="text-xs text-muted-foreground">每轮只查询这个数量的未查来源，按人工评分排序；“继续”会推进下一批。最多同时执行 2 个源站请求。</p>
               <SecretField label="访问凭据（可选）" hint="仅当 SearXNG 前面有需要 Bearer 的反向代理时填写。" secret={view.secrets.searchToken} edit={edits.searchToken} onChange={e => setEdit('searchToken', e)} />
             </CardContent>
           </Card>
@@ -143,10 +133,7 @@ export function Settings() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="站点名称" htmlFor="siteName"><Input id="siteName" value={draft.siteName} onChange={e => setDraft(d => d ? { ...d, siteName: e.target.value } : d)} maxLength={80} /></Field>
                 <Field label="访问范围" htmlFor="access">
-                  <Select value={draft.access} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)}>
-                    <SelectTrigger id="access"><SelectValue /></SelectTrigger>
-                    <SelectContent>{ACCESS.map(a => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <Select id="access" value={draft.access} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
                 </Field>
               </div>
             </CardContent>

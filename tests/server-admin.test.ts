@@ -11,11 +11,11 @@ import { openStore } from '../src/storage.ts';
 const PASSWORD='server test password';
 async function listen(options: Parameters<typeof createApp>[1], readiness: {model: boolean;search: boolean} = {model:false,search:false}) {
   let calls=0;
-  const app=createApp({sources:[],status:()=>({}),readiness:()=>readiness,run:async()=>{calls++;return {};}},options);
+  const app=createApp({sources:[],readiness:()=>readiness,round:async()=>{calls++;return {};}},options);
   app.listen(0,'127.0.0.1');await once(app,'listening');const a=app.address() as any;
   return {base:`http://127.0.0.1:${a.port}`,calls:()=>calls,close:async()=>{app.closeAllConnections();await new Promise<void>(resolve=>app.close(()=>resolve()));}};
 }
-const searchBody={mode:'keyword',messages:[{role:'user',content:'Blender'}]};
+const searchBody={roundId:'round-00000001',messages:[{role:'user',content:'Blender'}]};
 
 test('admin session, settings, CSRF and health endpoints are enforced by the server',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'rsa-http-'));const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
@@ -35,8 +35,8 @@ test('admin session, settings, CSRF and health endpoints are enforced by the ser
     const {csrfToken}=await login.json() as {csrfToken:string};assert.ok(csrfToken);
     assert.equal((await call('/api/admin/settings',{headers:{cookie}})).status,200);
     // Visitors cannot search while access=admin; the admin still needs a configured service.
-    assert.equal((await call('/api/search',{method:'POST',body:JSON.stringify(searchBody)})).status,403);
-    assert.equal((await call('/api/search',{method:'POST',headers:{cookie},body:JSON.stringify(searchBody)})).status,503);
+    assert.equal((await call('/api/chat/rounds',{method:'POST',body:JSON.stringify(searchBody)})).status,403);
+    assert.equal((await call('/api/chat/rounds',{method:'POST',headers:{cookie},body:JSON.stringify(searchBody)})).status,503);
     assert.equal(f.calls(),0);
     const view=await (await call('/api/admin/settings',{headers:{cookie}})).json() as {version:number;settings:any};
     assert.ok(!JSON.stringify(view).includes(PASSWORD));
@@ -66,9 +66,12 @@ test('a configured public instance accepts search; HTTPS origins get Secure cook
   store.save({expectedVersion:1,settings:{...store.view().settings,access:'public'},secrets:{}});
   const f=await listen({store,staticDir:null,publicOrigin:'https://search.example.com'},{model:true,search:true});
   try{
-    const origin=await fetch(f.base+'/api/search',{method:'POST',headers:{'content-type':'application/json',origin:'https://search.example.com'},body:JSON.stringify(searchBody)});
+    const origin=await fetch(f.base+'/api/chat/rounds',{method:'POST',headers:{'content-type':'application/json',origin:'https://search.example.com'},body:JSON.stringify(searchBody)});
     assert.equal(origin.status,200);assert.equal(f.calls(),1);
-    assert.equal((await fetch(f.base+'/api/search',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.example'},body:JSON.stringify(searchBody)})).status,403);
+    assert.equal((await fetch(f.base+'/api/chat/rounds',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.example'},body:JSON.stringify(searchBody)})).status,403);
+    // The bootstrap lists only labels that an enabled source can serve, plus the configured batch size.
+    const boot=await (await fetch(f.base+'/api/bootstrap')).json() as {sitesPerRound: number;labels: {mediaTypes: string[];tasks: string[]}};
+    assert.equal(boot.sitesPerRound,3);assert.deepEqual(boot.labels,{mediaTypes:[],tasks:[]});
     const login=await fetch(f.base+'/api/admin/session',{method:'POST',headers:{'content-type':'application/json',host:'search.example.com'},body:JSON.stringify({username:'admin',password:PASSWORD})});
     assert.equal(login.status,200);assert.ok(login.headers.get('set-cookie')!.includes('Secure'));
     const ready=await fetch(f.base+'/health/ready');assert.equal(ready.status,200);

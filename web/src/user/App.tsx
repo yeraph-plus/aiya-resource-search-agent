@@ -3,70 +3,145 @@ import { PanelLeft, Plus, Send, Square, Trash2, X, Settings } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Select } from '@/components/ui/select';
+import type { SelectOption } from '@/components/ui/select';
 import { api, messageFor, ApiError } from '@/lib/api';
-import { streamSearch } from '@/lib/stream';
-import type { Bootstrap, SearchResult } from '@/lib/types';
-import { ResultView } from './ResultView';
+import { streamRound } from '@/lib/stream';
+import { history } from '@/lib/db';
+import type { StoredConversation } from '@/lib/db';
+import type { Bootstrap, Labels, RoundBody, RoundResult } from '@/lib/types';
+import { ALL_MEDIA, MEDIA_LABELS, TASK_LABELS } from '@/lib/types';
+import { ResultView, resultHeading } from './ResultView';
 
 type Message =
   | { role: 'user'; content: string }
-  | { role: 'assistant'; content: string; result?: SearchResult; error?: string; pending?: boolean };
-type Conversation = { id: string; title: string; createdAt: number; messages: Message[] };
+  | { role: 'assistant'; content: string; result?: RoundResult; error?: string; pending?: boolean };
+type Conversation = Omit<StoredConversation, 'messages'> & { messages: Message[] };
 
 const newId = () => crypto.randomUUID();
-const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), messages: [] });
+const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaType: null, task: null }, messages: [] });
 const EXAMPLES = ['帮我找动漫 Frieren 的资源候选', '找游戏 Stardew Valley 的官方入口', '找软件 Blender 的官方网站'];
+const AUTO = 'auto';
+const bare = (c: Conversation): StoredConversation => ({ ...c, messages: c.messages as unknown[] });
+// A round that was still running when the page was reloaded never produced a result.
+const settle = (c: StoredConversation): Conversation => ({
+  ...c,
+  messages: (c.messages as Message[]).map(m => (m.role === 'assistant' && m.pending ? { role: 'assistant', content: '页面已刷新，这一轮没有取得结果。', error: 'interrupted' } : m)),
+});
 
 export function UserApp() {
-  const [initialConversation] = useState(newConversation);
   const [bootstrap, setBootstrap] = useState<Bootstrap | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState(() => initialConversation.id);
+  const [storageNote, setStorageNote] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [conversations, setConversations] = useState<Conversation[]>(() => [initialConversation]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const controller = useRef<AbortController | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const written = useRef(new Map<string, number>());
 
   useEffect(() => { api.bootstrap().then(setBootstrap).catch(e => setLoadError(messageFor(e, '无法读取服务状态。'))); }, []);
-  const active = conversations.find(c => c.id === activeId) ?? null;
+  useEffect(() => {
+    let cancelled = false;
+    history.list()
+      .then(list => { if (cancelled) return; setConversations(list.map(settle)); setActiveId(list[0]?.id ?? null); if (!list.length) setConversations([newConversation()]); })
+      .catch(() => { if (cancelled) return; setStorageNote('浏览器本地存储不可用，会话只在当前页面保留，刷新后会丢失。'); setConversations([newConversation()]); })
+      .finally(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
+  }, []);
+  // Persist conversations whose updatedAt moved; the server never stores history.
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => {
+      for (const c of conversations) {
+        if ((written.current.get(c.id) ?? -1) < c.updatedAt) {
+          written.current.set(c.id, c.updatedAt);
+          history.put(bare(c)).catch(() => setStorageNote('浏览器本地存储写入失败，会话可能不会保留。'));
+        }
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [conversations, loaded]);
+
+  const active = conversations.find(c => c.id === activeId) ?? conversations[0] ?? null;
+  const activeLabels: Labels = active?.labels ?? { mediaType: null, task: null };
   const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, s.name])), [bootstrap]);
   const locked = bootstrap?.access === 'admin';
   const needsConfig = Boolean(bootstrap && (!bootstrap.readiness.model || !bootstrap.readiness.search));
+  const covered = new Set(bootstrap?.labels.mediaTypes ?? []);
+  const uncovered = ALL_MEDIA.filter(m => !covered.has(m));
 
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [active?.messages.length, progress]);
 
   function update(id: string, fn: (c: Conversation) => Conversation) {
-    setConversations(list => list.map(c => (c.id === id ? fn(c) : c)));
+    setConversations(list => list.map(c => (c.id === id ? { ...fn(c), updatedAt: Date.now() } : c)));
   }
   function startNew() {
     const conversation = newConversation();
-    setConversations(list => [...list, conversation]);
+    setConversations(list => [conversation, ...list]);
     setActiveId(conversation.id);
     setSidebarOpen(false);
     setInput('');
   }
-  function removeConversation(id: string) {
-    setConversations(list => list.filter(c => c.id !== id));
+  async function removeConversation(id: string) {
     setConfirmDelete(null);
-    if (id === activeId) { const fresh = newConversation(); setConversations(list => [...list.filter(c => c.id !== id), fresh]); setActiveId(fresh.id); }
+    controller.current?.abort();
+    setConversations(list => list.filter(c => c.id !== id));
+    await history.remove(id).catch(() => setStorageNote('本地删除失败，请重试。'));
+    written.current.delete(id);
+    if (id === activeId) {
+      const fresh = newConversation();
+      setConversations(list => [fresh, ...list]);
+      setActiveId(fresh.id);
+    }
+  }
+  async function clearAll() {
+    setConfirmClear(false);
+    controller.current?.abort();
+    await history.clear().catch(() => setStorageNote('本地清空失败，请重试。'));
+    written.current.clear();
+    const fresh = newConversation();
+    setConversations([fresh]);
+    setActiveId(fresh.id);
+    setSidebarOpen(false);
+  }
+  function setLabels(patch: Partial<Labels>) {
+    if (!active) return;
+    const id = active.id;
+    update(id, c => ({ ...c, labels: { ...c.labels, ...patch } }));
   }
   async function send() {
     const text = input.trim();
     if (!text || busy || locked) return;
-    let conversation = active;
-    if (!conversation || conversation.messages.length === 0) {
-      // First message names the conversation.
-      if (conversation) update(conversation.id, c => ({ ...c, title: text.slice(0, 30) }));
-      else { conversation = { ...newConversation(), title: text.slice(0, 30) }; setConversations(list => [...list, conversation!]); }
+    let conversation: Conversation;
+    if (active && active.messages.length > 0) conversation = active;
+    else if (active) {
+      // The first message names the conversation.
+      update(active.id, c => ({ ...c, title: text.slice(0, 30) }));
+      conversation = { ...active, title: text.slice(0, 30) };
+    } else {
+      conversation = { ...newConversation(), title: text.slice(0, 30) };
+      const created = conversation;
+      setConversations(list => [created, ...list]);
     }
-    const id = conversation!.id;
-    const history: { role: 'user' | 'assistant'; content: string }[] = conversation!.messages
+    const current: Conversation = conversation;
+    const id = current.id;
+    const historyMessages = current.messages
       .filter(m => m.role === 'user' || (!m.pending && !m.error))
       .map(m => ({ role: m.role, content: m.content }));
+    const body: RoundBody = {
+      roundId: newId(),
+      messages: [...historyMessages, { role: 'user', content: text }],
+      ...(current.labels.mediaType ? { mediaType: current.labels.mediaType } : {}),
+      ...(current.labels.task ? { task: current.labels.task } : {}),
+      ...(current.cursor ? { cursor: current.cursor } : {}),
+    };
     setInput('');
     setBusy(true);
     setProgress('正在开始搜索');
@@ -74,21 +149,32 @@ export function UserApp() {
     const abort = new AbortController();
     controller.current = abort;
     try {
-      let result: SearchResult | null = null;
-      await streamSearch([...history, { role: 'user', content: text }], abort.signal, event => {
+      let result: RoundResult | null = null;
+      await streamRound(body, abort.signal, event => {
         if (event.type === 'progress') { setProgress(event.data.message ?? '搜索中'); return; }
         if (event.type === 'result') result = event.data;
       });
       if (!result) throw new ApiError(500, 'incomplete');
-      const finalResult: SearchResult = result;
-      const text2 = resultHeadingText(finalResult);
-      update(id, c => ({ ...c, messages: c.messages.map((m, i) => i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: text2, result: finalResult } : m) }));
+      const finalResult: RoundResult = result;
+      const heading = resultHeading(finalResult);
+      // The cursor carries source progress for the next round; a round without one keeps the previous progress.
+      update(id, c => ({
+        ...c,
+        cursor: finalResult.cursor ?? c.cursor,
+        messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: heading, result: finalResult } : m)),
+      }));
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') {
-        update(id, c => ({ ...c, messages: c.messages.map((m, i) => i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮已取消，未取得完整结果。', error: 'cancelled' } : m) }));
+        update(id, c => ({ ...c, messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮已取消，未取得完整结果。', error: 'cancelled' } : m)) }));
       } else {
         const message = messageFor(e, '本轮未完成搜索，可以保留条件后重试。');
-        update(id, c => ({ ...c, messages: c.messages.map((m, i) => i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮未完成搜索。', error: message } : m) }));
+        const staleCursor = e instanceof ApiError && e.code === 'invalid_cursor';
+        update(id, c => ({
+          ...c,
+          // A refused cursor stays refused; drop it so the next message starts over instead of failing forever.
+          ...(staleCursor ? { cursor: null } : {}),
+          messages: c.messages.map((m, i) => (i === c.messages.length - 1 && m.role === 'assistant' ? { role: 'assistant', content: '本轮未完成搜索。', error: message } : m)),
+        }));
       }
     } finally {
       controller.current = null;
@@ -102,7 +188,7 @@ export function UserApp() {
   }
 
   if (loadError) return <Centered><Alert variant="destructive"><AlertTitle>无法连接服务</AlertTitle><AlertDescription>{loadError}</AlertDescription></Alert></Centered>;
-  if (!bootstrap) return <Centered><p className="text-sm text-muted-foreground">正在读取配置…</p></Centered>;
+  if (!bootstrap || !loaded) return <Centered><p className="text-sm text-muted-foreground">正在读取配置…</p></Centered>;
   if (locked) {
     return (
       <Centered>
@@ -118,12 +204,15 @@ export function UserApp() {
   const sidebar = (
     <Sidebar
       conversations={conversations}
-      activeId={activeId}
+      activeId={active?.id ?? ''}
       confirmDelete={confirmDelete}
+      confirmClear={confirmClear}
       onSelect={id => { if (busy) stop(); setActiveId(id); setSidebarOpen(false); }}
       onNew={startNew}
       onAskDelete={setConfirmDelete}
-      onDelete={removeConversation}
+      onAskClear={v => { setConfirmDelete(null); setConfirmClear(v); }}
+      onDelete={id => { void removeConversation(id); }}
+      onClear={() => { void clearAll(); }}
       siteName={bootstrap.siteName}
       onClose={() => setSidebarOpen(false)}
     />
@@ -143,6 +232,9 @@ export function UserApp() {
           <span className="font-semibold truncate">{active?.title ?? '新对话'}</span>
           <a href="/admin/" className="ml-auto text-xs text-muted-foreground hover:text-foreground">管理</a>
         </header>
+        {storageNote && (
+          <Alert className="m-3 mb-0" variant="destructive"><AlertDescription>{storageNote}</AlertDescription></Alert>
+        )}
         {needsConfig && (
           <Alert className="m-3">
             <AlertTitle>服务尚未配置完成</AlertTitle>
@@ -173,8 +265,26 @@ export function UserApp() {
               className="min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
               aria-label="搜索需求"
             />
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">Enter 发送，Shift + Enter 换行</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <LabelSelect
+                  ariaLabel="类型标签"
+                  value={activeLabels.mediaType ?? ''}
+                  placeholder="类型：自动"
+                  options={labelOptions(bootstrap.labels.mediaTypes, MEDIA_LABELS, activeLabels.mediaType)}
+                  onChange={v => setLabels({ mediaType: v || null })}
+                />
+                <LabelSelect
+                  ariaLabel="目标标签"
+                  value={activeLabels.task ?? ''}
+                  placeholder="目标：自动"
+                  options={labelOptions(bootstrap.labels.tasks, TASK_LABELS, activeLabels.task)}
+                  onChange={v => setLabels({ task: v || null })}
+                />
+                {(activeLabels.mediaType || activeLabels.task) && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaType: null, task: null })}><X />清除标签</Button>
+                )}
+              </div>
               {busy ? (
                 <Button type="button" variant="outline" onClick={stop}><Square />停止</Button>
               ) : (
@@ -182,20 +292,30 @@ export function UserApp() {
               )}
             </div>
           </div>
-          <p className="mx-auto w-full max-w-3xl mt-2 text-xs text-muted-foreground">结果是搜索候选；文件、版本和链接有效性尚待核实。同名、续作、原声带和不同版本会并列展示。</p>
+          <p className="mx-auto w-full max-w-3xl mt-2 text-xs text-muted-foreground">
+            标签是可选的明确条件，不选时由模型判断。{uncovered.length ? `暂无启用来源覆盖：${uncovered.map(m => MEDIA_LABELS[m]).join('、')}。` : ''}
+            结果是搜索候选；文件、版本和链接有效性尚待核实。
+          </p>
         </form>
       </main>
     </div>
   );
 }
 
-function resultHeadingText(result: SearchResult) {
-  const count = result.results?.length ?? 0;
-  if (result.status === 'needs_clarification') return '需要更明确的作品名称或来源';
-  if (result.reason === 'model_unavailable' || result.reason === 'model_not_configured') return '暂时无法完成智能理解';
-  if (result.status === 'unavailable') return '本轮搜索未能完成';
-  if (result.execution === 'cancelled') return '搜索已停止，保留已取得的候选';
-  return count ? `找到 ${count} 个候选，详情待核实` : '所查来源未返回候选';
+function labelOptions(covered: string[], labels: Record<string, string>, current: string | null) {
+  const values = [...new Set([...covered, ...(current ? [current] : [])])];
+  return values.map(v => ({ value: v, label: labels[v] ?? v }));
+}
+function LabelSelect({ ariaLabel, value, placeholder, options, onChange }: { ariaLabel: string; value: string; placeholder: string; options: SelectOption[]; onChange: (v: string) => void }) {
+  return (
+    <Select
+      aria-label={ariaLabel}
+      size="sm"
+      value={value || AUTO}
+      onValueChange={v => onChange(v === AUTO ? '' : v)}
+      options={[{ value: AUTO, label: placeholder }, ...options]}
+    />
+  );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -206,7 +326,7 @@ function Welcome({ onPick }: { onPick: (text: string) => void }) {
   return (
     <div className="space-y-4 pt-12">
       <h1 className="text-2xl font-semibold">从一个明确的目标开始</h1>
-      <p className="text-muted-foreground">说明作品名、资源类型和你在意的条件。每张候选卡片都保留原始链接。</p>
+      <p className="text-muted-foreground">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。</p>
       <div className="flex flex-wrap gap-2">
         {EXAMPLES.map(example => (
           <Button key={example} type="button" variant="outline" size="sm" onClick={() => onPick(example)}>{example}</Button>
@@ -230,9 +350,9 @@ function MessageView({ message, sourceNames, progress }: { message: Message; sou
   );
 }
 
-function Sidebar({ conversations, activeId, confirmDelete, onSelect, onNew, onAskDelete, onDelete, siteName, onClose }: {
-  conversations: Conversation[]; activeId: string; confirmDelete: string | null;
-  onSelect: (id: string) => void; onNew: () => void; onAskDelete: (id: string | null) => void; onDelete: (id: string) => void;
+function Sidebar({ conversations, activeId, confirmDelete, confirmClear, onSelect, onNew, onAskDelete, onAskClear, onDelete, onClear, siteName, onClose }: {
+  conversations: Conversation[]; activeId: string; confirmDelete: string | null; confirmClear: boolean;
+  onSelect: (id: string) => void; onNew: () => void; onAskDelete: (id: string | null) => void; onAskClear: (v: boolean) => void; onDelete: (id: string) => void; onClear: () => void;
   siteName: string; onClose: () => void;
 }) {
   return (
@@ -260,7 +380,20 @@ function Sidebar({ conversations, activeId, confirmDelete, onSelect, onNew, onAs
           </div>
         ))}
       </nav>
-      <p className="p-3 text-xs text-muted-foreground">会话只保存在当前浏览器页面，刷新后清空。</p>
+      <div className="border-t p-3 space-y-2">
+        <p className="text-xs text-muted-foreground">会话只保存在此浏览器（IndexedDB），不上传到服务器；服务器只记录来源与用量的元数据。</p>
+        {conversations.some(c => c.messages.length) && (
+          confirmClear ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-destructive">删除全部本地会话？</span>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-destructive" onClick={onClear}>确认清空</Button>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(false)}>取消</Button>
+            </div>
+          ) : (
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(true)}><Trash2 />清除全部会话</Button>
+          )
+        )}
+      </div>
     </div>
   );
 }

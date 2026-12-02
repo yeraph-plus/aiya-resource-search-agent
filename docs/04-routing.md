@@ -2,7 +2,7 @@
 
 状态：R2d 已接入独立体验评分和确定性排序（[14 评分规则](14-source-ranking.md)）；已以 Nyaa、Steam、MWMBL、423Down、果核剥壳实现单源首查和至多一次补查；下文较广的覆盖／身份判断仍是待验证设计。当前实测见 [11 本地应用](11-local-app.md) 与 [12 小站扩展](12-source-expansion.md)。旧词典、旧分级和 SearXNG categories 都不直接成为本项目意图合同。
 
-R3 的目标规则另见 [15 分轮搜索计划](15-r3-plan.md)：硬能力过滤后按人工有效分选默认 3 个新站，同分 sourceId，下一轮再查其他站点。它将替代本文 R2d 的 prefer／角色／priority 比较与自动补查；目前运行代码仍用 R2d。
+R3 的目标规则另见 [15 分轮搜索计划](15-r3-plan.md)：硬能力过滤后按人工有效分选默认 3 个新站，同分 sourceId，下一轮再查其他站点。**该规则自 R3-C（2026-12-02）起已是运行代码**（`src/rounds.ts`、`ranking.ts` 的 `byQuality`），本文 R2d 的 prefer／角色／priority 比较与自动补查只保留给 CLI 探针与样本脚本使用的旧单次编排。
 
 ## 标签表达什么
 

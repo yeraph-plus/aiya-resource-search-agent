@@ -38,6 +38,11 @@ export function compareSources(a:Source,b:Source,intent:Intent,ratings?:RatingBo
   const discovery=(s:Source)=>Number((s as Source&{role?:string}).role==='web_discovery');
   return preferred(b)-preferred(a)||discovery(a)-discovery(b)||sourceQuality(b.id,ratings,onDay).score-sourceQuality(a.id,ratings,onDay).score||a.priority-b.priority||a.id.localeCompare(b.id,'en');
 }
+// R3-C scheduling order: only the current effective manual score, descending; ties fall back to the stable sourceId.
+// priority, model preference and SearXNG weight no longer move the first-batch order. Hard filters run before this.
+export function byQuality(sources:Source[],ratings?:RatingBook,onDay?:string){
+  return sources.map(s=>({s,q:sourceQuality(s.id,ratings,onDay).score})).sort((a,b)=>b.q-a.q||a.s.id.localeCompare(b.s.id,'en')).map(x=>x.s);
+}
 const normalized=(text:string)=>text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 export function titleMatch(title:string,subject:string){const target=normalized(subject),text=normalized(title);return target&&text===target?'exact':target&&text.includes(target)?'contains':'other';}
 export type CandidateOrderInput=Hit&{taskIndex?:number;sourcePosition?:number};

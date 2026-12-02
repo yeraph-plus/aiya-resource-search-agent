@@ -1,12 +1,12 @@
-import type { ChatMessage, ProgressEvent, StreamEvent } from './types';
+import type { RoundBody, StreamEvent } from './types';
 import { ApiError } from './api';
 
 // POST + fetch streaming: EventSource cannot send a body, so SSE frames are parsed by hand.
-export async function streamSearch(messages: ChatMessage[], signal: AbortSignal, onEvent: (event: StreamEvent) => void) {
-  const response = await fetch('/api/search', {
+export async function streamRound(body: RoundBody, signal: AbortSignal, onEvent: (event: StreamEvent) => void) {
+  const response = await fetch('/api/chat/rounds', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mode: 'model', messages }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!response.ok) {
@@ -28,7 +28,7 @@ export async function streamSearch(messages: ChatMessage[], signal: AbortSignal,
       if (!type || !data) continue;
       let parsed: unknown;
       try { parsed = JSON.parse(data); } catch { continue; }
-      if (type === 'progress') onEvent({ type: 'progress', data: parsed as ProgressEvent });
+      if (type === 'progress') onEvent({ type: 'progress', data: parsed as Extract<StreamEvent, { type: 'progress' }>['data'] });
       else if (type === 'result') onEvent({ type: 'result', data: parsed as Extract<StreamEvent, { type: 'result' }>['data'] });
       else if (type === 'error') throw new ApiError(500, ((parsed as { error?: string })?.error) ?? 'search_failed');
     }

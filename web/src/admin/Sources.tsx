@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
@@ -113,9 +113,9 @@ export function Sources() {
       </Card>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={scope} onValueChange={setScope}><SelectTrigger className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="connected">已登记来源</SelectItem><SelectItem value="catalog">目录候选</SelectItem><SelectItem value="all">全部</SelectItem></SelectContent></Select>
-        <Select value={media} onValueChange={setMedia}><SelectTrigger className="w-28"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">全部媒体</SelectItem>{Object.entries(MEDIA).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select>
-        <Select value={state} onValueChange={setState}><SelectTrigger className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">全部状态</SelectItem>{(Object.keys(STATE) as SourceState[]).map(k => <SelectItem key={k} value={k}>{STATE[k]}</SelectItem>)}</SelectContent></Select>
+        <Select className="w-36" value={scope} onValueChange={setScope} options={[{ value: 'connected', label: '已登记来源' }, { value: 'catalog', label: '目录候选' }, { value: 'all', label: '全部' }]} />
+        <Select className="w-28" value={media} onValueChange={setMedia} options={[{ value: 'all', label: '全部媒体' }, ...Object.entries(MEDIA).map(([k, v]) => ({ value: k, label: v }))]} />
+        <Select className="w-36" value={state} onValueChange={setState} options={[{ value: 'all', label: '全部状态' }, ...(Object.keys(STATE) as SourceState[]).map(k => ({ value: k, label: STATE[k] }))]} />
         <Input className="h-8 w-56" placeholder="名称、域名或 ID" value={text} onChange={e => setText(e.target.value)} />
         <span className="ml-auto text-sm text-muted-foreground">{rows.length} 条</span>
       </div>
@@ -242,7 +242,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-4">
               <div className="space-y-2"><Label>展示名</Label><Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></div>
-              <div className="space-y-2"><Label>角色</Label><Select value={profile.role} onValueChange={v => setProfile({ ...profile, role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[...new Set([...ROLES, profile.role])].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-2"><Label>角色</Label><Select value={profile.role} onValueChange={v => setProfile({ ...profile, role: v })} options={[...new Set([...ROLES, profile.role])].map(r => ({ value: r, label: r }))} /></div>
               <div className="space-y-2"><Label>排序优先级（0～9999，小者在前；R3-C 起只按人工分排序）</Label><Input className="w-32" value={String(profile.priority)} onChange={e => setProfile({ ...profile, priority: Number(e.target.value) })} /></div>
             </div>
             <div className="space-y-3">
@@ -259,7 +259,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">只能绑定配方包里的引擎；域名用于核对返回结果是否属于该站点。绑定变化后需重新探针核验。</p>
-              <div className="space-y-2"><Label>引擎</Label><Select value={engine} onValueChange={setEngine}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">未绑定</SelectItem>{recipes.map(r => <SelectItem key={r.engineName} value={r.engineName}>{r.engineName}（{r.kind === 'builtin' ? '内置' : 'XPath'}{r.sourceHosts.length ? `，${r.sourceHosts.join(' ')}` : '，通用发现'}）</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-2"><Label>引擎</Label><Select value={engine} onValueChange={setEngine} options={[{ value: 'none', label: '未绑定' }, ...recipes.map(r => ({ value: r.engineName, label: `${r.engineName}（${r.kind === 'builtin' ? '内置' : 'XPath'}${r.sourceHosts.length ? `，${r.sourceHosts.join(' ')}` : '，通用发现'}）` }))]} /></div>
               <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} onChange={e => setHosts(e.target.value)} /></div>
               <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存绑定</Button>
               {source.engine && <p className="text-xs text-muted-foreground">当前绑定配方版本 {source.recipeVersion}{recipe && recipe.recipeVersion !== source.recipeVersion ? `，配方包现为 ${recipe.recipeVersion}` : ''}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}

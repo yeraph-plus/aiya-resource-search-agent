@@ -1,4 +1,5 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { Budget } from './budget.ts';
 import { modelConfig, searchConfig } from './config.ts';
 import { ModelClient, extractIntent, PROMPT_VERSION } from './model.ts';
@@ -16,22 +17,28 @@ import { loadBundle } from './recipes.ts';
 import type { Bundle } from './recipes.ts';
 import { AppError } from './settings.ts';
 import type { SourceStore, Instance } from './source-store.ts';
+import { CursorCodec } from './cursor.ts';
+import { runRound } from './rounds.ts';
+import type { RoundRequest } from './rounds.ts';
 
 export type SearchBackendConfig = { base: URL; engines: string[]; language: string; timeoutMs?: number; token?: string };
-export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig | null; modelTimeoutMs: number };
-export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch; sources?: SourceStore | null };
+export type Snapshot = { model: ModelConfig | null; search: SearchBackendConfig | null; modelTimeoutMs: number; sitesPerRound?: number };
+export type RuntimeOptions = { snapshot?: () => Snapshot; fetcher?: typeof fetch; sources?: SourceStore | null; cursorSecret?: Buffer | string };
 export type ProbeResult = {sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: {title: string; url: string}[]; instanceVersion: string | null};
 const INSTANCE_TTL_MS = 10 * 60 * 1000;
+// Without an explicit secret (tests, CLI) cursors are signed with a process-wide random key.
+const PROCESS_SECRET = randomBytes(32);
 
 export async function createRuntime(options: RuntimeOptions = {}) {
   const fetcher = options.fetcher ?? fetch, sources = options.sources ?? null;
+  const cursors = new CursorCodec(options.cursorSecret ?? PROCESS_SECRET);
   const bundle: Bundle = sources?.bundle ?? await loadBundle();
   // Without a store (CLI probes, offline scripts) configuration still comes from this project's environment and seed files.
   const envSnapshot: Snapshot | null = options.snapshot ? null : (() => {
     const search=searchConfig();
     let model: ModelConfig | null=null;
     try {model=modelConfig();} catch { /* Keyword search does not need model credentials. */ }
-    return {model,search:{base:search.base,engines:[],language:search.language,timeoutMs:6000},modelTimeoutMs:45000};
+    return {model,search:{base:search.base,engines:[],language:search.language,timeoutMs:6000},modelTimeoutMs:45000,sitesPerRound:3};
   })();
   const registry=sources?null:JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8'));
   const seedRatings=sources?null:validateRatings(JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8')),new Set<string>(registry!.sources.map((s: PilotSource)=>s.id)));
@@ -117,6 +124,28 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-agent-${result.traceId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_agent',intentPromptVersion:PROMPT_VERSION,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,calls:client?.calls??[],result},null,2)+'\n');
     return result;
   }
+  // R3-C round path used by the chat page. The report keeps metadata only: no query text, intent or result body.
+  async function round(request: RoundRequest, budget: Budget, emit: EventSink) {
+    const recordedAt=new Date().toISOString(), snapshot=current();
+    const client=snapshot.model?new GuardedModel(snapshot.model,fetcher,snapshot.modelTimeoutMs):null;
+    const search=snapshot.search;
+    if (sources && search) {try {await ensureInstance(budget);} catch { /* Unreachable: recorded registration is used and each request then fails explicitly. */ }}
+    const sourcesNow=currentSources(), ratings=currentRatings();
+    const result=await runRound(request,{
+      sources:sourcesNow,ratings,rankingDay:recordedAt.slice(0,10),sitesPerRound:snapshot.sitesPerRound,search:await searchFor(search),cursors,
+      ...(client?{
+        extract:async (messages,b) => (await extractIntent(client,messages,b,sourcesNow.map(s => ({id:s.id,name:s.name})),true)).intent,
+        review:(intent,observations,b) => reviewCandidates(client,intent,observations,b)
+      }:{}),
+    },budget,emit);
+    const modelCalls=client?.calls??[];
+    await writeFile(new URL(`${recordedAt.replace(/[:.]/g,'-')}-round-${result.roundId}.json`,dir),JSON.stringify({recordedAt,kind:'live_local_round',privacy:'metadata_only',roundId:result.roundId,traceId:result.traceId,provider:snapshot.model?.provider??null,model:snapshot.model?.model??null,
+      status:result.status,reason:result.reason??null,execution:result.execution??null,reviewStatus:result.reviewStatus,progress:{state:result.progress.state,total:result.progress.total,remaining:result.progress.remaining},
+      sources:result.attempted.map(a=>({sourceId:a.sourceId,status:a.status})),progressQueried:result.progress.queried.length,failures:result.failures,tasks:result.tasks.map(t=>({sourceId:t.sourceId,status:t.status})),displayed:result.results.length,candidateCounts:result.candidateCounts,
+      modelCalls:modelCalls.map(c=>({elapsedMs:c.elapsedMs,transportOk:c.transportOk,httpStatus:c.httpStatus,usage:c.usage})),used:result.used,elapsedMs:result.elapsedMs,sitesPerRound:result.sitesPerRound},null,2)+'\n');
+    return result;
+  }
+  const verifyCursor=(token: string) => {const d=cursors.decode(token);return d.ok||d.reason!=='bad_signature';};
   // Bounded single-source test for administrators: one real request, no model call, no inference about download validity.
   async function probe(sourceId: string, rawQuery: unknown): Promise<ProbeResult> {
     const search=current().search;
@@ -151,5 +180,5 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     } finally {budget.close();}
     return out;
   }
-  return {sources:currentSources,status,run,readiness,probe,refreshInstance:async()=>{const budget=new Budget({totalMs:15000});try {await ensureInstance(budget);return instance();}finally {budget.close();}},bundleVersion:bundle.version,recipes:bundle.recipes};
+  return {sources:currentSources,status,run,round,verifyCursor,readiness,probe,refreshInstance:async()=>{const budget=new Budget({totalMs:15000});try {await ensureInstance(budget);return instance();}finally {budget.close();}},bundleVersion:bundle.version,recipes:bundle.recipes};
 }

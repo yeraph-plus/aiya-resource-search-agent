@@ -82,6 +82,8 @@ npm run eval:app:ranking
 
 GET /api/status 提供启用来源的 quality 和 rankingPolicy，不公开原始证据或评审人。最终结果带 sourceOrder、candidateCounts 和每张卡片的 ranking，私有运行报告留存相同记录。页面显示“未评分”或评分覆盖率，卡片可展开“排序依据”。当前没有评分管理后台。
 
+**2026-12-01 起变化**：评分管理后台已在 `/admin/#sources` 落地（R3-B），评分档案的运行真源是 SQLite，`sources/ratings.json` 只是首次种子与策略来源；`/api/status` 已于 R3-C（2026-12-02）删除，由 `/api/bootstrap` 提供启用来源的名称与能力。自 R3-C 起站点调度只按有效人工分降序（同分 sourceId），prefer、角色与 priority 不再影响站点顺序；卡片排序规则不变。见 [16 源站维护](16-source-maintenance.md)。
+
 ## 本批证据与剩余工作
 
 新增排序和编排回归覆盖未知／部分／过期评分、配置校验、硬范围、prefer、标题分层、模型提名、补查稳定性及展示上限。补查丢失模型提名的问题已由回归先复现后修正；模拟高分来源能实际改变首查并带回一致解释，不涉及真实站点评分。

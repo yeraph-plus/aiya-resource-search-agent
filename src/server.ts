@@ -3,18 +3,19 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname, sep } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { Budget } from './budget.ts';
 import { createRuntime } from './runtime.ts';
-import { validateRequest } from './agent.ts';
-import type { AgentRequest, EventSink, PilotSource } from './agent.ts';
+import { validateRound } from './rounds.ts';
+import type { RoundRequest } from './rounds.ts';
+import type { EventSink, PilotSource } from './agent.ts';
 import { openStore } from './storage.ts';
 import type { AppStore, Session } from './storage.ts';
 import type { Instance } from './source-store.ts';
 import { AppError } from './settings.ts';
 
 export type Readiness = {model: boolean;search: boolean;modelTemporarilyStopped?: boolean};
-export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);status: () => unknown;readiness?: () => Readiness;run: (request: AgentRequest,budget: Budget,emit: EventSink) => Promise<unknown>;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
+export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);readiness?: () => Readiness;round: (request: RoundRequest,budget: Budget,emit: EventSink) => Promise<unknown>;verifyCursor?: (token: string) => boolean;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
 export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean;manifestPath?: string|null};
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -79,13 +80,23 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   const bootstrap=() => {
     const ready=readiness();
     const settings=store?store.view().settings:null;
-    return {siteName:settings?.siteName??'资源搜索',access:settings?.access??'public',readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sources:activeSources().filter(s=>s.enabled).map(s=>({id:s.id,name:s.name}))};
+    const sources=activeSources().filter(s=>s.enabled);
+    // Labels offered to the user are only those some enabled source can serve; the rest is reported as a coverage gap.
+    const mediaTypes=[...new Set(sources.flatMap(s=>s.mediaTypes))].sort(),tasks=[...new Set(sources.flatMap(s=>s.tasks))].sort();
+    return {siteName:settings?.siteName??'资源搜索',access:settings?.access??'public',readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks}))};
   };
   const session=(req: IncomingMessage): Session|null => store?store.session(parseCookies(req.headers.cookie)[COOKIE]):null;
   const csrf=(req: IncomingMessage,s: Session) => req.headers['x-csrf-token']===s.csrf;
   const clientKey=(req: IncomingMessage) => createHash('sha256').update(req.socket.remoteAddress??'unknown').digest('hex');
+  // A round submitted twice with the same roundId and the same content (double click, reconnect) replays the stored
+  // outcome instead of running upstream queries again. Bounded and short-lived; a different body under the same id is refused.
+  const REPLAY_MS=10*60*1000,replays=new Map<string,{fingerprint: string;at: number;result: unknown}>();
+  const remember=(roundId: string,fingerprint: string,result: unknown) => {
+    replays.set(roundId,{fingerprint,at:Date.now(),result});
+    while (replays.size>50) replays.delete(replays.keys().next().value!);
+  };
 
-  const search: Handler = async (req,res) => {
+  const round: Handler = async (req,res) => {
     if (req.headers['content-type']?.split(';')[0].trim()!=='application/json') {json(res,415,{error:'json_required'});return;}
     if (store && store.view().settings.access==='admin' && !session(req)) {json(res,403,{error:'admin_only'});return;}
     const ready=readiness();
@@ -96,16 +107,28 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
     try {
       const body=await readJson(req);
       if (!body.ok) {json(res,body.status,{error:body.error});return;}
-      let request: AgentRequest;
-      try {request=validateRequest(body.value,activeSources());}catch {json(res,400,{error:'invalid_search_request'});return;}
+      let request: RoundRequest;
+      try {request=validateRound(body.value,activeSources(),token=>runtime.verifyCursor?runtime.verifyCursor(token):true);}catch (e) {json(res,e instanceof AppError?e.status:400,{error:e instanceof AppError?e.code:'invalid_round_request'});return;}
+      const {roundId,...content}=request,fingerprint=createHash('sha256').update(JSON.stringify(content)).digest('hex');
+      const prior=replays.get(roundId);
+      if (prior) {
+        if (prior.fingerprint!==fingerprint) {json(res,409,{error:'round_id_reused'});return;}
+        if (Date.now()-prior.at<REPLAY_MS) {
+          res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','x-accel-buffering':'no'});res.flushHeaders();
+          res.write(`event: progress\ndata: ${JSON.stringify({stage:'replay',message:'返回本次轮次已有的结果，未重新查询'})}\n\n`);
+          res.write(`event: result\ndata: ${JSON.stringify(prior.result)}\n\n`);res.end();return;
+        }
+        replays.delete(roundId);
+      }
       res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','x-accel-buffering':'no'});res.flushHeaders();
       const caller=new AbortController();res.on('close',()=>caller.abort());budget=new Budget({totalMs:60000},caller.signal);
       const send=(event: string,data: unknown) => {if (!res.destroyed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
-      const result=await runtime.run(request,budget,event => send('progress',event));
+      const result=await runtime.round(request,budget,event => send('progress',event));
+      if (result && typeof result==='object' && (result as {execution?: string}).execution!=='cancelled') remember(roundId,fingerprint,result);
       send('result',result);res.end();
-    } catch {
-      if (!res.headersSent) json(res,500,{error:'search_failed'});
-      else if (!res.destroyed) {res.write('event: error\ndata: {"error":"search_failed"}\n\n');res.end();}
+    } catch (e) {
+      if (!res.headersSent) json(res,e instanceof AppError?e.status:500,{error:e instanceof AppError?e.code:'search_failed'});
+      else if (!res.destroyed) {res.write(`event: error\ndata: ${JSON.stringify({error:e instanceof AppError?e.code:'search_failed'})}\n\n`);res.end();}
     } finally {budget?.close();active=false;}
   };
 
@@ -207,8 +230,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       if (method==='GET' && path==='/health/live') {json(res,200,{status:'live'});}
       else if (method==='GET' && path==='/health/ready') {const r=readiness(),ok=Boolean(r.model&&r.search);json(res,ok?200:503,{status:ok?'ready':'needs_config',model:Boolean(r.model),search:Boolean(r.search)});}
       else if (store && method==='GET' && path==='/api/bootstrap') {json(res,200,bootstrap());}
-      else if (method==='GET' && path==='/api/status') {json(res,200,runtime.status());}
-      else if (method==='POST' && path==='/api/search') {await search(req,res);}
+      else if (method==='POST' && path==='/api/chat/rounds') {await round(req,res);}
       else if (store && path.startsWith('/api/admin/')) {await admin(req,res);}
       else if (method==='GET'||method==='HEAD') {if (staticDir) await serveStatic(res,staticDir,path,method==='HEAD');else json(res,404,{error:'not_found'});}
       else json(res,404,{error:'not_found'});
@@ -222,8 +244,8 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   const port=Number(process.env.SEARCH_AGENT_PORT??8798);
   if (!Number.isInteger(port) || port<1024 || port>65535) throw new Error('invalid SEARCH_AGENT_PORT');
   const store=await openStore();
-  const runtime=await createRuntime({snapshot:()=>store.snapshot(),sources:store.sources});
-  const app=createApp({sources:runtime.sources,status:runtime.status,readiness:runtime.readiness,run:runtime.run,probe:runtime.probe,refreshInstance:runtime.refreshInstance,bundleVersion:runtime.bundleVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
+  const runtime=await createRuntime({snapshot:()=>store.snapshot(),sources:store.sources,cursorSecret:createHmac('sha256',store.key).update('resource-search-agent:cursor').digest()});
+  const app=createApp({sources:runtime.sources,readiness:runtime.readiness,round:runtime.round,verifyCursor:runtime.verifyCursor,probe:runtime.probe,refreshInstance:runtime.refreshInstance,bundleVersion:runtime.bundleVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
   const host=process.env.APP_HOST??'127.0.0.1';
   app.listen(port,host,()=>console.log(`Resource Search Agent: http://${host}:${port}`));
 }

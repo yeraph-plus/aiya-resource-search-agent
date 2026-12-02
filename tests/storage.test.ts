@@ -87,6 +87,15 @@ test('settings are versioned; secrets can be kept, replaced or cleared and are n
     assert.deepEqual(view.secrets.modelKey,{configured:false,suffix:''});assert.equal(store.secret('modelKey'),'');assert.equal(view.readiness.model,false);
     // The stored secret is sealed, not plaintext, on disk.
     const raw=await readFile(join(s.dir,'app.sqlite'),'latin1');assert.ok(!raw.includes('cf-token-2')&&!raw.includes('sk-test-secret'));
+    // Sites per round is a bounded setting (1..5) carried into the runtime snapshot.
+    assert.equal(store.snapshot().sitesPerRound,3);
+    assert.throws(()=>store.save({expectedVersion:5,settings:{...settings,search:{...settings.search,sitesPerRound:6}},secrets:{}}),(e: unknown)=>status(e)==='invalid_settings');
+    view=store.save({expectedVersion:5,settings:{...settings,search:{...settings.search,sitesPerRound:4}},secrets:{}});
+    assert.equal(view.settings.search.sitesPerRound,4);assert.equal(store.snapshot().sitesPerRound,4);
+    // A settings row written before R3-C has no sitesPerRound; it reads as the default instead of failing.
+    const legacy={...view.settings,search:{baseUrl:view.settings.search.baseUrl,language:view.settings.search.language,timeoutMs:view.settings.search.timeoutMs}};
+    store.db.prepare('UPDATE settings SET value=? WHERE id=1').run(JSON.stringify(legacy));
+    assert.equal(store.snapshot().sitesPerRound,3);assert.equal(store.view().settings.search.sitesPerRound,3);
   }finally{await s.close();}
 });
 
