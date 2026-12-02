@@ -4,7 +4,7 @@ import { jsonRequest, HttpFailure } from './http.ts';
 import { INTENT_SCHEMA, parseJson, validateIntent } from './contracts.ts';
 import type { Intent, Message } from './contracts.ts';
 import type { ModelConfig } from './config.ts';
-export const PROMPT_VERSION = 'intent-r2.2';
+export const PROMPT_VERSION = 'intent-r3.0';
 export type SourceChoice = string | {id: string; name: string};
 export class IntentFailure extends Error {
   transportOk: boolean;
@@ -38,7 +38,7 @@ export class ModelClient {
 }
 export function intentMessages(messages: Message[], siteIds: SourceChoice[] = []): Message[] {
   if (!messages.length || messages.length > 40 || messages.some(m => !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string') || messages.at(-1)?.role !== 'user' || messages.reduce((n, m) => n + m.content.length, 0) > 16_000) throw new Error('invalid or oversized conversation');
-  return [{ role: 'system', content: `你是资源搜索的意图解析器，只返回一个JSON对象，不搜索、不回答用户、不输出推理。协议版本${PROMPT_VERSION}。\n识别作品名、任务、媒体、资源种类和用户明确限制。未知媒体用[]；不要仅凭编号、发行平台或站点猜媒体或交付类型。subject去掉搜索指令但保留作品名。未知标量为null，未知资源种类为unspecified。needsClarification仅用于没有可检索目标、缺失指代或无法识别的来源。同名作品、续作、原声带及不同版本无需澄清，保留目标并检索后并列展示，不自行选定唯一身份。\n按完整对话保留尚未被用户撤销的限制，撤销后移除；助手的猜测不是用户条件。claims给出每项明确条件的原句引用与userTurn（只在user消息中从0计数）。任何非空约束、媒体和资源种类都要有原句依据。引用只是可追溯记录，不能代替准确理解。\n站点范围：只在=only、优先=prefer、未指定=any。站点仅可取以下注册表，用name识别用户所指来源并返回对应id：${JSON.stringify(siteIds)}。未登记站点需澄清；不得猜ID。any时siteIds=[]，拒绝盘链接写excludedDeliveries=["netdisk"]。资源种类：完整作品full_work、字幕subtitle、补丁patch、模组mod、合集collection。\n遵守以下结构，禁止额外字段：${JSON.stringify(INTENT_SCHEMA)}` }, ...messages.map(m => ({ role: m.role, content: m.content }))];
+  return [{ role: 'system', content: `你是资源搜索的意图解析器，只返回一个JSON对象，不搜索、不回答用户、不输出推理。协议版本${PROMPT_VERSION}。\n识别作品名、媒体和用户想要的资源形态与明确限制。未知媒体用[]；不要仅凭编号、发行平台或站点猜媒体。subject去掉搜索指令但保留作品名。未知标量为null。needsClarification仅用于没有可检索目标、缺失指代或无法识别的来源。同名作品、续作、原声带及不同版本无需澄清，保留目标并检索后并列展示，不自行选定唯一身份。\n资源形态forms是用户明确想要的产出类型，可多选（≤4）：信息页info、官方入口official、完整作品full_work、字幕subtitle、补丁patch、模组mod、合集collection、在线播放play、磁力下载magnet、网盘下载netdisk、商店页面store。只提取用户明确表达的形态，未表达用[]。\n按完整对话保留尚未被用户撤销的限制，撤销后移除；助手的猜测不是用户条件。claims给出每项明确条件的原句引用与userTurn（只在user消息中从0计数）。任何非空约束、媒体和形态都要有原句依据。引用只是可追溯记录，不能代替准确理解。\n站点范围：只在=only、优先=prefer、未指定=any。站点仅可取以下注册表，用name识别用户所指来源并返回对应id：${JSON.stringify(siteIds)}。未登记站点需澄清；不得猜ID。any时siteIds=[]。\n遵守以下结构，禁止额外字段：${JSON.stringify(INTENT_SCHEMA)}` }, ...messages.map(m => ({ role: m.role, content: m.content }))];
 }
 export async function extractIntent(client: ModelClient, messages: Message[], budget: Budget, siteChoices: SourceChoice[] = [], repair = false): Promise<{intent: Intent; repaired: boolean}> {
   const siteIds=siteChoices.map(s=>typeof s==='string'?s:s.id);

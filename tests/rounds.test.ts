@@ -11,7 +11,7 @@ import { AppError } from '../src/settings.ts';
 const SECRET='test cursor secret 0123456789';
 const cursors=new CursorCodec(SECRET);
 const payloadOf=(token: string)=>{const d=cursors.decode(token);assert.equal(d.ok,true);return (d as {ok: true;value: any}).value;};
-const source=(i: number,extra: Partial<PilotSource>={}): PilotSource=>({id:`site-${i}`,name:`Site ${i}`,enabled:true,mediaTypes:['anime'],tasks:['resource'],resourceKinds:['full_work','subtitle'],deliveries:['page'],priority:100-i,access:'searchable',engine:`engine-${i}`,allowedHosts:[`s${i}.example`],role:'resource_candidates',...extra});
+const source=(i: number,extra: Partial<PilotSource>={}): PilotSource=>({id:`site-${i}`,name:`Site ${i}`,enabled:true,mediaTypes:['anime'],forms:['full_work','subtitle'],general:false,priority:100-i,access:'searchable',engine:`engine-${i}`,allowedHosts:[`s${i}.example`],...extra});
 const sites=[source(1),source(2),source(3),source(4),source(5)];
 const day='2026-12-01';
 const dims={cleanliness:2,directness:2,accessibility:2,titleClarity:2,linkIntegrity:2};
@@ -19,7 +19,7 @@ const dims={cleanliness:2,directness:2,accessibility:2,titleClarity:2,linkIntegr
 const ratings=validateRatings({version:1,expiresAfterDays:30,neutralValue:1,description:'fixture',dimensions:Object.fromEntries(Object.keys(dims).map(k=>[k,{label:k,weight:0.2,anchors:['a','b','c']}])),profiles:{'site-5':{reviewedOn:day,reviewer:'tester',basis:'manual',evidence:['https://s5.example/'],note:'',values:dims}}},new Set(sites.map(s=>s.id)));
 const obs=(i: number)=>({id:`o-${i}`,title:'Frieren',url:`https://s${i}.example/1`,snippet:'Frieren / 葬送的芙莉莲',engines:[`engine-${i}`],level:'search_snippet',match:'candidate'});
 const reply=(results: any[]=[])=>({status:results.length?'observed':'empty',results,failures:[],observedCount:results.length,cropped:false});
-const intent=(extra: any={})=>({subject:'Frieren',mediaTypes:['anime'],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'}],...extra});
+const intent=(extra: any={})=>({subject:'Frieren',mediaTypes:['anime'],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'}],...extra});
 const first=(extra: Partial<RoundRequest>={}): RoundRequest=>({roundId:'round-00000001',messages:[{role:'user',content:'找动漫 Frieren 的资源'}],...extra});
 type Result={status: string;reason?: string;cursor: string|null;progress:{state: string;queried: {sourceId: string;status: string}[];remaining: number;total: number;exhausted: boolean;resetReason: string|null};attempted: {sourceId: string;status: string}[];used: Record<string,number>;results: unknown[]};
 function backend(calls: string[],fn?: (id: string)=>any) {
@@ -84,7 +84,7 @@ test('a changed target or narrowed condition is a new task: progress resets and 
   const calls: string[]=[];const d=deps(calls);
   const r1=await run(first(),d);
   calls.length=0;
-  const narrowed={...intent(),resourceKind:'subtitle',claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'},{field:'resourceKind',userTurn:1,quote:'字幕'}]};
+  const narrowed={...intent(),forms:['subtitle'],claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'},{field:'forms',userTurn:1,quote:'字幕'}]};
   const r2=await run(first({roundId:'round-00000005',cursor:r1.cursor!,messages:[{role:'user',content:'找动漫 Frieren 的资源'},{role:'assistant',content:'找到 3 个候选'},{role:'user',content:'只要字幕'}]}),{...d,extract:async(_m,b: Budget)=>{b.reserve('model');return narrowed;}});
   assert.equal(r2.progress.state,'reset');assert.equal(r2.progress.queried.length,3);assert.equal(r2.progress.remaining,2);
   assert.deepEqual(r2.attempted.map(a=>a.sourceId),['site-5','site-1','site-2'],'the same sources may be asked again for the new condition');
@@ -149,16 +149,16 @@ test('labels are explicit conditions that win over the model; a label no source 
   assert.deepEqual(r.attempted.map(a=>a.sourceId),['site-5','site-1','site-2']);
   const gap=await run(first({roundId:'round-00000014',mediaType:'comic'}),d);
   assert.deepEqual([gap.status,gap.reason],['unavailable','no_eligible_sources']);assert.equal(calls.length,3);
-  const official=await run(first({roundId:'round-00000015',task:'official'}),d);
-  assert.deepEqual([official.status,official.reason],['unavailable','no_eligible_sources']);
-  // Unknown media without a label uses web discovery only.
-  const web=source(9,{role:'web_discovery',mediaTypes:['anime']});
+  const forms=await run(first({roundId:'round-00000015',forms:['netdisk']}),d);
+  assert.deepEqual([forms.status,forms.reason],['unavailable','no_eligible_sources']);
+  // Unknown media without a label uses general web discovery only.
+  const web=source(9,{general:true,mediaTypes:['anime']});
   const r2=await run(first({roundId:'round-00000016'}),{...d,sources:[...sites,web]});
   assert.deepEqual(r2.attempted.map(a=>a.sourceId),['site-9']);
 });
 
 test('the round request rejects source switches, modes and any extra field; at most two sources run at once',async()=>{
-  for (const bad of [{sourceId:'site-1'},{mode:'keyword'},{price:0},{userId:'u'},{roundId:'x'},{roundId:'round-00000001',mediaType:'nope'},{roundId:'round-00000001',task:'nope'},{roundId:'round-00000001',messages:[{role:'assistant',content:'a'}]},{roundId:'round-00000001',messages:[{role:'user',content:'  '}]}]) assert.throws(()=>validateRound({...first(),...bad},sites));
+  for (const bad of [{sourceId:'site-1'},{mode:'keyword'},{price:0},{userId:'u'},{roundId:'x'},{roundId:'round-00000001',mediaType:'nope'},{roundId:'round-00000001',task:'nope'},{roundId:'round-00000001',forms:['nope']},{roundId:'round-00000001',forms:['subtitle','subtitle']},{roundId:'round-00000001',messages:[{role:'assistant',content:'a'}]},{roundId:'round-00000001',messages:[{role:'user',content:'  '}]}]) assert.throws(()=>validateRound({...first(),...bad},sites));
   assert.deepEqual(validateRound(first({cursor:''}),sites),{roundId:'round-00000001',messages:[{role:'user',content:'找动漫 Frieren 的资源'}]});
   const calls: string[]=[];const d=deps(calls,{sitesPerRound:5});
   await run(first(),d);

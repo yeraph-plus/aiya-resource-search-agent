@@ -5,7 +5,7 @@ import {Budget} from '../src/budget.ts';
 import {runAgent} from '../src/agent.ts';
 import {reviewCandidates} from '../src/review.ts';
 const sources=JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8')).sources;
-const intent={subject:'Hades',mediaTypes:[],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[]};
+const intent={subject:'Hades',mediaTypes:[],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[]};
 const observation={id:'one',title:'Hades',url:'https://example.org/hades',snippet:'Hades',engines:['mwmbl'],level:'search_snippet',match:'candidate'};
 test('slow understanding skips optional review without a second model call and still returns source cards',async()=>{
  let clock=Date.now(),called=0;const b=new Budget({totalMs:60000},undefined,()=>clock);

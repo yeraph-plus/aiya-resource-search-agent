@@ -121,7 +121,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
     const settings=snapshot?.settings??null,access: Access=snapshot?.access??'public';
     const sources=activeSources().filter(s=>s.enabled);
     // Labels offered to the user are only those some enabled source can serve; the rest is reported as a coverage gap.
-    const mediaTypes=[...new Set(sources.flatMap(s=>s.mediaTypes))].sort(),tasks=[...new Set(sources.flatMap(s=>s.tasks))].sort();
+    const mediaTypes=[...new Set(sources.flatMap(s=>s.mediaTypes))].sort(),forms=[...new Set(sources.flatMap(s=>s.forms))].sort();
     let siteInfo: {configured: boolean;available: boolean;loginUrl: string;pricePerRound: number;identity: {userId: number;displayName: string}|null;balance: number|null;disabled: boolean}|null=null;
     if (access==='core') {
       const config=snapshot?.site??null;
@@ -131,7 +131,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
         identity:identity?{userId:identity.userId,displayName:identity.displayName}:null,balance:identity?await site.balance(identity.userId):null,
         disabled:state.state==='none'&&state.reason==='banned'};
     }
-    return {siteName:settings?.siteName??'资源搜索',access,admin:Boolean(session(req)),readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,tasks},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,tasks:s.tasks,note:s.note??''})),...(siteInfo?{site:siteInfo}:{})};
+    return {siteName:settings?.siteName??'资源搜索',access,admin:Boolean(session(req)),readiness:{model:Boolean(ready.model),search:Boolean(ready.search)},sitesPerRound:settings?.search.sitesPerRound??3,labels:{mediaTypes,forms},sources:sources.map(s=>({id:s.id,name:s.name,mediaTypes:s.mediaTypes,forms:s.forms,note:s.note??''})),...(siteInfo?{site:siteInfo}:{})};
   };
   const session=(req: IncomingMessage): Session|null => store?store.session(parseCookies(req.headers.cookie)[COOKIE]):null;
   const csrf=(req: IncomingMessage,s: Session) => req.headers['x-csrf-token']===s.csrf;

@@ -16,7 +16,7 @@ const PASSWORD = 'core mode test password', KEY = 'svc-key-0123456789', TOKEN = 
 const ENGINES = ['nyaa', 'steam', 'mwmbl', 'aiya423down', 'aiyaghxi'];
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), {status, headers: {'content-type': 'application/json'}});
 const wpError = (status: number, code: string, extra: Record<string, unknown> = {}) => json({code, message: 'site says no', data: {status, ...extra}}, status);
-const intent = {subject: 'Frieren', mediaTypes: ['anime'], task: 'resource', resourceKind: 'unspecified', constraints: {season: null, year: null, platform: null, language: null, siteScope: 'any', siteIds: [], excludedSiteIds: [], excludedDeliveries: []}, needsClarification: false, claims: [{field: 'mediaTypes', userTurn: 0, quote: '动漫'}]};
+const intent = {subject: 'Frieren', mediaTypes: ['anime'], forms: [], constraints: {season: null, year: null, platform: null, language: null, siteScope: 'any', siteIds: [], excludedSiteIds: []}, needsClarification: false, claims: [{field: 'mediaTypes', userTurn: 0, quote: '动漫'}]};
 type Round = {status: string; reason?: string; execution?: string; charge: {status: string; price: number; balance: number | null; reason?: string} | null; attempted: {sourceId: string; status: string}[]; cursor: string | null};
 
 const world = {searches: [] as string[], siteCalls: [] as string[], spends: [] as any[], attempts: [] as any[], tickets: 0, issued: new Set<string>(),

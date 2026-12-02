@@ -94,7 +94,7 @@ test('bindings need a packaged recipe and its verified hosts; any change voids t
 test('the user-visible note is edited with the profile, audited, exported and imported; it never rides on model output',async()=>{
   const s=await sandbox();try{
     const pilot=s.sources.get('nyaa',instance());
-    const profile={name: pilot.name, mediaTypes: pilot.mediaTypes, tasks: pilot.tasks, resourceKinds: pilot.resourceKinds, deliveries: pilot.deliveries, role: pilot.role, priority: pilot.priority};
+    const profile={name: pilot.name, mediaTypes: pilot.mediaTypes, forms: pilot.forms, general: pilot.general, priority: pilot.priority};
     const updated=s.sources.update('nyaa',{...profile,note:'注册登录后可免费下载'},'admin');
     assert.equal(updated.note,'注册登录后可免费下载');
     const audit=s.sources.audit('nyaa');

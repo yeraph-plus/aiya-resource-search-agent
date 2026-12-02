@@ -1,37 +1,36 @@
 export const MEDIA = ['anime', 'film', 'series', 'game', 'comic', 'book', 'audio', 'gallery', 'software'];
-export const TASKS = ['identity', 'resource', 'official', 'profile', 'discussion'];
-export const DELIVERIES = ['page', 'play', 'magnet', 'torrent', 'netdisk', 'purchase', 'official_download'];
+// R3-H: one flat tag layer (resource forms). It replaces the former task / resourceKind / delivery triple.
+export const FORMS = ['info', 'official', 'full_work', 'subtitle', 'patch', 'mod', 'collection', 'play', 'magnet', 'netdisk', 'store'];
 const strings = (items?: string[]) => ({ type: 'array', items: { type: 'string', ...(items ? { enum: items } : {}), minLength: 1, maxLength: 100 }, maxItems: 10, uniqueItems: true });
 export const INTENT_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['subject', 'mediaTypes', 'task', 'resourceKind', 'constraints', 'needsClarification', 'claims'],
+  required: ['subject', 'mediaTypes', 'forms', 'constraints', 'needsClarification', 'claims'],
   properties: {
     subject: { type: 'string', maxLength: 160 }, mediaTypes: strings(MEDIA),
-    task: { type: 'string', enum: TASKS },
-    resourceKind: { type: 'string', enum: ['full_work', 'subtitle', 'patch', 'mod', 'collection', 'unspecified'] },
+    forms: { type: 'array', items: { type: 'string', enum: FORMS, minLength: 1, maxLength: 100 }, maxItems: 4, uniqueItems: true },
     constraints: {
       type: 'object', additionalProperties: false,
-      required: ['season', 'year', 'platform', 'language', 'siteScope', 'siteIds', 'excludedSiteIds', 'excludedDeliveries'],
+      required: ['season', 'year', 'platform', 'language', 'siteScope', 'siteIds', 'excludedSiteIds'],
       properties: {
         season: { type: ['integer', 'null'], minimum: 1, maximum: 999 },
         year: { type: ['integer', 'null'], minimum: 1000, maximum: 9999 },
         platform: { type: ['string', 'null'], minLength: 1, maxLength: 60 },
         language: { type: ['string', 'null'], minLength: 1, maxLength: 60 },
         siteScope: { type: 'string', enum: ['any', 'prefer', 'only'] },
-        siteIds: strings(), excludedSiteIds: strings(), excludedDeliveries: strings(DELIVERIES),
+        siteIds: strings(), excludedSiteIds: strings(),
       },
     },
     needsClarification: { type: 'boolean' },
     claims: { type: 'array', maxItems: 24, items: {
       type: 'object', additionalProperties: false, required: ['field', 'userTurn', 'quote'],
-      properties: { field: { type: 'string', enum: ['mediaTypes', 'resourceKind', 'constraints.season', 'constraints.year', 'constraints.platform', 'constraints.language', 'constraints.siteScope', 'constraints.siteIds', 'constraints.excludedSiteIds', 'constraints.excludedDeliveries'] }, userTurn: { type: 'integer', minimum: 0, maximum: 39 }, quote: { type: 'string', minLength: 1, maxLength: 300 } },
+      properties: { field: { type: 'string', enum: ['mediaTypes', 'forms', 'constraints.season', 'constraints.year', 'constraints.platform', 'constraints.language', 'constraints.siteScope', 'constraints.siteIds', 'constraints.excludedSiteIds'] }, userTurn: { type: 'integer', minimum: 0, maximum: 39 }, quote: { type: 'string', minLength: 1, maxLength: 300 } },
     } },
   },
 };
-export type Intent = { subject: string; mediaTypes: string[]; task: string; resourceKind: string; constraints: { season: number | null; year: number | null; platform: string | null; language: string | null; siteScope: string; siteIds: string[]; excludedSiteIds: string[]; excludedDeliveries: string[] }; needsClarification: boolean; claims: {field: string; userTurn: number; quote: string}[] };
+export type Intent = { subject: string; mediaTypes: string[]; forms: string[]; constraints: { season: number | null; year: number | null; platform: string | null; language: string | null; siteScope: string; siteIds: string[]; excludedSiteIds: string[] }; needsClarification: boolean; claims: {field: string; userTurn: number; quote: string}[] };
 export type Message = {role: string; content: string; [key: string]: unknown};
-export type Source = {id: string; enabled: boolean; mediaTypes: string[]; tasks: string[]; resourceKinds: string[]; deliveries: string[]; priority: number; access: string; engine?: string};
-export type Hit = {id: string; title: string; url: string; sourceId: string; level: string; fields: Record<string, unknown>; delivery: string; aliases?: string[]; workId?: string; originId?: string; observations?: {id: string; sourceId: string; level: string; originId?: string}[]};
+export type Source = {id: string; enabled: boolean; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; access: string; engine?: string};
+export type Hit = {id: string; title: string; url: string; sourceId: string; level: string; fields: Record<string, unknown>; forms: string[]; aliases?: string[]; workId?: string; originId?: string; observations?: {id: string; sourceId: string; level: string; originId?: string}[]};
 
 // A small validator for the schema vocabulary used here, not a general JSON Schema implementation.
 export function schemaErrors(value: unknown, schema: any, path = '$'): string[] {
@@ -68,12 +67,12 @@ export function validateIntent(value: unknown, messages?: Message[]): Intent {
   if (messages) {
     const users = messages.filter(m => m.role === 'user');
     for (const claim of intent.claims) if (!users[claim.userTurn]?.content.includes(claim.quote)) throw new Error('claim quote is not in the referenced user turn');
-    for (const key of ['season', 'year', 'platform', 'language', 'siteIds', 'excludedSiteIds', 'excludedDeliveries']) {
+    for (const key of ['season', 'year', 'platform', 'language', 'siteIds', 'excludedSiteIds']) {
       const val = c[key as keyof typeof c];
       if (val !== null && (!Array.isArray(val) || val.length) && !intent.claims.some(x => x.field === `constraints.${key}`)) throw new Error(`missing user evidence for ${key}`);
     }
     if (intent.mediaTypes.length && !intent.claims.some(x => x.field === 'mediaTypes')) throw new Error('missing user evidence for mediaTypes');
-    if (intent.resourceKind !== 'unspecified' && !intent.claims.some(x => x.field === 'resourceKind')) throw new Error('missing user evidence for resourceKind');
+    if (intent.forms.length && !intent.claims.some(x => x.field === 'forms')) throw new Error('missing user evidence for forms');
     if (c.siteScope !== 'any' && !intent.claims.some(x => x.field === 'constraints.siteScope')) throw new Error('missing user evidence for siteScope');
   }
   return intent;

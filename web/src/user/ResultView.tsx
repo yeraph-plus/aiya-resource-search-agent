@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { chargeNote } from '@/lib/api';
 import type { Attempt, Card, Progress, RoundResult } from '@/lib/types';
-import { MEDIA_LABELS, TASK_LABELS } from '@/lib/types';
+import { MEDIA_LABELS, FORM_LABELS } from '@/lib/types';
 
 const TIER_LABEL: Record<string, string> = { exact: '标题与关键词一致', contains: '标题包含关键词', other: '保留的其他候选' };
 const FAILURE_NOTE: Record<string, string> = {
@@ -37,13 +37,13 @@ function safeUrl(raw: string) {
   try { const url = new URL(raw); return ['http:', 'https:'].includes(url.protocol) ? url : null; } catch { return null; }
 }
 const labelFor = (type: string) => MEDIA_LABELS[type] ?? type;
-const taskFor = (task: string) => TASK_LABELS[task] ?? task;
+const formFor = (form: string) => FORM_LABELS[form] ?? form;
 
-export type SourceInfo = { name: string; note: string };
+export type SourceInfo = { name: string; note: string; forms: string[] };
 export function ResultView({ result, sourceNames }: { result: RoundResult; sourceNames: Map<string, SourceInfo> }) {
   const cards = useMemo(() => (result.results ?? []).map(card => ({ card, url: safeUrl(card.url) })).filter((item): item is { card: Card; url: URL } => item.url !== null), [result]);
   const name = (id: string) => sourceNames.get(id)?.name ?? id;
-  const note = (id: string) => sourceNames.get(id)?.note ?? '';
+  const info = (id: string) => sourceNames.get(id) ?? { name: id, note: '', forms: [] };
   const sources = [...new Set((result.tasks ?? []).map(t => t.sourceId))];
   const failures = [...new Set((result.failures ?? []).map(f => f.sourceId))];
   const progress = result.progress;
@@ -55,8 +55,7 @@ export function ResultView({ result, sourceNames }: { result: RoundResult; sourc
         <p className="text-sm text-muted-foreground">
           目标：{intent.subject ?? '未识别'}
           {intent.mediaTypes?.length ? ` · 类型：${intent.mediaTypes.map(labelFor).join('、')}` : ' · 类型：自动'}
-          {intent.task ? ` · 目标类型：${taskFor(intent.task)}` : ''}
-          {intent.resourceKind && intent.resourceKind !== 'unspecified' ? ` · 资源：${intent.resourceKind}` : ''}
+          {intent.forms?.length ? ` · 形态：${intent.forms.map(formFor).join('、')}` : ''}
         </p>
       )}
       {result.status === 'no_search' ? (
@@ -68,7 +67,7 @@ export function ResultView({ result, sourceNames }: { result: RoundResult; sourc
       {cards.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {cards.map(({ card, url }) => (
-            <CardView key={card.url} card={card} url={url} sourceName={name(card.sourceId)} sourceNote={note(card.sourceId)} />
+            <CardView key={card.url} card={card} url={url} source={info(card.sourceId)} />
           ))}
         </div>
       )}
@@ -104,7 +103,7 @@ function ProgressView({ progress, name, attempted }: { progress: Progress; name:
   );
 }
 
-function CardView({ card, url, sourceName, sourceNote }: { card: Card; url: URL; sourceName: string; sourceNote: string }) {
+function CardView({ card, url, source }: { card: Card; url: URL; source: SourceInfo }) {
   const ranking = card.ranking;
   const quality = ranking?.sourceQuality;
   const qualityLabel = quality
@@ -116,7 +115,11 @@ function CardView({ card, url, sourceName, sourceNote }: { card: Card; url: URL;
   return (
     <article className="rounded-lg border bg-card p-4 space-y-2">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{sourceName}{sourceNote && <Badge variant="secondary" className="ml-2 font-normal">{sourceNote}</Badge>}</span>
+        <span>
+          {source.name}
+          {source.forms.map(f => <Badge key={f} variant="secondary" className="ml-1.5 font-normal">{formFor(f)}</Badge>)}
+          {source.note && <Badge variant="secondary" className="ml-1.5 font-normal">{source.note}</Badge>}
+        </span>
         <Badge variant="secondary">搜索摘要</Badge>
       </div>
       <h4 className="font-medium leading-snug break-words">

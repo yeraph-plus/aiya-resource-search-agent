@@ -5,11 +5,11 @@ import { Budget } from '../src/budget.ts';
 import { runAgent, validateRequest, validateReview, validPublicLink } from '../src/agent.ts';
 import type { AgentRequest, Dependencies, PilotSource } from '../src/agent.ts';
 const sources=JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8')).sources as PilotSource[];
-const request=(extra: Partial<AgentRequest> = {}): AgentRequest => ({mode:'keyword',messages:[{role:'user',content:'Frieren'}],mediaType:'anime',task:'resource',...extra});
+const request=(extra: Partial<AgentRequest> = {}): AgentRequest => ({mode:'keyword',messages:[{role:'user',content:'Frieren'}],mediaType:'anime',...extra});
 const obs=(engine: string,title='Frieren',url='https://nyaa.si/view/123') => ({id:'fixture-'+engine,title,url,snippet:'Frieren / 葬送的芙莉莲',engines:[engine],level:'search_snippet',match:'candidate'});
 const reply=(results: any[] = []) => ({status:results.length?'observed':'empty',results,failures:[],observedCount:results.length,cropped:false});
 function backend(fn: (id: string,q: string) => any) {return async (source: PilotSource,q: string,b: Budget) => {b.reserveSearch([source.engine],q);return fn(source.id,q);};}
-const intent=(extra: any = {}) => ({subject:'Frieren',mediaTypes:[],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[],...extra});
+const intent=(extra: any = {}) => ({subject:'Frieren',mediaTypes:[],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[],...extra});
 test('keyword anime routing searches Nyaa without invoking a model and keeps snippet evidence unverified',async()=>{
  const b=new Budget();let called=0;
  try {const r=await runAgent(request(),{sources,search:backend(id=>{assert.equal(id,'nyaa');called++;return reply([obs('nyaa')]);}),extract:async()=>{throw new Error('must not call model');}},b);assert.equal(called,1);assert.equal(r.results.length,1);assert.equal((r.results[0] as any).match,'candidate');assert.equal(r.detailVerified,false);assert.equal(r.commentsRead,false);assert.equal(r.used.model,0);assert.equal(r.used.search,1);}finally{b.close();}
@@ -61,7 +61,7 @@ test('unknown source and attempted system-message injection are rejected before 
 });
 
 test('exact title is placed before sequels while retaining variants as unverified candidates',async()=>{
- const b=new Budget();try{const r=await runAgent(request({mediaType:'game',task:'official',messages:[{role:'user',content:'Hades'}]}),{sources,search:backend(()=>reply([obs('steam','Hades II','https://store.steampowered.com/app/2'),obs('steam','Hades','https://store.steampowered.com/app/1')]))},b);assert.equal(r.results[0].title,'Hades');assert.equal(r.results[1].title,'Hades II');assert.ok(r.results.every((r:any)=>r.match==='candidate'));}finally{b.close();}
+ const b=new Budget();try{const r=await runAgent(request({mediaType:'game',messages:[{role:'user',content:'Hades'}]}),{sources,search:backend(()=>reply([obs('steam','Hades II','https://store.steampowered.com/app/2'),obs('steam','Hades','https://store.steampowered.com/app/1')]))},b);assert.equal(r.results[0].title,'Hades');assert.equal(r.results[1].title,'Hades II');assert.ok(r.results.every((r:any)=>r.match==='candidate'));}finally{b.close();}
 });
 test('duplicate pages from two searches preserve source observations instead of inventing independent evidence',async()=>{
  const b=new Budget();try{const r=await runAgent(request(),{sources,search:backend(id=>reply([obs(id,'Other title','https://nyaa.si/view/1')]))},b);assert.equal(r.results.length,1);assert.deepEqual(new Set(r.results[0].observations?.map(o=>o.sourceId)),new Set(['nyaa','mwmbl']));}finally{b.close();}
@@ -75,21 +75,22 @@ test('review prioritization retains homonyms, sequels, soundtracks and editions 
 });
 test('software resources use one custom small-site engine and expand only once when empty',async()=>{
  const b=new Budget(),calls:string[]=[];try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',task:'resource'}, {sources,search:backend(id=>{calls.push(id);return id==='down423'?reply():reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'}, {sources,search:backend(id=>{calls.push(id);return id==='down423'?reply():reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
   assert.deepEqual(calls,['down423','ghxi']);assert.equal(r.results[0].sourceId,'ghxi');assert.equal(r.used.search,2);assert.equal(r.used.model,0);
  }finally{b.close();}
 });
-test('explicit small-site scope stays on that site and official tasks skip third-party software sites',async()=>{
+test('explicit small-site scope stays on that site and a requested form skips sources without it',async()=>{
  const b=new Budget(),calls:string[]=[];try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',task:'resource',sourceId:'ghxi'}, {sources,search:backend(id=>{calls.push(id);return reply();})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',sourceId:'ghxi'}, {sources,search:backend(id=>{calls.push(id);return reply();})},b);
   assert.deepEqual(calls,['ghxi']);assert.equal(r.status,'not_found');
  }finally{b.close();}
- const other=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',task:'official'}, {sources,search:backend(id=>{assert.equal(id,'mwmbl');return reply();})},other);assert.equal(r.tasks.length,1);}finally{other.close();}
+ const other=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',forms:['info']}, {sources,search:backend(id=>{assert.equal(id,'mwmbl');return reply();})},other);assert.equal(r.tasks.length,1);}finally{other.close();}
+ const third=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',forms:['netdisk']}, {sources,search:backend(()=>reply())},third);assert.equal(r.status,'unavailable');}finally{third.close();}
 });
 
 test('candidate ties preserve initial source positions after expansion and expose the eight-card limit',async()=>{
  const b=new Budget();try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',task:'resource'}, {sources,search:backend(id=>reply(Array.from({length:8},(_,i)=>obs(id==='down423'?'aiya423down':'aiyaghxi','Other version '+i,id==='down423'?'https://www.423down.com/'+i+'.html':'https://www.ghxi.com/'+i+'.html'))))},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'}, {sources,search:backend(id=>reply(Array.from({length:8},(_,i)=>obs(id==='down423'?'aiya423down':'aiyaghxi','Other version '+i,id==='down423'?'https://www.423down.com/'+i+'.html':'https://www.ghxi.com/'+i+'.html'))))},b);
   assert.deepEqual(r.tasks.map(t=>t.sourceId),['down423','ghxi']);
   assert.equal(r.results[0].sourceId,'down423');assert.equal(r.results[0].ranking.sourcePosition,0);
   assert.deepEqual(r.candidateCounts,{retainedUnique:16,displayed:8,omittedByDisplayLimit:8});
@@ -108,7 +109,7 @@ test('agent applies dated source ratings to selection and returns the same quali
  const ratings=JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8'));
  const profile=ratings.profiles.ghxi;profile.reviewedOn='2026-11-30';profile.reviewer='synthetic test';profile.basis='sample';profile.evidence=['synthetic fixture; not a site assessment'];for(const key of Object.keys(profile.values))profile.values[key]=2;
  const b=new Budget();try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',task:'resource'},{sources,ratings,rankingDay:'2026-11-30',search:backend(id=>{assert.equal(id,'ghxi');return reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'},{sources,ratings,rankingDay:'2026-11-30',search:backend(id=>{assert.equal(id,'ghxi');return reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
   assert.equal(r.tasks.length,1);assert.equal(r.sourceOrder[0].sourceId,'ghxi');assert.equal(r.results[0].ranking.sourceQuality.score,100);assert.equal(r.results[0].ranking.sourceQuality.status,'rated');
  }finally{b.close();}
 });

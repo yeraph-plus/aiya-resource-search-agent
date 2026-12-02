@@ -9,9 +9,9 @@ const baseline=JSON.parse(await readFile(new URL('../sources/ratings.json',impor
 const onDay='2026-11-30';
 function profile(value:number|null,extra:Partial<RatingProfile>={}):RatingProfile{return {reviewedOn:value===null?null:onDay,reviewer:value===null?null:'fixture',basis:value===null?'unrated':'sample',evidence:value===null?[]:['fixture:three-observed-pages'],note:'synthetic, not a site rating',values:Object.fromEntries(DIMENSIONS.map(d=>[d,value])) as RatingProfile['values'],...extra};}
 function book(profiles:Record<string,RatingProfile>={}):RatingBook {return validateRatings({...structuredClone(baseline),profiles},new Set(Object.keys(profiles)));}
-const intent:Intent={subject:'Hades',mediaTypes:['game'],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[]};
-const source=(id:string,priority:number,role='resource_candidates')=>({id,priority,role,enabled:true,access:'searchable',mediaTypes:['game'],tasks:['resource'],resourceKinds:['full_work'],deliveries:['page']});
-const hit=(id:string,sourceId:string,title:string,taskIndex=0,sourcePosition=0)=>({id,title,sourceId,url:'https://example.org/'+id,level:'search_snippet',fields:{},delivery:'page',taskIndex,sourcePosition,observations:[{id,sourceId,level:'search_snippet'}]});
+const intent:Intent={subject:'Hades',mediaTypes:['game'],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[]};
+const source=(id:string,priority:number,general=false)=>({id,priority,general,enabled:true,access:'searchable',mediaTypes:['game'],forms:['full_work']});
+const hit=(id:string,sourceId:string,title:string,taskIndex=0,sourcePosition=0)=>({id,title,sourceId,url:'https://example.org/'+id,level:'search_snippet',fields:{},forms:[],taskIndex,sourcePosition,observations:[{id,sourceId,level:'search_snippet'}]});
 test('unrated and missing dimensions stay neutral; a single high mark is not promoted to 100',()=>{
  assert.equal(sourceQuality('unknown',book(),onDay).score,50);
  const p=profile(null,{reviewedOn:onDay,reviewer:'fixture',basis:'sample',evidence:['fixture:page'],values:{...profile(null).values,cleanliness:2}});
@@ -35,14 +35,15 @@ test('rating validation rejects legacy scales, unsupported sources and evidence-
  assert.throws(()=>book({bad:profile(null,{reviewedOn:onDay})}));
 });
 test('eligible specialist sources use quality before priority, while prefer, only and exclusions remain binding',()=>{
- const sources=[source('first',10),source('second',20),source('web',100,'web_discovery')];
+ const sources=[source('first',10),source('second',20),source('web',100,true)];
  const ratings=book({first:profile(0),second:profile(2),web:profile(2)});
  assert.deepEqual(selectSources(intent,sources,6,ratings,onDay).map(s=>s.id),['second','first','web']);
  const prefer={...intent,constraints:{...intent.constraints,siteScope:'prefer',siteIds:['first']}};
  assert.equal(selectSources(prefer,sources,6,ratings,onDay)[0].id,'first');
  assert.deepEqual(selectSources({...intent,constraints:{...intent.constraints,siteScope:'only',siteIds:['first']}},sources,6,ratings,onDay).map(s=>s.id),['first']);
  assert.deepEqual(selectSources({...intent,constraints:{...intent.constraints,excludedSiteIds:['second']}},sources,6,ratings,onDay).map(s=>s.id),['first','web']);
- assert.equal(selectSources({...intent,task:'official'},sources,6,ratings,onDay).length,0);
+ // Selected form tags narrow to sources offering at least one requested form.
+ assert.deepEqual(selectSources({...intent,forms:['subtitle']},sources,6,ratings,onDay).length,0);
 });
 test('candidate relevance tiers precede source quality and no variant is filtered',()=>{
  const sources=[source('good',10),source('poor',20)];const ratings=book({good:profile(2),poor:profile(0)});

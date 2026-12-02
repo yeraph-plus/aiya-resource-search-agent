@@ -7,9 +7,8 @@ export function selectSources(intent: Intent, sources: Source[], limit = 3, rati
   return sources.filter(s => s.enabled && s.access === 'searchable')
     .filter(s => !c.excludedSiteIds.includes(s.id) && (c.siteScope !== 'only' || c.siteIds.includes(s.id)))
     .filter(s => !intent.mediaTypes.length || s.mediaTypes.some(t => intent.mediaTypes.includes(t)))
-    .filter(s => s.tasks.includes(intent.task))
-    .filter(s => intent.task !== 'resource' || intent.resourceKind === 'unspecified' || s.resourceKinds.includes(intent.resourceKind))
-    .filter(s => s.deliveries.some(d => !c.excludedDeliveries.includes(d)))
+    // Selected secondary tags narrow the field: a source must offer at least one requested form.
+    .filter(s => !intent.forms.length || s.forms.some(f => intent.forms.includes(f)))
     .sort((a, b) => compareSources(a,b,intent,ratings,onDay))
     .slice(0, limit);
 }
@@ -22,8 +21,8 @@ export function assessHit(intent: Intent, hit: Hit) {
   for (const key of ['season', 'year', 'platform', 'language'] as const) {
     if (intent.constraints[key] !== null && normalized(String(intent.constraints[key])) !== normalized(String(hit.fields[key] ?? ''))) missing.push(key);
   }
-  if (intent.task === 'resource' && intent.resourceKind !== 'unspecified' && hit.fields.resourceKind !== intent.resourceKind) missing.push('resourceKind');
-  if (intent.constraints.excludedDeliveries.includes(hit.delivery)) missing.push('delivery');
+  // A hit with unknown forms is never penalized; only a known form set disjoint from the request narrows it out.
+  if (intent.forms.length && hit.forms.length && !hit.forms.some(f => intent.forms.includes(f))) missing.push('form');
   if (intent.constraints.excludedSiteIds.includes(hit.sourceId) || (intent.constraints.siteScope === 'only' && !intent.constraints.siteIds.includes(hit.sourceId))) missing.push('source');
   return { ...hit, match: missing.length ? 'candidate' : 'matched', missing };
 }
@@ -36,7 +35,7 @@ export function canonicalUrl(raw: string): string {
 export function deduplicate(hits: Hit[]): Hit[] {
   const grouped = new Map<string, Hit>();
   for (const hit of hits) {
-    const key = JSON.stringify([canonicalUrl(hit.url), hit.workId ?? null, ...['mediaType', 'year', 'season', 'platform', 'language', 'edition', 'resourceKind'].map(k => hit.fields[k]), hit.delivery]);
+    const key = JSON.stringify([canonicalUrl(hit.url), hit.workId ?? null, ...['mediaType', 'year', 'season', 'platform', 'language', 'edition'].map(k => hit.fields[k]), [...hit.forms].sort()]);
     const observations = hit.observations ?? [{id: hit.id, sourceId: hit.sourceId, level: hit.level, originId: hit.originId}];
     const old = grouped.get(key);
     if (old) old.observations = [...new Map([...old.observations!, ...observations].map(o => [o.id, o])).values()];

@@ -70,8 +70,8 @@ test('a configured public instance accepts search; HTTPS origins get Secure cook
     assert.equal(origin.status,200);assert.equal(f.calls(),1);
     assert.equal((await fetch(f.base+'/api/chat/rounds',{method:'POST',headers:{'content-type':'application/json',origin:'https://evil.example'},body:JSON.stringify(searchBody)})).status,403);
     // The bootstrap lists only labels that an enabled source can serve, plus the configured batch size.
-    const boot=await (await fetch(f.base+'/api/bootstrap')).json() as {sitesPerRound: number;labels: {mediaTypes: string[];tasks: string[]}};
-    assert.equal(boot.sitesPerRound,3);assert.deepEqual(boot.labels,{mediaTypes:[],tasks:[]});
+    const boot=await (await fetch(f.base+'/api/bootstrap')).json() as {sitesPerRound: number;labels: {mediaTypes: string[];forms: string[]}};
+    assert.equal(boot.sitesPerRound,3);assert.deepEqual(boot.labels,{mediaTypes:[],forms:[]});
     const login=await fetch(f.base+'/api/admin/session',{method:'POST',headers:{'content-type':'application/json',host:'search.example.com'},body:JSON.stringify({username:'admin',password:PASSWORD})});
     assert.equal(login.status,200);assert.ok(login.headers.get('set-cookie')!.includes('Secure'));
     const ready=await fetch(f.base+'/health/ready');assert.equal(ready.status,200);

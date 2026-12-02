@@ -15,7 +15,7 @@ const ALL=['nyaa','steam','mwmbl','aiya423down','aiyaghxi'];
 const instance={registered:ALL,version:'fixture',checkedAt:Date.now(),url:'http://searxng.test/'};
 const rating=(values: Record<string, number | null>)=>({values:{cleanliness:null,directness:null,accessibility:null,titleClarity:null,linkIntegrity:null,...values},evidence:['https://www.ghxi.com/sample'],note:'抽查'});
 const json=(data: unknown)=>new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});
-const intent={subject:'Frieren',mediaTypes:['anime'],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'}]};
+const intent={subject:'Frieren',mediaTypes:['anime'],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'}]};
 const answers: Record<string, {url: string; title: string}[]> = {
   nyaa:[{url:'https://nyaa.si/?c=1_2&q=Frieren',title:'Frieren'}],
   aiya423down:[{url:'https://www.423down.com/frieren',title:'Frieren'}],
@@ -50,7 +50,7 @@ test('the real runtime runs rounds in manual-score order, continues through unqu
     for(const id of ['down423','ghxi']) {
       const v=store.sources.get(id,instance) as Record<string, any>;
       // Only the profile fields are accepted; the view carries state, ratings and audit as well.
-      const view=Object.fromEntries(['name','mediaTypes','tasks','resourceKinds','deliveries','role','priority'].map(k=>[k,v[k]])) as {mediaTypes: string[]};
+      const view=Object.fromEntries(['name','mediaTypes','forms','general','priority'].map(k=>[k,v[k]])) as {mediaTypes: string[]};
       store.sources.update(id,{...view,mediaTypes:[...view.mediaTypes,'anime']},'admin');
       assert.equal((await runtime.probe(id,'Frieren') as {status: string}).status,'verified');
     }

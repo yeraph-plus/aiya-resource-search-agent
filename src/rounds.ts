@@ -3,7 +3,7 @@
 // travels in a signed, short-lived cursor. The full history stays in the browser; the server keeps metadata only.
 import { createHash, randomUUID } from 'node:crypto';
 import { Budget } from './budget.ts';
-import { MEDIA, TASKS, validateIntent } from './contracts.ts';
+import { FORMS, MEDIA, validateIntent } from './contracts.ts';
 import type { Intent, Message } from './contracts.ts';
 import { assessHit, canonicalUrl, conclude, deduplicate } from './core.ts';
 import { safeQuery } from './searxng.ts';
@@ -14,7 +14,7 @@ import type { EventSink, Observation, PilotSource, Review, SearchReply } from '.
 import type { CursorCodec } from './cursor.ts';
 import { AppError, DEFAULT_SITES_PER_ROUND, MAX_SITES_PER_ROUND } from './settings.ts';
 
-export type RoundRequest = {roundId: string; messages: Message[]; mediaType?: string; task?: string; cursor?: string};
+export type RoundRequest = {roundId: string; messages: Message[]; mediaType?: string; forms?: string[]; cursor?: string};
 export type AttemptStatus = 'succeeded' | 'empty' | 'failed' | 'attempted';
 export type Attempt = {sourceId: string; status: AttemptStatus};
 // queried: every source already asked for this target. A failed source stays failed until an explicit retry.
@@ -35,15 +35,15 @@ const STATUS: AttemptStatus[] = ['succeeded', 'empty', 'failed', 'attempted'];
 export function validateRound(raw: any, sources: PilotSource[], cursorAccepted: (token: string) => boolean = () => true): RoundRequest {
   const invalid = (): never => {throw new Error('invalid round');};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid();
-  if (Object.keys(raw).some(k => !['roundId', 'messages', 'mediaType', 'task', 'cursor'].includes(k)) || typeof raw.roundId !== 'string' || !ROUND_ID.test(raw.roundId)) invalid();
+  if (Object.keys(raw).some(k => !['roundId', 'messages', 'mediaType', 'forms', 'cursor'].includes(k)) || typeof raw.roundId !== 'string' || !ROUND_ID.test(raw.roundId)) invalid();
   if (!Array.isArray(raw.messages) || !raw.messages.length || raw.messages.length > 20 || raw.messages.at(-1)?.role !== 'user') invalid();
   if (raw.messages.some((m: any) => !m || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some(k => !['role', 'content'].includes(k)) || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim())) invalid();
   if (raw.messages.reduce((n: number, m: Message) => n + m.content.length, 0) > 12000) invalid();
   if (raw.mediaType !== undefined && raw.mediaType !== '' && !MEDIA.includes(raw.mediaType)) invalid();
-  if (raw.task !== undefined && raw.task !== '' && !TASKS.includes(raw.task)) invalid();
+  if (raw.forms !== undefined && (!Array.isArray(raw.forms) || raw.forms.length > 4 || new Set(raw.forms).size !== raw.forms.length || raw.forms.some((f: unknown) => typeof f !== 'string' || !FORMS.includes(f)))) invalid();
   if (raw.cursor !== undefined && raw.cursor !== '' && (typeof raw.cursor !== 'string' || !cursorAccepted(raw.cursor))) throw new AppError(400, 'invalid_cursor');
   // Labels are optional explicit conditions; no source switch, price or identity may be submitted.
-  return {roundId: raw.roundId, messages: raw.messages, ...(raw.mediaType ? {mediaType: raw.mediaType} : {}), ...(raw.task ? {task: raw.task} : {}), ...(raw.cursor ? {cursor: raw.cursor} : {})};
+  return {roundId: raw.roundId, messages: raw.messages, ...(raw.mediaType ? {mediaType: raw.mediaType} : {}), ...(raw.forms?.length ? {forms: raw.forms} : {}), ...(raw.cursor ? {cursor: raw.cursor} : {})};
 }
 
 const strip = (text: string) => text.normalize('NFKC').replace(/[\s\p{P}\p{S}]+/gu, '');
@@ -61,7 +61,7 @@ export const sameContinuation = (text: string) => CONTINUE_WORDS.test(strip(text
 
 export function fingerprint(intent: Intent) {
   const c = intent.constraints;
-  return createHash('sha256').update(JSON.stringify([intent.subject.normalize('NFKC').trim(), [...intent.mediaTypes].sort(), intent.task, intent.resourceKind, c.siteScope, [...c.siteIds].sort(), [...c.excludedSiteIds].sort(), [...c.excludedDeliveries].sort(), c.season, c.year, c.platform, c.language])).digest('hex');
+  return createHash('sha256').update(JSON.stringify([intent.subject.normalize('NFKC').trim(), [...intent.mediaTypes].sort(), [...intent.forms].sort(), c.siteScope, [...c.siteIds].sort(), [...c.excludedSiteIds].sort(), c.season, c.year, c.platform, c.language])).digest('hex');
 }
 // Hard capability filters, then the manual-score order. Nothing else moves the order.
 export function eligibleSources(intent: Intent, sources: PilotSource[], ratings?: RatingBook, onDay?: string): PilotSource[] {
@@ -69,11 +69,9 @@ export function eligibleSources(intent: Intent, sources: PilotSource[], ratings?
   let eligible = sources.filter(s => s.enabled && s.access === 'searchable')
     .filter(s => !c.excludedSiteIds.includes(s.id) && (c.siteScope !== 'only' || c.siteIds.includes(s.id)))
     .filter(s => !intent.mediaTypes.length || s.mediaTypes.some(t => intent.mediaTypes.includes(t)))
-    .filter(s => s.tasks.includes(intent.task))
-    .filter(s => intent.task !== 'resource' || intent.resourceKind === 'unspecified' || s.resourceKinds.includes(intent.resourceKind))
-    .filter(s => s.deliveries.some(d => !c.excludedDeliveries.includes(d)));
-  // Unknown media uses web discovery first, unless the user explicitly named a site.
-  if (!intent.mediaTypes.length && c.siteScope === 'any') eligible = eligible.filter(s => s.role === 'web_discovery');
+    .filter(s => !intent.forms.length || s.forms.some(f => intent.forms.includes(f)));
+  // Unknown media uses general web discovery first, unless the user explicitly named a site.
+  if (!intent.mediaTypes.length && c.siteScope === 'any') eligible = eligible.filter(s => s.general);
   return byQuality(eligible, ratings, onDay) as PilotSource[];
 }
 function readCursor(raw: string | undefined, cursors: CursorCodec, now: number): {prior: CursorPayload | null; expired: boolean} {
@@ -107,7 +105,7 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
   function finish(override?: {status: string; reason: string}) {
     // A search snippet is always a candidate; it does not prove a working file or version.
     const hits = intent ? deduplicate(observations.map(o => {
-      const hit = assessHit(intent!, {id: o.id, title: o.title, url: o.url, sourceId: o.sourceId, level: 'search_snippet', fields: {}, delivery: 'page'});
+      const hit = assessHit(intent!, {id: o.id, title: o.title, url: o.url, sourceId: o.sourceId, level: 'search_snippet', fields: {}, forms: []});
       return {...hit, snippet: o.snippet, sourcePosition: o.sourcePosition, match: 'candidate', missing: [...hit.missing, 'detail_not_verified']};
     })) : [];
     // Ranking never filters observations; only the display limit truncates cards.
@@ -130,7 +128,7 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
         intent = validateIntent(await deps.extract(request.messages, budget), request.messages);
         // Labels are explicit user conditions; they win over what the model inferred for these two fields.
         if (request.mediaType) intent.mediaTypes = [request.mediaType];
-        if (request.task) intent.task = request.task;
+        if (request.forms?.length) intent.forms = [...request.forms];
       } catch {if (budget.signal.aborted) throw budget.signal.reason;return finish({status: 'unavailable', reason: 'model_unavailable'});}
       const known = new Set(deps.sources.map(s => s.id));
       if ([...intent.constraints.siteIds, ...intent.constraints.excludedSiteIds].some(id => !known.has(id))) return finish({status: 'needs_clarification', reason: 'unknown_source'});

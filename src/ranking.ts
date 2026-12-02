@@ -1,5 +1,5 @@
 import type { Hit, Intent, Source } from './contracts.ts';
-export const RANKING_VERSION='source-order-r1';
+export const RANKING_VERSION='source-order-r2';
 export const DIMENSIONS=['cleanliness','directness','accessibility','titleClarity','linkIntegrity'] as const;
 type Dimension=typeof DIMENSIONS[number];
 export type RatingProfile={reviewedOn:string|null;reviewer:string|null;basis:'unrated'|'manual'|'sample';evidence:string[];note:string;values:Record<Dimension,number|null>};
@@ -35,7 +35,7 @@ export function sourceQuality(sourceId:string,ratings?:RatingBook,onDay=new Date
 export function compareSources(a:Source,b:Source,intent:Intent,ratings?:RatingBook,onDay?:string){
   const c=intent.constraints;
   const preferred=(s:Source)=>Number(c.siteScope==='prefer'&&c.siteIds.includes(s.id));
-  const discovery=(s:Source)=>Number((s as Source&{role?:string}).role==='web_discovery');
+  const discovery=(s:Source)=>Number(Boolean((s as Source&{general?:boolean}).general));
   return preferred(b)-preferred(a)||discovery(a)-discovery(b)||sourceQuality(b.id,ratings,onDay).score-sourceQuality(a.id,ratings,onDay).score||a.priority-b.priority||a.id.localeCompare(b.id,'en');
 }
 // R3-C scheduling order: only the current effective manual score, descending; ties fall back to the stable sourceId.

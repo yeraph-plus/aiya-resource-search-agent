@@ -7,14 +7,15 @@ import { selectSources, assessHit, deduplicate, independentEvidence, resolveCita
 import { Budget } from '../src/budget.ts';
 import { semanticDifferences, OFFLINE_COVERAGE, DEFERRED } from '../src/evaluation.ts';
 const sources: Source[] = JSON.parse(readFileSync(new URL('../eval/fixtures/sources.json', import.meta.url), 'utf8'));
-function intent(): Intent { return {subject: '星港纪行', mediaTypes: [], task: 'resource', resourceKind: 'unspecified', constraints: {season: null, year: null, platform: null, language: null, siteScope: 'any', siteIds: [], excludedSiteIds: [], excludedDeliveries: []}, needsClarification: false, claims: []}; }
-function hit(): Hit { return {id:'r1', title:'星港纪行', url:'https://example.org/work', sourceId:'anime-index', level:'search_snippet', fields:{mediaType:'anime', season:1, resourceKind:'full_work'}, delivery:'magnet', originId:'official-record-1'}; }
+function intent(): Intent { return {subject: '星港纪行', mediaTypes: [], forms: [], constraints: {season: null, year: null, platform: null, language: null, siteScope: 'any', siteIds: [], excludedSiteIds: []}, needsClarification: false, claims: []}; }
+function hit(): Hit { return {id:'r1', title:'星港纪行', url:'https://example.org/work', sourceId:'anime-index', level:'search_snippet', fields:{mediaType:'anime', season:1}, forms:['magnet'], originId:'official-record-1'}; }
 test('C01 structure rejects extra fields, wrong numeric types and duplicate enum labels', () => {
   assert.equal(validateIntent(intent()).subject, '星港纪行');
   assert.throws(() => validateIntent({...intent(), unexpected: true}), /unknown field/);
   const i = intent(); i.constraints.season = 1.2; assert.throws(() => validateIntent(i), /invalid type/);
   assert.throws(() => validateIntent({...intent(), mediaTypes:['anime','anime']}), /duplicate/);
-  assert.throws(() => validateIntent({...intent(), task:'download'}), /enum/);
+  assert.throws(() => validateIntent({...intent(), forms:['download']}), /enum/);
+  assert.throws(() => validateIntent({...intent(), forms:['subtitle','subtitle']}), /duplicate/);
 });
 test('C08 evidence must reference an actual user turn and exact quote', () => {
   const i=intent(); i.constraints.season=2;
@@ -53,10 +54,10 @@ test('C06 prefer priority still permits eligible fallback; excludes never re-ent
   assert.equal(selectSources(i,sources)[0].id,'release-board'); assert.ok(selectSources(i,sources).length>1);
   i.constraints.excludedSiteIds=['release-board']; assert.ok(selectSources(i,sources).every(s => s.id!=='release-board'));
 });
-test('C07 subtitles route by resource kind and delivery-only exclusions remove sources', () => {
-  const i=intent(); i.mediaTypes=['anime']; i.resourceKind='subtitle'; i.constraints.excludedDeliveries=['netdisk'];
+test('C07 selected form tags narrow the field; sources without the form drop out', () => {
+  const i=intent(); i.mediaTypes=['anime']; i.forms=['subtitle'];
   assert.deepEqual(selectSources(i,sources).map(s => s.id),['subtitle-index']);
-  i.resourceKind='full_work'; assert.ok(selectSources(i,sources,10).every(s => s.id!=='disk-only'));
+  i.forms=['magnet']; assert.ok(selectSources(i,sources,10).every(s => s.id!=='disk-only'));
 });
 test('C12 no coverage never relaxes explicit media type', () => {
   const i=intent(); i.mediaTypes=['book']; assert.deepEqual(selectSources(i,sources),[]); assert.deepEqual(i.mediaTypes,['book']);
@@ -73,9 +74,11 @@ test('C14/C15 confirmed aliases accepted, evidence level is preserved, invalid e
   assert.equal(assessHit(i,h).match,'matched'); assert.equal(assessHit(i,h).level,'detail_page');
   assert.throws(() => assessHit(i,{...h,level:'model_memory'}), /evidence/);
 });
-test('C07 candidate assessment also enforces resource kind, site and delivery', () => {
-  const i=intent(); i.resourceKind='subtitle'; i.constraints.siteScope='only'; i.constraints.siteIds=['subtitle-index']; i.constraints.excludedDeliveries=['magnet'];
-  assert.deepEqual(assessHit(i,hit()).missing,['resourceKind','delivery','source']);
+test('C07 candidate assessment also enforces known forms and site scope', () => {
+  const i=intent(); i.forms=['subtitle']; i.constraints.siteScope='only'; i.constraints.siteIds=['subtitle-index'];
+  assert.deepEqual(assessHit(i,hit()).missing,['form','source']);
+  // Unknown forms never penalize a hit; only a known disjoint set narrows it out.
+  assert.deepEqual(assessHit(i,{...hit(),forms:[]}).missing,['source']);
 });
 test('C16 dedup preserves source observations, language/season/edition/year variants and independent origin assertions', () => {
   const h=hit(); const duplicate={...h,id:'r2',sourceId:'release-board',url:h.url+'#section'};
@@ -83,7 +86,8 @@ test('C16 dedup preserves source observations, language/season/edition/year vari
   const grouped=deduplicate([h,duplicate,otherSeason]); assert.equal(grouped.length,2); assert.equal(grouped[0].observations?.length,2);
   assert.equal(h.observations,undefined); assert.equal(independentEvidence(grouped),1);
   assert.equal(independentEvidence([{...h,originId:undefined},{...h,url:'https://mirror.example.org/copy',originId:undefined}]),0);
-  for (const [key,value] of Object.entries({year:2020,language:'en',edition:'remaster',resourceKind:'subtitle'})) assert.equal(deduplicate([h,{...h,id:'r4',fields:{...h.fields,[key]:value}}]).length,2);
+  for (const [key,value] of Object.entries({year:2020,language:'en',edition:'remaster'})) assert.equal(deduplicate([h,{...h,id:'r4',fields:{...h.fields,[key]:value}}]).length,2);
+  assert.equal(deduplicate([h,{...h,id:'r5',forms:['netdisk']}]).length,2);
 });
 test('C21 citation URLs resolve only from actual IDs and duplicate IDs reject', () => {
   assert.deepEqual(resolveCitations(['r1','r1'],[hit()]),[hit()]);
@@ -117,10 +121,10 @@ test('evaluation inventory covers 28 IDs without relabeling component tests as a
   assert.ok(list.every((c:any)=>c.status==='not_run'));
 });
 
-test('media and resource kind claims are required; empty target must request clarification', () => {
+test('media and form claims are required; empty target must request clarification', () => {
  const i=intent(); i.mediaTypes=['game']; assert.throws(()=>validateIntent(i,[{role:'user',content:'作品'}]),/evidence for mediaTypes/);
- i.mediaTypes=[]; i.resourceKind='subtitle'; assert.throws(()=>validateIntent(i,[{role:'user',content:'作品'}]),/evidence for resourceKind/);
- i.subject=''; assert.throws(()=>validateIntent(i),/clarification/); i.needsClarification=true;validateIntent(i);
+ i.mediaTypes=[]; i.forms=['subtitle']; assert.throws(()=>validateIntent(i,[{role:'user',content:'作品'}]),/evidence for forms/);
+ i.forms=[]; i.subject=''; assert.throws(()=>validateIntent(i),/clarification/); i.needsClarification=true;validateIntent(i);
 });
 
 import { NeuronsAllowance, qwen27UpperBound } from '../src/allowance.ts';

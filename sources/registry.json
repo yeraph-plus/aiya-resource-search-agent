@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "status": "R2 expanded pilot; variants displayed together; search snippets only",
+  "version": 3,
+  "status": "R3-H forms tag layer; variants displayed together; search snippets only",
   "sources": [
     {
       "id": "nyaa",
@@ -9,25 +9,19 @@
       "mediaTypes": [
         "anime"
       ],
-      "tasks": [
-        "resource"
-      ],
-      "resourceKinds": [
+      "forms": [
         "full_work",
         "subtitle",
-        "collection"
-      ],
-      "deliveries": [
-        "torrent",
+        "collection",
         "magnet"
       ],
+      "general": false,
       "priority": 10,
       "access": "searchable",
       "engine": "nyaa",
       "allowedHosts": [
         "nyaa.si"
       ],
-      "role": "resource_candidates",
       "verifiedOn": "2026-11-30"
     },
     {
@@ -37,24 +31,18 @@
       "mediaTypes": [
         "game"
       ],
-      "tasks": [
-        "identity",
-        "resource",
-        "official"
-      ],
-      "resourceKinds": [
-        "full_work"
-      ],
-      "deliveries": [
+      "forms": [
+        "official",
+        "full_work",
         "store"
       ],
+      "general": false,
       "priority": 10,
       "access": "searchable",
       "engine": "steam",
       "allowedHosts": [
         "store.steampowered.com"
       ],
-      "role": "official_store",
       "verifiedOn": "2026-11-30"
     },
     {
@@ -72,28 +60,14 @@
         "gallery",
         "software"
       ],
-      "tasks": [
-        "identity",
-        "resource",
-        "official",
-        "profile",
-        "discussion"
+      "forms": [
+        "info"
       ],
-      "resourceKinds": [
-        "full_work",
-        "subtitle",
-        "patch",
-        "mod",
-        "collection"
-      ],
-      "deliveries": [
-        "page"
-      ],
+      "general": true,
       "priority": 100,
       "access": "searchable",
       "engine": "mwmbl",
       "allowedHosts": [],
-      "role": "web_discovery",
       "verifiedOn": "2026-11-30"
     },
     {
@@ -103,25 +77,18 @@
       "mediaTypes": [
         "software"
       ],
-      "tasks": [
-        "resource",
-        "profile"
-      ],
-      "resourceKinds": [
+      "forms": [
         "full_work",
         "patch",
         "collection"
       ],
-      "deliveries": [
-        "page"
-      ],
+      "general": false,
       "priority": 10,
       "access": "searchable",
       "engine": "aiya423down",
       "allowedHosts": [
         "www.423down.com"
       ],
-      "role": "resource_candidates",
       "verifiedOn": "2026-11-30"
     },
     {
@@ -131,25 +98,18 @@
       "mediaTypes": [
         "software"
       ],
-      "tasks": [
-        "resource",
-        "profile"
-      ],
-      "resourceKinds": [
+      "forms": [
         "full_work",
         "patch",
         "collection"
       ],
-      "deliveries": [
-        "page"
-      ],
+      "general": false,
       "priority": 20,
       "access": "searchable",
       "engine": "aiyaghxi",
       "allowedHosts": [
         "www.ghxi.com"
       ],
-      "role": "resource_candidates",
       "verifiedOn": "2026-11-30"
     }
   ]

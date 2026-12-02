@@ -1,6 +1,6 @@
 // R3-B: the running source table. Business truth lives here; catalog.json, registry.json and ratings.json are first-boot seeds.
 import { AppError } from './settings.ts';
-import { DELIVERIES, MEDIA, TASKS } from './contracts.ts';
+import { FORMS, MEDIA } from './contracts.ts';
 import { DIMENSIONS, sourceQuality, validateRatings } from './ranking.ts';
 import type { RatingBook, RatingProfile } from './ranking.ts';
 import type { PilotSource } from './agent.ts';
@@ -11,8 +11,8 @@ export type SourceState = 'catalog_only' | 'recipe_pending' | 'engine_missing' |
 export type Instance = {registered: string[]; version: string | null; checkedAt: number; url: string};
 export type SourceRecord = {
   id: string; name: string; hosts: string[]; urls: string[];
-  mediaTypes: string[]; tasks: string[]; resourceKinds: string[]; deliveries: string[];
-  role: string; priority: number; access: string;
+  mediaTypes: string[]; forms: string[]; general: boolean;
+  priority: number; access: string;
   engine: string | null; allowedHosts: string[]; recipeVersion: string | null;
   verifiedRecipeVersion: string | null; verifiedOn: string | null; verifiedBy: string | null; verifiedEvidence: string | null;
   desiredEnabled: boolean; profileConfirmed: boolean; origin: string; note: string; createdAt: number; updatedAt: number;
@@ -25,18 +25,15 @@ export type AuditEntry = {id: number; sourceId: string; at: number; actor: strin
 export type HealthEntry = {outcome: string; engine: string | null; recipeVersion: string | null; at: number};
 export type Issue = {code: string; sourceId?: string; detail: string};
 export type CheckReport = {ok: boolean; fatal: number; bundleVersion: string; manifestVersion: string | null; instance: Instance | null; issues: Issue[]};
-export type ExportedSource = {id: string; name: string; mediaTypes: string[]; tasks: string[]; resourceKinds: string[]; deliveries: string[]; role: string; priority: number; engine: string | null; allowedHosts: string[]; desiredEnabled: boolean; note?: string; verification: {engine: string; recipeVersion: string; on: string; by: string; evidence: string} | null; rating: RatingProfile | null; updatedAt: number};
+export type ExportedSource = {id: string; name: string; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; engine: string | null; allowedHosts: string[]; desiredEnabled: boolean; note?: string; verification: {engine: string; recipeVersion: string; on: string; by: string; evidence: string} | null; rating: RatingProfile | null; updatedAt: number};
 export type ExportFile = {format: 'resource-search-agent-sources'; version: 1; exportedAt: string; bundleVersion: string; sources: ExportedSource[]};
 export type ImportReport = {updated: string[]; skipped: {id: string; reason: string}[]; keptDisabled: string[]; verificationReset: string[]};
 
-export const KINDS = ['full_work', 'subtitle', 'patch', 'mod', 'collection'];
-export const DELIVERY_VALUES = [...DELIVERIES, 'store'];
 const ID = /^[a-z0-9][a-z0-9-]{0,40}$/;
 const HOST = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
-const ROLE = /^[a-z][a-z0-9_]{0,40}$/;
 const HEALTHY = ['observed', 'empty'];
 const COOLING_AFTER = 3, COOLING_MS = 10 * 60 * 1000, COOLING_WINDOW = 15 * 60 * 1000;
-const COLUMNS = 'id,name,hosts,urls,media_types,tasks,resource_kinds,deliveries,role,priority,access,engine,allowed_hosts,recipe_version,verified_recipe_version,verified_on,verified_by,verified_evidence,desired_enabled,profile_confirmed,origin,note,created_at,updated_at';
+const COLUMNS = 'id,name,hosts,urls,media_types,forms,general,priority,access,engine,allowed_hosts,recipe_version,verified_recipe_version,verified_on,verified_by,verified_evidence,desired_enabled,profile_confirmed,origin,note,created_at,updated_at';
 const PLACEHOLDERS = COLUMNS.split(',').map(() => '?').join(',');
 
 function text(value: unknown, max: number): string {
@@ -64,12 +61,12 @@ function profile(raw: any, policy: RatingBook, id: string): RatingProfile {
 const unrated = (p: RatingProfile | null) => !p || DIMENSIONS.every(d => p.values[d] === null);
 const readProfile = (r: any): RatingProfile => ({reviewedOn: r.reviewed_on, reviewer: r.reviewer, basis: r.basis, evidence: JSON.parse(r.evidence), note: r.note, values: JSON.parse(r.dimension_values)});
 const parse = (r: any): SourceRecord => ({
-  id: r.id, name: r.name, hosts: JSON.parse(r.hosts), urls: JSON.parse(r.urls), mediaTypes: JSON.parse(r.media_types), tasks: JSON.parse(r.tasks), resourceKinds: JSON.parse(r.resource_kinds), deliveries: JSON.parse(r.deliveries),
-  role: r.role, priority: r.priority, access: r.access, engine: r.engine, allowedHosts: JSON.parse(r.allowed_hosts), recipeVersion: r.recipe_version,
+  id: r.id, name: r.name, hosts: JSON.parse(r.hosts), urls: JSON.parse(r.urls), mediaTypes: JSON.parse(r.media_types), forms: JSON.parse(r.forms), general: r.general === 1,
+  priority: r.priority, access: r.access, engine: r.engine, allowedHosts: JSON.parse(r.allowed_hosts), recipeVersion: r.recipe_version,
   verifiedRecipeVersion: r.verified_recipe_version, verifiedOn: r.verified_on, verifiedBy: r.verified_by, verifiedEvidence: r.verified_evidence,
   desiredEnabled: r.desired_enabled === 1, profileConfirmed: r.profile_confirmed === 1, origin: r.origin, note: r.note ?? '', createdAt: r.created_at, updatedAt: r.updated_at,
 });
-const profileOf = (rec: SourceRecord) => ({name: rec.name, mediaTypes: rec.mediaTypes, tasks: rec.tasks, resourceKinds: rec.resourceKinds, deliveries: rec.deliveries, role: rec.role, priority: rec.priority});
+const profileOf = (rec: SourceRecord) => ({name: rec.name, mediaTypes: rec.mediaTypes, forms: rec.forms, general: rec.general, priority: rec.priority});
 
 export class SourceStore {
   app: AppStore; bundle: Bundle;
@@ -105,16 +102,18 @@ export class SourceStore {
       const insert = this.db.prepare(`INSERT OR IGNORE INTO sources(${COLUMNS}) VALUES(${PLACEHOLDERS})`);
       for (const e of catalog.entries.filter((x: any) => x.kind === 'site')) {
         if (!ID.test(e.id) || !e.name || !Array.isArray(e.hosts) || !e.hosts.length || !Array.isArray(e.urls)) throw new Error('invalid catalog site entry: ' + e.id);
-        insert.run(e.id, e.name, JSON.stringify(e.hosts), JSON.stringify(e.urls), JSON.stringify((e.tagHints?.mediaTypes ?? []).filter((m: string) => MEDIA.includes(m))), '[]', '[]', '["page"]', 'resource_candidates', 1000, 'searchable', null, '[]', null, null, null, null, null, 0, 0, 'catalog', typeof e.note === 'string' ? e.note.slice(0, 120) : '', now, now);
+        // Catalog sites are general web leads of unknown form: discoverable without a media type, tagged info until confirmed.
+        insert.run(e.id, e.name, JSON.stringify(e.hosts), JSON.stringify(e.urls), JSON.stringify((e.tagHints?.mediaTypes ?? []).filter((m: string) => MEDIA.includes(m))), '["info"]', 1, 1000, 'searchable', null, '[]', null, null, null, null, null, 0, 0, 'catalog', typeof e.note === 'string' ? e.note.slice(0, 120) : '', now, now);
       }
       if (!first) return;
       for (const s of registry.sources) {
+        if (registry.version !== 3) throw new Error('registry.json must be version 3 (forms tag layer)');
         const recipe = this.bundle.byName.get(s.engine), entry = catalog.entries.find((e: any) => e.id === s.id && e.kind === 'site');
         if (!recipe || !recipe.sourceHosts.every((h: string) => s.allowedHosts.includes(h))) throw new Error('pilot source is not backed by the recipe pack: ' + s.id);
         const hosts: string[] = s.allowedHosts, verifiedOn: string = s.verifiedOn;
         this.db.prepare(`INSERT OR REPLACE INTO sources(${COLUMNS}) VALUES(${PLACEHOLDERS})`).run(
-          s.id, s.name, JSON.stringify(entry?.hosts ?? hosts), JSON.stringify(entry?.urls ?? []), JSON.stringify(s.mediaTypes), JSON.stringify(s.tasks), JSON.stringify(s.resourceKinds), JSON.stringify(s.deliveries),
-          s.role, s.priority, s.access, s.engine, JSON.stringify(hosts), recipe.recipeVersion, recipe.recipeVersion, verifiedOn, 'seed', 'R2d 本地实测登记：sources/registry.json', s.enabled ? 1 : 0, 1, 'registry', typeof s.note === 'string' ? s.note.slice(0, 120) : '', now, now);
+          s.id, s.name, JSON.stringify(entry?.hosts ?? hosts), JSON.stringify(entry?.urls ?? []), JSON.stringify(s.mediaTypes), JSON.stringify(s.forms), s.general ? 1 : 0,
+          s.priority, s.access, s.engine, JSON.stringify(hosts), recipe.recipeVersion, recipe.recipeVersion, verifiedOn, 'seed', 'R2d 本地实测登记：sources/registry.json', s.enabled ? 1 : 0, 1, 'registry', typeof s.note === 'string' ? s.note.slice(0, 120) : '', now, now);
       }
       const put = this.db.prepare('INSERT OR IGNORE INTO source_ratings(source_id,reviewed_on,reviewer,basis,evidence,note,dimension_values,updated_at) VALUES(?,?,?,?,?,?,?,?)');
       for (const [id, p] of Object.entries(this.bundle.seedProfiles)) if (!unrated(p)) put.run(id, p.reviewedOn, p.reviewer, p.basis, JSON.stringify(p.evidence), p.note, JSON.stringify(p.values), now);
@@ -166,7 +165,7 @@ export class SourceStore {
     // Only the ready state schedules: cooling down, pending verification and a closed switch all deny the request.
     return a.state === 'ready' ? {allowed: true, reason: null} : {allowed: false, reason: a.state === 'disabled' ? 'source_disabled' : a.state};
   }
-  private toPilot(rec: SourceRecord): PilotSource {return {id: rec.id, name: rec.name, enabled: true, mediaTypes: rec.mediaTypes, tasks: rec.tasks, resourceKinds: rec.resourceKinds, deliveries: rec.deliveries, priority: rec.priority, access: rec.access, engine: rec.engine!, allowedHosts: rec.allowedHosts, role: rec.role, note: rec.note};}
+  private toPilot(rec: SourceRecord): PilotSource {return {id: rec.id, name: rec.name, enabled: true, mediaTypes: rec.mediaTypes, forms: rec.forms, general: rec.general, priority: rec.priority, access: rec.access, engine: rec.engine!, allowedHosts: rec.allowedHosts, note: rec.note};}
   effectiveSources(instance: Instance | null): PilotSource[] {return this.list(instance).filter(v => v.assessment.state === 'ready').map(v => this.toPilot(v));}
   noteOutcome(id: string, engine: string | null, recipeVersion: string | null, outcome: string) {
     const now = this.now();
@@ -175,10 +174,10 @@ export class SourceStore {
   }
 
   private profileInput(raw: any, bound = true) {
-    // Catalog candidates may carry no capability yet; a bound source must declare at least one media type, task, kind and delivery.
+    // Catalog candidates may carry no capability yet; a bound source must declare at least one media type and one form.
     const min = bound ? 1 : 0;
-    const next = {name: text(raw.name, 80), mediaTypes: list(raw.mediaTypes, MEDIA, min), tasks: list(raw.tasks, TASKS, min), resourceKinds: list(raw.resourceKinds, KINDS, min), deliveries: list(raw.deliveries, DELIVERY_VALUES, min), role: text(raw.role, 40), priority: raw.priority};
-    if (!ROLE.test(next.role) || !Number.isInteger(next.priority) || next.priority < 0 || next.priority > 9999) throw new AppError(400, 'invalid_source');
+    const next = {name: text(raw.name, 80), mediaTypes: list(raw.mediaTypes, MEDIA, min), forms: list(raw.forms, FORMS, min), general: raw.general === true, priority: raw.priority};
+    if (!Number.isInteger(next.priority) || next.priority < 0 || next.priority > 9999) throw new AppError(400, 'invalid_source');
     return next;
   }
   // User-visible hint text (e.g. "register to download for free"); deployer-maintained, plain text only.
@@ -187,11 +186,11 @@ export class SourceStore {
     return raw.trim();
   }
   private writeProfile(id: string, next: ReturnType<SourceStore['profileInput']>, note: string) {
-    this.db.prepare('UPDATE sources SET name=?,media_types=?,tasks=?,resource_kinds=?,deliveries=?,role=?,priority=?,note=?,profile_confirmed=1,updated_at=? WHERE id=?').run(next.name, JSON.stringify(next.mediaTypes), JSON.stringify(next.tasks), JSON.stringify(next.resourceKinds), JSON.stringify(next.deliveries), next.role, next.priority, note, this.now(), id);
+    this.db.prepare('UPDATE sources SET name=?,media_types=?,forms=?,general=?,priority=?,note=?,profile_confirmed=1,updated_at=? WHERE id=?').run(next.name, JSON.stringify(next.mediaTypes), JSON.stringify(next.forms), next.general ? 1 : 0, next.priority, note, this.now(), id);
   }
   update(id: unknown, raw: any, actor: string) {
     const rec = this.need(id);
-    keys(raw, ['name', 'mediaTypes', 'tasks', 'resourceKinds', 'deliveries', 'role', 'priority'], ['note']);
+    keys(raw, ['name', 'mediaTypes', 'forms', 'general', 'priority'], ['note']);
     const next = this.profileInput(raw);
     const nextNote = raw.note !== undefined ? this.noteInput(raw.note) : rec.note;
     this.app.transaction(() => {this.writeProfile(rec.id, next, nextNote); this.log(rec.id, 'profile', actor, profileOf(rec), {...next, note: nextNote});});
@@ -271,7 +270,7 @@ export class SourceStore {
     const instance = this.instance();
     const apply = () => {
       for (const s of raw.sources) {
-        keys(s, ['id', 'name', 'mediaTypes', 'tasks', 'resourceKinds', 'deliveries', 'role', 'priority', 'engine', 'allowedHosts', 'desiredEnabled', 'verification', 'rating', 'updatedAt'], ['note']);
+        keys(s, ['id', 'name', 'mediaTypes', 'forms', 'general', 'priority', 'engine', 'allowedHosts', 'desiredEnabled', 'verification', 'rating', 'updatedAt'], ['note']);
         const rec = this.row(s.id);
         if (!rec) {report.skipped.push({id: String(s.id), reason: 'unknown_source'}); continue;}
         if (typeof s.desiredEnabled !== 'boolean') throw new AppError(400, 'invalid_import');

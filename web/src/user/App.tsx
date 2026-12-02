@@ -10,8 +10,9 @@ import { streamRound } from '@/lib/stream';
 import { historyFor, historySpace } from '@/lib/db';
 import type { History, StoredConversation } from '@/lib/db';
 import type { Bootstrap, Labels, RoundBody, RoundResult, SiteBootstrap } from '@/lib/types';
-import { ALL_MEDIA, MEDIA_LABELS, TASK_LABELS } from '@/lib/types';
+import { ALL_MEDIA, MEDIA_LABELS, FORM_LABELS } from '@/lib/types';
 import { ResultView, resultHeading } from './ResultView';
+import type { SourceInfo } from './ResultView';
 
 type Message =
   | { role: 'user'; content: string }
@@ -19,13 +20,18 @@ type Message =
 type Conversation = Omit<StoredConversation, 'messages'> & { messages: Message[] };
 
 const newId = () => crypto.randomUUID();
-const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaType: null, task: null }, messages: [] });
+const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaType: null, forms: [] }, messages: [] });
 const EXAMPLES = ['帮我找动漫 Frieren 的资源候选', '找游戏 Stardew Valley 的官方入口', '找软件 Blender 的官方网站'];
 const AUTO = 'auto';
 const bare = (c: Conversation): StoredConversation => ({ ...c, messages: c.messages as unknown[] });
-// A round that was still running when the page was reloaded never produced a result.
+// Conversations saved before R3-H carried a task label; it is dropped, and forms default to none.
+const normalizeLabels = (labels: unknown): Labels => {
+  const raw = (labels ?? {}) as { mediaType?: unknown; forms?: unknown };
+  return { mediaType: typeof raw.mediaType === 'string' && raw.mediaType ? raw.mediaType : null, forms: Array.isArray(raw.forms) ? raw.forms.filter((f): f is string => typeof f === 'string').slice(0, 4) : [] };
+};
 const settle = (c: StoredConversation): Conversation => ({
   ...c,
+  labels: normalizeLabels(c.labels),
   messages: (c.messages as Message[]).map(m => (m.role === 'assistant' && m.pending ? { role: 'assistant', content: '页面已刷新，这一轮没有取得结果。', error: 'interrupted' } : m)),
 });
 
@@ -80,8 +86,8 @@ export function UserApp() {
   }, [conversations, loaded]);
 
   const active = conversations.find(c => c.id === activeId) ?? conversations[0] ?? null;
-  const activeLabels: Labels = active?.labels ?? { mediaType: null, task: null };
-  const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, { name: s.name, note: s.note }])), [bootstrap]);
+  const activeLabels: Labels = active?.labels ?? { mediaType: null, forms: [] };
+  const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, { name: s.name, note: s.note, forms: s.forms ?? [] }])), [bootstrap]);
   const access = bootstrap?.access ?? 'public';
   const isAdmin = Boolean(bootstrap?.admin);
   const locked = access === 'admin' && !isAdmin;
@@ -211,7 +217,7 @@ export function UserApp() {
       roundId: newId(),
       messages: [...historyMessages, { role: 'user', content: text }],
       ...(current.labels.mediaType ? { mediaType: current.labels.mediaType } : {}),
-      ...(current.labels.task ? { task: current.labels.task } : {}),
+      ...(current.labels.forms.length ? { forms: current.labels.forms } : {}),
       ...(current.cursor ? { cursor: current.cursor } : {}),
     };
     setInput('');
@@ -350,15 +356,13 @@ export function UserApp() {
                   options={labelOptions(bootstrap.labels.mediaTypes, MEDIA_LABELS, activeLabels.mediaType)}
                   onChange={v => setLabels({ mediaType: v || null })}
                 />
-                <LabelSelect
-                  ariaLabel="目标标签"
-                  value={activeLabels.task ?? ''}
-                  placeholder="目标：自动"
-                  options={labelOptions(bootstrap.labels.tasks, TASK_LABELS, activeLabels.task)}
-                  onChange={v => setLabels({ task: v || null })}
+                <FormPicker
+                  covered={bootstrap.labels.forms}
+                  selected={activeLabels.forms}
+                  onChange={forms => setLabels({ forms })}
                 />
-                {(activeLabels.mediaType || activeLabels.task) && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaType: null, task: null })}><X />清除标签</Button>
+                {(activeLabels.mediaType || activeLabels.forms.length) && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaType: null, forms: [] })}><X />清除标签</Button>
                 )}
               </div>
               {busy ? (
@@ -370,7 +374,7 @@ export function UserApp() {
           </div>
           <p className="mx-auto w-full max-w-3xl mt-2 text-xs text-muted-foreground">
             {site && price > 0 && !isAdmin ? `每轮实际搜索扣 ${price} 积分，未发起搜索的回复不扣积分。` : ''}
-            标签是可选的明确条件，不选时由模型判断。{uncovered.length ? `暂无启用来源覆盖：${uncovered.map(m => MEDIA_LABELS[m]).join('、')}。` : ''}
+            次要标签用于缩小范围（最多 4 个），不选时由模型判断。{uncovered.length ? `暂无启用来源覆盖：${uncovered.map(m => MEDIA_LABELS[m]).join('、')}。` : ''}
             结果是搜索候选；文件、版本和链接有效性尚待核实。
           </p>
         </form>
@@ -382,6 +386,32 @@ export function UserApp() {
 function labelOptions(covered: string[], labels: Record<string, string>, current: string | null) {
   const values = [...new Set([...covered, ...(current ? [current] : [])])];
   return values.map(v => ({ value: v, label: labels[v] ?? v }));
+}
+// Secondary tags narrow the field: at most four forms, offered only when some enabled source carries them.
+const FORM_LIMIT = 4;
+function FormPicker({ covered, selected, onChange }: { covered: string[]; selected: string[]; onChange: (forms: string[]) => void }) {
+  const values = [...new Set([...covered, ...selected])];
+  if (!values.length) return null;
+  const toggle = (form: string) => {
+    if (selected.includes(form)) onChange(selected.filter(f => f !== form));
+    else if (selected.length < FORM_LIMIT) onChange([...selected, form]);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="次要标签">
+      {values.map(form => (
+        <Button
+          key={form}
+          type="button"
+          variant={selected.includes(form) ? 'default' : 'outline'}
+          size="sm"
+          className="h-7 px-2 text-xs"
+          disabled={!selected.includes(form) && selected.length >= FORM_LIMIT}
+          aria-pressed={selected.includes(form)}
+          onClick={() => toggle(form)}
+        >{FORM_LABELS[form] ?? form}</Button>
+      ))}
+    </div>
+  );
 }
 function LabelSelect({ ariaLabel, value, placeholder, options, onChange }: { ariaLabel: string; value: string; placeholder: string; options: SelectOption[]; onChange: (v: string) => void }) {
   return (
@@ -413,7 +443,7 @@ function Welcome({ onPick, price }: { onPick: (text: string) => void; price: num
   );
 }
 
-function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, { name: string; note: string }>; progress: string | null; onRetry: () => void; busy: boolean }) {
+function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, SourceInfo>; progress: string | null; onRetry: () => void; busy: boolean }) {
   if (message.role === 'user') {
     return <div className="flex justify-end"><div className="max-w-[85%] rounded-lg bg-primary text-primary-foreground px-3 py-2 whitespace-pre-wrap">{message.content}</div></div>;
   }

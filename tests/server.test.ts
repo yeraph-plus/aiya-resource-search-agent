@@ -7,7 +7,7 @@ import { CursorCodec } from '../src/cursor.ts';
 import type { Budget } from '../src/budget.ts';
 import type { RoundRequest } from '../src/rounds.ts';
 import type { EventSink } from '../src/agent.ts';
-const request: RoundRequest={roundId:'round-00000001',messages:[{role:'user',content:'Blender'}],task:'official',mediaType:'software'};
+const request: RoundRequest={roundId:'round-00000001',messages:[{role:'user',content:'Blender'}],mediaType:'software'};
 const cursors=new CursorCodec('server test cursor secret');
 async function fixture(round: any = async (_: any,_b: Budget,emit: EventSink) => {emit({stage:'searching',message:'fixture'});return {status:'partial',results:[]};}) {
  const app=createApp({sources:[],readiness:()=>({model:true,search:true}),round,verifyCursor:t=>{const d=cursors.decode(t);return d.ok||d.reason!=='bad_signature';}},{staticDir:null});app.listen(0,'127.0.0.1');await once(app,'listening');const a=app.address() as any;

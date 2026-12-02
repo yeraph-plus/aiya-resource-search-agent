@@ -8,7 +8,7 @@ import { createRuntime } from '../src/runtime.ts';
 import { Budget } from '../src/budget.ts';
 import { SearxngClient, safeQuery } from '../src/searxng.ts';
 import { runtimeConfig } from '../src/settings.ts';
-import { MEDIA, TASKS } from '../src/contracts.ts';
+import { MEDIA, FORMS } from '../src/contracts.ts';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const settings=new URL('../docker/searxng/settings.yml',import.meta.url),manifest=new URL('../docker/searxng/manifest.json',import.meta.url);
@@ -38,9 +38,9 @@ switch(command) {
   case 'list': {
     await withStore(async store => {
       const list=store.sources.list(has('live')?await liveInstance(store):store.sources.instance());
-      const media=flag('media'),task=flag('task'),state=flag('state');
-      if(media&&!MEDIA.includes(media)||task&&!TASKS.includes(task)) throw new Error('unknown media or task');
-      const rows=list.filter(s=>(!media||s.mediaTypes.includes(media))&&(!task||s.tasks.includes(task))&&(!state||s.assessment.state===state));
+      const media=flag('media'),form=flag('form'),state=flag('state');
+      if(media&&!MEDIA.includes(media)||form&&!FORMS.includes(form)) throw new Error('unknown media or form');
+      const rows=list.filter(s=>(!media||s.mediaTypes.includes(media))&&(!form||s.forms.includes(form))&&(!state||s.assessment.state===state));
       if(has('json')) {console.log(JSON.stringify({bundleVersion:store.sources.bundle.version,instance:store.sources.instance(),sources:rows},null,2));return;}
       console.log(`bundle ${store.sources.bundle.version}  instance ${store.sources.instance()?.url??'unchecked'}  ${rows.length} sources`);
       for(const s of rows) console.log([s.id.padEnd(22),s.assessment.state.padEnd(20),(s.desiredEnabled?'on ':'off'),String(s.quality.score).padStart(3),s.quality.status.padEnd(8),(s.engine??'-').padEnd(12),s.name].join(' '));

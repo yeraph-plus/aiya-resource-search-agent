@@ -110,7 +110,7 @@ export async function createRuntime(options: RuntimeOptions = {}) {
   function readiness() {const s=current();return {model:Boolean(s.model),search:Boolean(s.search),modelTemporarilyStopped:Boolean(unbounded||allowance?.uncertain)};}
   function status() {
     const ratings=currentRatings();
-    return {localOnly:true,modelConfigured:readiness().model,modelTemporarilyStopped:readiness().modelTemporarilyStopped,sources:currentSources().filter(s=>s.enabled).map(({id,name,mediaTypes,tasks}) => ({id,name,mediaTypes,tasks,quality:sourceQuality(id,ratings)})),rankingPolicy:RANKING_VERSION,detailFetching:false};
+    return {localOnly:true,modelConfigured:readiness().model,modelTemporarilyStopped:readiness().modelTemporarilyStopped,sources:currentSources().filter(s=>s.enabled).map(({id,name,mediaTypes,forms}) => ({id,name,mediaTypes,forms,quality:sourceQuality(id,ratings)})),rankingPolicy:RANKING_VERSION,detailFetching:false};
   }
   async function searchFor(search: SearchBackendConfig | null) {
     // Every source request passes the gate again: a source closed a moment ago must not be queried, and an engine the

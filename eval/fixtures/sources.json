@@ -5,18 +5,12 @@
     "mediaTypes": [
       "anime"
     ],
-    "tasks": [
-      "identity",
-      "resource",
-      "profile"
-    ],
-    "resourceKinds": [
-      "full_work"
-    ],
-    "deliveries": [
-      "page",
+    "forms": [
+      "info",
+      "full_work",
       "magnet"
     ],
+    "general": false,
     "priority": 1,
     "access": "searchable",
     "engine": "fixture-anime"
@@ -29,16 +23,10 @@
       "film",
       "series"
     ],
-    "tasks": [
-      "resource"
-    ],
-    "resourceKinds": [
+    "forms": [
       "subtitle"
     ],
-    "deliveries": [
-      "page",
-      "official_download"
-    ],
+    "general": false,
     "priority": 2,
     "access": "searchable",
     "engine": "fixture-subtitle"
@@ -51,18 +39,13 @@
       "film",
       "series"
     ],
-    "tasks": [
-      "resource",
-      "discussion"
-    ],
-    "resourceKinds": [
+    "forms": [
       "full_work",
-      "collection"
-    ],
-    "deliveries": [
+      "collection",
       "netdisk",
       "magnet"
     ],
+    "general": false,
     "priority": 3,
     "access": "searchable",
     "engine": "fixture-board"
@@ -73,19 +56,13 @@
     "mediaTypes": [
       "game"
     ],
-    "tasks": [
-      "resource",
-      "profile"
-    ],
-    "resourceKinds": [
+    "forms": [
+      "info",
       "full_work",
       "patch",
       "mod"
     ],
-    "deliveries": [
-      "page",
-      "official_download"
-    ],
+    "general": false,
     "priority": 1,
     "access": "searchable",
     "engine": "fixture-game"
@@ -96,15 +73,11 @@
     "mediaTypes": [
       "anime"
     ],
-    "tasks": [
-      "resource"
-    ],
-    "resourceKinds": [
-      "full_work"
-    ],
-    "deliveries": [
+    "forms": [
+      "full_work",
       "netdisk"
     ],
+    "general": false,
     "priority": 1,
     "access": "searchable",
     "engine": "fixture-disk"
@@ -115,15 +88,11 @@
     "mediaTypes": [
       "anime"
     ],
-    "tasks": [
-      "resource"
-    ],
-    "resourceKinds": [
-      "full_work"
-    ],
-    "deliveries": [
+    "forms": [
+      "full_work",
       "magnet"
     ],
+    "general": false,
     "priority": 0,
     "access": "searchable",
     "engine": "fixture-retired"
@@ -134,15 +103,10 @@
     "mediaTypes": [
       "anime"
     ],
-    "tasks": [
-      "resource"
+    "forms": [
+      "info"
     ],
-    "resourceKinds": [
-      "full_work"
-    ],
-    "deliveries": [
-      "page"
-    ],
+    "general": false,
     "priority": 0,
     "access": "navigation_only"
   }

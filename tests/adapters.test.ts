@@ -8,7 +8,7 @@ import { modelConfig, searchConfig, doctor } from '../src/config.ts';
 import { ModelClient, extractIntent, probeTools, intentMessages, IntentFailure } from '../src/model.ts';
 import { SearxngClient, safeQuery } from '../src/searxng.ts';
 const config={preset:'groq' as const,endpoint:'https://api.groq.example/v1/chat/completions',tokenLimitParam:'max_tokens' as const,key:'FAKE-test-key',model:'fixture-model',jsonMode:'prompt' as const};
-const sample={subject:'星港纪行',mediaTypes:[],task:'resource',resourceKind:'unspecified',constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[],excludedDeliveries:[]},needsClarification:false,claims:[]};
+const sample={subject:'星港纪行',mediaTypes:[],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[]};
 const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
 const completion=(message:unknown)=>({model:'fixture-returned',choices:[{message}],usage:{prompt_tokens:12,completion_tokens:8,total_tokens:20}});
 const fake=(fn:(url:URL,init:RequestInit)=>Response|Promise<Response>)=>(async (url:any,init:RequestInit)=>fn(new URL(url),init)) as typeof fetch;

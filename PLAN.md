@@ -15,6 +15,7 @@
 | R3-E | 应用＋SearXNG 容器发布包、初始化、探活、备份恢复、反代文档 | **基础已交付 2026-12-02**（见下节）；待：容器内实跑验收（空卷首启／升级保留／恢复解密，需 Docker 环境） |
 | R3-F | 两种模式与共享预算的集成、浏览器、容器和受控真实样本验收 | 未开始 |
 | R3-G | 模型服务商通用化（预设模板）、访问三档彻底隐身、SearXNG settings.yml 应用持有、来源备注列 | **基础已交付 2026-12-02**（见下节）；待：模板真实调用验收、容器内回归 |
+| R3-H | 判定链合并：任务/资源种类/交付形式三层并为单一 forms 标签层，取消前台目标与后台角色组，来源增"通用发现源"布尔 | **基础已交付 2026-12-03**（见下节）；待：模型理解 forms 的真实调用验收 |
 
 R3 明确改变的旧方案：用户不再手选来源；来源先按能力过滤后仅按有效人工分排序，旧 priority 不作隐藏权重；首轮取少量站点，继续对话再推进其他站点；全量历史只保存在浏览器，后端仅持久化配置／安全／额度／幂等元数据。R3 实现后才替代当前单源＋一次自动补查的运行方式。
 
@@ -117,6 +118,10 @@ R3 明确改变的旧方案：用户不再手选来源；来源先按能力过�
 ### R3-G 计划与实施（2026-12-02，基础已交付）
 
 应用户四点要求形成计划并当日实施，计划与依据见 [docs/19 下一批计划](docs/19-next-batch-plan.md)。实施要点：G1 模型通用化——`provider` 枚举删除，`preset`＋`endpoint`＋`tokenLimitParam`（max_tokens／max_completion_tokens）取代；内置 9 个 OpenAI 兼容平台模板（NVIDIA NIM／OpenRouter／DeepSeek／SiliconFlow／Moonshot 等，除 Cloudflare `@cf/qwen/qwen3.8-27b` 外**均未实测**）；后台"检查模型连接"按钮（`POST /api/admin/settings/model-check`）；**不做旧配置兼容**（旧 provider 行的模型段读为未配置）。G2 开关关闭＝彻底隐身——后台不渲染 core 选项与主站标签、`site-check` 404、`view().secrets` 不含 siteServiceKey、bootstrap 省略 site 键。G3 settings.yml 应用持有（用户决定）——`SEARXNG_CONFIG_FILE` 指向挂载进 app 与 searxng 两容器的目录；后台"来源"页写入受管块（保留部署侧 secret，首次自动生成随机 secret 存 meta），部署者 `docker compose restart searxng` 应用；线上 compose 增 searxng 注释端口块（默认不映射端口）。G4 来源备注列——schema v4（`note` 列，旧库自动迁移）、后台编辑＋审计＋导出导入、用户结果卡片标签提示（经 bootstrap sources 下发）。测试 138→141。
+
+### R3-H 判定链合并（2026-12-03，基础已交付）
+
+应用户决定把任务/资源种类/交付形式三层判定合并为单一"资源形态"标签层，计划见 [docs/20](docs/20-form-tags-plan.md)。实施要点：`src/contracts.ts` 新增 FORMS 11 词枚举（info/official/full_work/subtitle/patch/mod/collection/play/**magnet 磁力下载含种子**/**netdisk 网盘下载**/store，download 聚合项按用户修订拆为两项）；Intent 删除 `task`/`resourceKind`/`excludedDeliveries` 增 `forms[]`（≤4、需用户证据），理解提示词升 `intent-r3.0`；`selectSources`/`eligibleSources` 硬过滤改为"勾选次要标签时来源须提供所选形态"；`assessHit` 改 `hit.forms`（未知形态不惩罚）；原 role 的两个功能职责（无类型轮次门禁、排序加分）改由来源布尔 `general 通用发现源` 承接（`RANKING_VERSION` 升 source-order-r2）；registry 升 v3（mwmbl general=true、其余按原 deliveries/tasks 换算）；catalog 目录种入默认 `general=1, forms=['info']`；**schema v5 直接重建 sources 表**（用户确认无历史数据保留，DROP 后按新列重建并重种，不做列兼容）。前台：移除目标下拉，类型＋输入＋次要标签多选 chips（≤4，取启用来源 forms 并集），结果卡片徽章展示来源形态；后台：任务/资源种类/交付形式/角色四组并为一个"资源形态"CheckGroup＋通用发现源开关。测试 141 全绿；无头实测前台与后台（旧目标下拉消失、新表单就位、0 CSP 违规）；dev 本地 v4 库已实测 DROP 重建重种路径。待：模型理解 forms 的真实调用验收、容器内回归。
 
 ## R2d 来源评分与排序（历史记录，2026-11-30）
 

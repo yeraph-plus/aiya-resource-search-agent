@@ -12,12 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageFor } from '@/lib/api';
 import type { CheckReport, ProbeResult, SearxngConfigView, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
+import { FORM_LABELS } from '@/lib/types';
 
 export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件' };
-const TASK: Record<string, string> = { identity: '识别', resource: '资源', official: '官方入口', profile: '资料', discussion: '讨论' };
-const KIND: Record<string, string> = { full_work: '完整作品', subtitle: '字幕', patch: '补丁', mod: '模组', collection: '合集' };
-const DELIVERY: Record<string, string> = { page: '网页', play: '在线播放', magnet: '磁力', torrent: '种子', netdisk: '网盘', purchase: '购买', official_download: '官方下载', store: '商店' };
-const ROLES = ['resource_candidates', 'official_store', 'web_discovery', 'database', 'community'];
+const FORM: Record<string, string> = FORM_LABELS;
 const STATE: Record<SourceState, string> = { catalog_only: '仅目录', recipe_pending: '待适配', engine_missing: '实例缺引擎', verification_pending: '待核验', ready: '可用', cooling_down: '冷却中', disabled: '已关闭' };
 const STATE_BADGE: Record<SourceState, 'default' | 'secondary' | 'destructive' | 'outline'> = { catalog_only: 'outline', recipe_pending: 'outline', engine_missing: 'destructive', verification_pending: 'secondary', ready: 'default', cooling_down: 'destructive', disabled: 'outline' };
 const DETAIL: Record<string, string> = { no_binding: '尚未绑定引擎配方', not_in_pack: '配方包中没有该引擎', recipe_changed: '配方已更新，需要重新核验', not_checked: '尚未检查实例注册情况', not_registered: '实例未注册该引擎', unverified: '尚未通过探针核验', recent_failures: '近期连续失败，暂缓调度' };
@@ -258,15 +256,18 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-4">
               <div className="space-y-2"><Label>展示名</Label><Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></div>
-              <div className="space-y-2"><Label>角色</Label><Select value={profile.role} onValueChange={v => setProfile({ ...profile, role: v })} options={[...new Set([...ROLES, profile.role])].map(r => ({ value: r, label: r }))} /></div>
+              <div className="space-y-2">
+                <Label>通用发现源</Label>
+                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={profile.general} onCheckedChange={c => setProfile({ ...profile, general: c === true })} />未选类型时参与搜索的通用网页来源</label>
+                <p className="text-xs text-muted-foreground">用户没有选择类型标签时，只有勾选此项的来源会被查询。</p>
+              </div>
               <div className="space-y-2"><Label>排序优先级（0～9999，小者在前；R3-C 起只按人工分排序）</Label><Input className="w-32" value={String(profile.priority)} onChange={e => setProfile({ ...profile, priority: Number(e.target.value) })} /></div>
               <div className="space-y-2"><Label>用户备注</Label><Input value={profile.note} maxLength={120} onChange={e => setProfile({ ...profile, note: e.target.value })} placeholder="例如：注册登录后可免费下载" /><p className="text-xs text-muted-foreground">展示在用户结果卡片上的提示标签；留空不显示。</p></div>
             </div>
             <div className="space-y-3">
               <CheckGroup title="媒体类型" options={MEDIA} value={profile.mediaTypes} onChange={v => setProfile({ ...profile, mediaTypes: v })} />
-              <CheckGroup title="任务" options={TASK} value={profile.tasks} onChange={v => setProfile({ ...profile, tasks: v })} />
-              <CheckGroup title="资源种类" options={KIND} value={profile.resourceKinds} onChange={v => setProfile({ ...profile, resourceKinds: v })} />
-              <CheckGroup title="交付形式" options={DELIVERY} value={profile.deliveries} onChange={v => setProfile({ ...profile, deliveries: v })} />
+              <CheckGroup title="资源形态" options={FORM} value={profile.forms} onChange={v => setProfile({ ...profile, forms: v })} />
+              <p className="text-xs text-muted-foreground">原任务、资源种类、交付形式三层判定已合并为这一层标签；用户勾选次要标签时，只查询提供所选形态的来源。</p>
             </div>
             <div className="md:col-span-2"><Button size="sm" disabled={busy} onClick={() => { void saveProfile(); }}>保存站点资料</Button><span className="ml-3 text-xs text-muted-foreground">保存后该来源标记为“待适配”，直到有可用配方并完成核验。</span></div>
           </div>
@@ -344,7 +345,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
   );
 }
 
-function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], tasks: [...s.tasks], resourceKinds: [...s.resourceKinds], deliveries: [...s.deliveries], role: s.role, priority: s.priority, note: s.note }; }
+function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], forms: [...s.forms], general: s.general, priority: s.priority, note: s.note }; }
 function fromRating(r: { values: Record<string, number | null> } | null): RatingDraft { return Object.fromEntries(DIMENSIONS.map(d => [d, r?.values[d] ?? null])); }
 function CheckGroup({ title, options, value, onChange }: { title: string; options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
   return (

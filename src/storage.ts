@@ -122,14 +122,18 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
   const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>4)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>5)throw new Error('database version is newer than this app');
+    // Schema v5 replaces the task/resourceKind/delivery/role columns with the single forms tag layer plus a
+    // general-discovery flag. There is no legacy data to keep: pre-v5 source tables are rebuilt and reseeded.
+    // The rebuild happens before the CREATE block below, so both fresh and old databases end up with the new shape.
+    if (version<5) db.exec('DROP TABLE IF EXISTS sources;');
     db.exec(`CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS meta(name TEXT PRIMARY KEY,value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS admin(id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL,password_hash TEXT NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,expires INTEGER NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,since INTEGER NOT NULL,attempts INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,tasks TEXT NOT NULL,resource_kinds TEXT NOT NULL,deliveries TEXT NOT NULL,role TEXT NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,forms TEXT NOT NULL,general INTEGER NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,note TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS source_ratings(source_id TEXT PRIMARY KEY,reviewed_on TEXT NOT NULL,reviewer TEXT NOT NULL,basis TEXT NOT NULL,evidence TEXT NOT NULL,note TEXT NOT NULL,dimension_values TEXT NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS source_audit(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,at INTEGER NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,before TEXT NOT NULL,after TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS source_audit_source ON source_audit(source_id,id);
@@ -137,10 +141,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE INDEX IF NOT EXISTS source_health_source ON source_health(source_id,id);
       CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY,owner TEXT NOT NULL,round_id TEXT NOT NULL,fingerprint TEXT NOT NULL,state TEXT NOT NULL,charge TEXT NOT NULL,price INTEGER NOT NULL,balance INTEGER,dedupe TEXT,settings_version INTEGER,attempts INTEGER NOT NULL,trace_id TEXT,sources TEXT,used TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);`);
-    // Schema v4 adds the user-visible source note. Old databases migrate in place; fresh ones ALTER too
-    // because the CREATE TABLE above intentionally omits the column.
-    if (version<4) db.exec("ALTER TABLE sources ADD COLUMN note TEXT NOT NULL DEFAULT '';");
-    db.exec('PRAGMA user_version=4;');
+    db.exec('PRAGMA user_version=5;');
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));
