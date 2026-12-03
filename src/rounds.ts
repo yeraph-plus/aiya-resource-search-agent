@@ -14,7 +14,7 @@ import type { EventSink, Observation, PilotSource, Review, SearchReply } from '.
 import type { CursorCodec } from './cursor.ts';
 import { AppError, DEFAULT_SITES_PER_ROUND, MAX_SITES_PER_ROUND } from './settings.ts';
 
-export type RoundRequest = {roundId: string; messages: Message[]; mediaType?: string; forms?: string[]; cursor?: string};
+export type RoundRequest = {roundId: string; messages: Message[]; mediaTypes?: string[]; forms?: string[]; cursor?: string};
 export type AttemptStatus = 'succeeded' | 'empty' | 'failed' | 'attempted';
 export type Attempt = {sourceId: string; status: AttemptStatus};
 // queried: every source already asked for this target. A failed source stays failed until an explicit retry.
@@ -35,15 +35,15 @@ const STATUS: AttemptStatus[] = ['succeeded', 'empty', 'failed', 'attempted'];
 export function validateRound(raw: any, sources: PilotSource[], cursorAccepted: (token: string) => boolean = () => true): RoundRequest {
   const invalid = (): never => {throw new Error('invalid round');};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) invalid();
-  if (Object.keys(raw).some(k => !['roundId', 'messages', 'mediaType', 'forms', 'cursor'].includes(k)) || typeof raw.roundId !== 'string' || !ROUND_ID.test(raw.roundId)) invalid();
+  if (Object.keys(raw).some(k => !['roundId', 'messages', 'mediaTypes', 'forms', 'cursor'].includes(k)) || typeof raw.roundId !== 'string' || !ROUND_ID.test(raw.roundId)) invalid();
   if (!Array.isArray(raw.messages) || !raw.messages.length || raw.messages.length > 20 || raw.messages.at(-1)?.role !== 'user') invalid();
   if (raw.messages.some((m: any) => !m || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some(k => !['role', 'content'].includes(k)) || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim())) invalid();
   if (raw.messages.reduce((n: number, m: Message) => n + m.content.length, 0) > 12000) invalid();
-  if (raw.mediaType !== undefined && raw.mediaType !== '' && !MEDIA.includes(raw.mediaType)) invalid();
+  if (raw.mediaTypes !== undefined && (!Array.isArray(raw.mediaTypes) || raw.mediaTypes.length > MEDIA.length || new Set(raw.mediaTypes).size !== raw.mediaTypes.length || raw.mediaTypes.some((t: unknown) => typeof t !== 'string' || !MEDIA.includes(t)))) invalid();
   if (raw.forms !== undefined && (!Array.isArray(raw.forms) || raw.forms.length > 4 || new Set(raw.forms).size !== raw.forms.length || raw.forms.some((f: unknown) => typeof f !== 'string' || !FORMS.includes(f)))) invalid();
   if (raw.cursor !== undefined && raw.cursor !== '' && (typeof raw.cursor !== 'string' || !cursorAccepted(raw.cursor))) throw new AppError(400, 'invalid_cursor');
   // Labels are optional explicit conditions; no source switch, price or identity may be submitted.
-  return {roundId: raw.roundId, messages: raw.messages, ...(raw.mediaType ? {mediaType: raw.mediaType} : {}), ...(raw.forms?.length ? {forms: raw.forms} : {}), ...(raw.cursor ? {cursor: raw.cursor} : {})};
+  return {roundId: raw.roundId, messages: raw.messages, ...(raw.mediaTypes?.length ? {mediaTypes: [...new Set(raw.mediaTypes)] as string[]} : {}), ...(raw.forms?.length ? {forms: raw.forms} : {}), ...(raw.cursor ? {cursor: raw.cursor} : {})};
 }
 
 const strip = (text: string) => text.normalize('NFKC').replace(/[\s\p{P}\p{S}]+/gu, '');
@@ -127,7 +127,7 @@ export async function runRound(raw: unknown, deps: RoundDeps, budget: Budget, em
       try {
         intent = validateIntent(await deps.extract(request.messages, budget), request.messages);
         // Labels are explicit user conditions; they win over what the model inferred for these two fields.
-        if (request.mediaType) intent.mediaTypes = [request.mediaType];
+        if (request.mediaTypes?.length) intent.mediaTypes = [...request.mediaTypes];
         if (request.forms?.length) intent.forms = [...request.forms];
       } catch {if (budget.signal.aborted) throw budget.signal.reason;return finish({status: 'unavailable', reason: 'model_unavailable'});}
       const known = new Set(deps.sources.map(s => s.id));

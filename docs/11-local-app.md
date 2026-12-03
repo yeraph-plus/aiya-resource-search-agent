@@ -66,7 +66,7 @@ npm run dev
 | web/ | 输入、关键词条件、阶段反馈、候选卡、新对话、停止和失败提示 |
 | scripts/run-app-samples.ts | 固定样本执行，标题子串相关仅作初筛 |
 
-请求包含 mode（model／keyword）、messages（最后一条须为 user）；关键词可附 mediaType、task 和 sourceId。不能传 system 消息，最多20条消息／12000字符，请求体上限60000字节。
+请求包含 mode（model／keyword）、messages（最后一条须为 user）；关键词可附 mediaTypes（数组）、forms 和 sourceId。不能传 system 消息，最多20条消息／12000字符，请求体上限60000字节。
 
 结果含 traceId、意图、候选、任务、失败概况、调用计数、停止原因、耗时与 candidatePolicy=list_variants。reviewStatus 为 not_run／accepted／fallback；accepted 只证明结构与引用被程序接受，语义正确率另评。旧两条智能报告无该字段，保留 not_recorded，不追补推测值。
 

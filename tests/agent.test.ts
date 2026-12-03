@@ -5,7 +5,7 @@ import { Budget } from '../src/budget.ts';
 import { runAgent, validateRequest, validateReview, validPublicLink } from '../src/agent.ts';
 import type { AgentRequest, Dependencies, PilotSource } from '../src/agent.ts';
 const sources=JSON.parse(await readFile(new URL('../sources/registry.json',import.meta.url),'utf8')).sources as PilotSource[];
-const request=(extra: Partial<AgentRequest> = {}): AgentRequest => ({mode:'keyword',messages:[{role:'user',content:'Frieren'}],mediaType:'anime',...extra});
+const request=(extra: Partial<AgentRequest> = {}): AgentRequest => ({mode:'keyword',messages:[{role:'user',content:'Frieren'}],mediaTypes:['anime'],...extra});
 const obs=(engine: string,title='Frieren',url='https://nyaa.si/view/123') => ({id:'fixture-'+engine,title,url,snippet:'Frieren / 葬送的芙莉莲',engines:[engine],level:'search_snippet',match:'candidate'});
 const reply=(results: any[] = []) => ({status:results.length?'observed':'empty',results,failures:[],observedCount:results.length,cropped:false});
 function backend(fn: (id: string,q: string) => any) {return async (source: PilotSource,q: string,b: Budget) => {b.reserveSearch([source.engine],q);return fn(source.id,q);};}
@@ -28,12 +28,12 @@ test('out-of-scope and private result links are rejected rather than displayed o
 });
 test('invalid model review cannot inject citations or execute a fabricated expansion',async()=>{
  const b=new Budget(),calls:string[]=[];
- // mediaType:'' keeps the label unset so the model intent routes to the general source.
- try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async(_,b)=>{b.reserve('model');return intent();},search:backend((id,q)=>{calls.push(q);return reply([obs(id,'Frieren','https://example.org/work')]);}),review:async(_intent,_observations,b)=>{b.reserve('model');return {relevantIds:['invented'],expansion:{query:'fabricated',observationId:'invented',quote:'fabricated'}};}},b);assert.equal(calls.length,1);assert.equal(r.results.length,1);assert.equal(r.used.model,2);assert.equal(r.reviewStatus,'fallback');}finally{b.close();}
+ // mediaTypes:[] keeps the label unset so the model intent routes to the general source.
+ try {const r=await runAgent(request({mode:'model',mediaTypes:[]}),{sources,extract:async(_,b)=>{b.reserve('model');return intent();},search:backend((id,q)=>{calls.push(q);return reply([obs(id,'Frieren','https://example.org/work')]);}),review:async(_intent,_observations,b)=>{b.reserve('model');return {relevantIds:['invented'],expansion:{query:'fabricated',observationId:'invented',quote:'fabricated'}};}},b);assert.equal(calls.length,1);assert.equal(r.results.length,1);assert.equal(r.used.model,2);assert.equal(r.reviewStatus,'fallback');}finally{b.close();}
 });
 test('one literal alias expansion reuses the selected source and preserves new results',async()=>{
  const b=new Budget(),calls:string[]=[];
- try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async()=>intent(),search:backend((id,q)=>{calls.push(q);return reply([obs(id,q,q==='Frieren'?'https://example.org/one':'https://example.org/two')]);}),review:async(_,observations)=>({relevantIds:[],expansion:{query:'葬送的芙莉莲',observationId:observations[0].id,quote:'葬送的芙莉莲'}})},b);assert.deepEqual(calls,['Frieren','葬送的芙莉莲']);assert.ok(r.results.some(hit=>hit.url==='https://example.org/two'));assert.equal(r.results.length,2);assert.equal(r.reviewStatus,'accepted');assert.equal(r.used.search,2);}finally{b.close();}
+ try {const r=await runAgent(request({mode:'model',mediaTypes:[]}),{sources,extract:async()=>intent(),search:backend((id,q)=>{calls.push(q);return reply([obs(id,q,q==='Frieren'?'https://example.org/one':'https://example.org/two')]);}),review:async(_,observations)=>({relevantIds:[],expansion:{query:'葬送的芙莉莲',observationId:observations[0].id,quote:'葬送的芙莉莲'}})},b);assert.deepEqual(calls,['Frieren','葬送的芙莉莲']);assert.ok(r.results.some(hit=>hit.url==='https://example.org/two'));assert.equal(r.results.length,2);assert.equal(r.reviewStatus,'accepted');assert.equal(r.used.search,2);}finally{b.close();}
 });
 test('review expansion requires exact quote provenance and cannot introduce tool control syntax',()=>{
  const o=obs('nyaa');
@@ -45,13 +45,13 @@ test('caller cancellation aborts an in-flight source and is distinct from not fo
 });
 test('deadline during model review preserves observed cards as partial',async()=>{
  const b=new Budget({totalMs:50});
- try {const r=await runAgent(request({mode:'model',mediaType:''}),{sources,extract:async()=>intent(),search:backend(id=>reply([obs(id,'Frieren','https://example.org/work')])),review:async(_source,_query,budget)=>new Promise((_,reject)=>budget.signal.addEventListener('abort',()=>reject(budget.signal.reason),{once:true}))},b);assert.equal(r.status,'partial');assert.equal(r.reason,'budget_exhausted');assert.equal(r.results.length,1);}finally{b.close();}
+ try {const r=await runAgent(request({mode:'model',mediaTypes:[]}),{sources,extract:async()=>intent(),search:backend(id=>reply([obs(id,'Frieren','https://example.org/work')])),review:async(_source,_query,budget)=>new Promise((_,reject)=>budget.signal.addEventListener('abort',()=>reject(budget.signal.reason),{once:true}))},b);assert.equal(r.status,'partial');assert.equal(r.reason,'budget_exhausted');assert.equal(r.results.length,1);}finally{b.close();}
 });
 test('source failure followed by empty does not become a claim of absence',async()=>{
  const b=new Budget();try{const r=await runAgent(request(),{sources,search:backend(id=>{if(id==='nyaa')throw new Error('unavailable');return reply();})},b);assert.equal(r.status,'unavailable');assert.equal(r.reason,'providers_unavailable');assert.equal(r.tasks.length,2);}finally{b.close();}
 });
 test('unknown media routes to discovery rather than probing every specialized source',async()=>{
- const b=new Budget(),calls:string[]=[];try{await runAgent(request({mediaType:''}),{sources,search:backend(id=>{calls.push(id);return reply();})},b);assert.deepEqual(calls,['mwmbl']);}finally{b.close();}
+ const b=new Budget(),calls:string[]=[];try{await runAgent(request({mediaTypes:[]}),{sources,search:backend(id=>{calls.push(id);return reply();})},b);assert.deepEqual(calls,['mwmbl']);}finally{b.close();}
 });
 test('failed model understanding stops after one attempt and leaves keyword fallback to an explicit user action',async()=>{
  const b=new Budget();let searches=0;try{const r=await runAgent(request({mode:'model'}),{sources,extract:async()=>{throw new Error('timeout');},search:backend(()=>{searches++;return reply();})},b);assert.equal(r.reason,'model_unavailable');assert.equal(searches,0);}finally{b.close();}
@@ -72,13 +72,13 @@ test('model mode keeps the general-discovery gate and explicit labels override t
   assert.deepEqual(calls,['mwmbl']);
   // Explicit labels win over what the model inferred: anime+subtitle routes to nyaa, never to the general source.
   const inferred=intent({mediaTypes:['game'],forms:['official'],claims:[{field:'mediaTypes',userTurn:0,quote:'Frieren'},{field:'forms',userTurn:0,quote:'Frieren'}]});
-  await runAgent({mode:'model',messages:[{role:'user',content:'Frieren'}],mediaType:'anime',forms:['subtitle']},{sources,extract:async()=>inferred,search:backend(id=>{calls.push(id);return reply([obs(id,'Frieren','https://nyaa.si/view/1')]);})},b);
+  await runAgent({mode:'model',messages:[{role:'user',content:'Frieren'}],mediaTypes:['anime'],forms:['subtitle']},{sources,extract:async()=>inferred,search:backend(id=>{calls.push(id);return reply([obs(id,'Frieren','https://nyaa.si/view/1')]);})},b);
   assert.deepEqual(calls,['mwmbl','nyaa']);
  }finally{b.close();}
 });
 
 test('exact title is placed before sequels while retaining variants as unverified candidates',async()=>{
- const b=new Budget();try{const r=await runAgent(request({mediaType:'game',messages:[{role:'user',content:'Hades'}]}),{sources,search:backend(()=>reply([obs('steam','Hades II','https://store.steampowered.com/app/2'),obs('steam','Hades','https://store.steampowered.com/app/1')]))},b);assert.equal(r.results[0].title,'Hades');assert.equal(r.results[1].title,'Hades II');assert.ok(r.results.every((r:any)=>r.match==='candidate'));}finally{b.close();}
+ const b=new Budget();try{const r=await runAgent(request({mediaTypes:['game'],messages:[{role:'user',content:'Hades'}]}),{sources,search:backend(()=>reply([obs('steam','Hades II','https://store.steampowered.com/app/2'),obs('steam','Hades','https://store.steampowered.com/app/1')]))},b);assert.equal(r.results[0].title,'Hades');assert.equal(r.results[1].title,'Hades II');assert.ok(r.results.every((r:any)=>r.match==='candidate'));}finally{b.close();}
 });
 test('duplicate pages from two searches preserve source observations instead of inventing independent evidence',async()=>{
  const b=new Budget();try{const r=await runAgent(request(),{sources,search:backend(id=>reply([obs(id,'Other title','https://nyaa.si/view/1')]))},b);assert.equal(r.results.length,1);assert.deepEqual(new Set(r.results[0].observations?.map(o=>o.sourceId)),new Set(['nyaa','mwmbl']));}finally{b.close();}
@@ -92,22 +92,22 @@ test('review prioritization retains homonyms, sequels, soundtracks and editions 
 });
 test('software resources use one custom small-site engine and expand only once when empty',async()=>{
  const b=new Budget(),calls:string[]=[];try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'}, {sources,search:backend(id=>{calls.push(id);return id==='down423'?reply():reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software']}, {sources,search:backend(id=>{calls.push(id);return id==='down423'?reply():reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
   assert.deepEqual(calls,['down423','ghxi']);assert.equal(r.results[0].sourceId,'ghxi');assert.equal(r.used.search,2);assert.equal(r.used.model,0);
  }finally{b.close();}
 });
 test('explicit small-site scope stays on that site and a requested form skips sources without it',async()=>{
  const b=new Budget(),calls:string[]=[];try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',sourceId:'ghxi'}, {sources,search:backend(id=>{calls.push(id);return reply();})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software'],sourceId:'ghxi'}, {sources,search:backend(id=>{calls.push(id);return reply();})},b);
   assert.deepEqual(calls,['ghxi']);assert.equal(r.status,'not_found');
  }finally{b.close();}
- const other=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',forms:['info']}, {sources,search:backend(id=>{assert.equal(id,'mwmbl');return reply();})},other);assert.equal(r.tasks.length,1);}finally{other.close();}
- const third=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software',forms:['netdisk']}, {sources,search:backend(()=>reply())},third);assert.equal(r.status,'unavailable');}finally{third.close();}
+ const other=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software'],forms:['info']}, {sources,search:backend(id=>{assert.equal(id,'mwmbl');return reply();})},other);assert.equal(r.tasks.length,1);}finally{other.close();}
+ const third=new Budget();try{const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software'],forms:['netdisk']}, {sources,search:backend(()=>reply())},third);assert.equal(r.status,'unavailable');}finally{third.close();}
 });
 
 test('candidate ties preserve initial source positions after expansion and expose the eight-card limit',async()=>{
  const b=new Budget();try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'}, {sources,search:backend(id=>reply(Array.from({length:8},(_,i)=>obs(id==='down423'?'aiya423down':'aiyaghxi','Other version '+i,id==='down423'?'https://www.423down.com/'+i+'.html':'https://www.ghxi.com/'+i+'.html'))))},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software']}, {sources,search:backend(id=>reply(Array.from({length:8},(_,i)=>obs(id==='down423'?'aiya423down':'aiyaghxi','Other version '+i,id==='down423'?'https://www.423down.com/'+i+'.html':'https://www.ghxi.com/'+i+'.html'))))},b);
   assert.deepEqual(r.tasks.map(t=>t.sourceId),['down423','ghxi']);
   assert.equal(r.results[0].sourceId,'down423');assert.equal(r.results[0].ranking.sourcePosition,0);
   assert.deepEqual(r.candidateCounts,{retainedUnique:16,displayed:8,omittedByDisplayLimit:8});
@@ -126,7 +126,7 @@ test('agent applies dated source ratings to selection and returns the same quali
  const ratings=JSON.parse(await readFile(new URL('../sources/ratings.json',import.meta.url),'utf8'));
  const profile=ratings.profiles.ghxi;profile.reviewedOn='2026-11-30';profile.reviewer='synthetic test';profile.basis='sample';profile.evidence=['synthetic fixture; not a site assessment'];for(const key of Object.keys(profile.values))profile.values[key]=2;
  const b=new Budget();try{
-  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaType:'software'},{sources,ratings,rankingDay:'2026-11-30',search:backend(id=>{assert.equal(id,'ghxi');return reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
+  const r=await runAgent({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],mediaTypes:['software']},{sources,ratings,rankingDay:'2026-11-30',search:backend(id=>{assert.equal(id,'ghxi');return reply([obs('aiyaghxi','7-Zip','https://www.ghxi.com/7zip.html')]);})},b);
   assert.equal(r.tasks.length,1);assert.equal(r.sourceOrder[0].sourceId,'ghxi');assert.equal(r.results[0].ranking.sourceQuality.score,100);assert.equal(r.results[0].ranking.sourceQuality.status,'rated');
  }finally{b.close();}
 });

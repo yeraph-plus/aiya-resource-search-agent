@@ -37,7 +37,7 @@ function fakeSearxng(registered: string[], answers: Record<string, {url: string;
   return {fetcher,calls,hook:(fn: (engine: string) => void)=>{afterRequest=fn;}};
 }
 const runtimeFor=(s: Sandbox, fetcher: typeof fetch, base='http://searxng.test/') => createRuntime({snapshot:()=>({model:null,search:{base:new URL(base),engines:[],language:'auto',timeoutMs:3000},modelTimeoutMs:1000}),fetcher,sources:s.sources});
-const keyword=(mediaType?: string, sourceId?: string): AgentRequest=>({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],...(mediaType?{mediaType}:{}),...(sourceId?{sourceId}:{})});
+const keyword=(mediaTypes?: string[], sourceId?: string): AgentRequest=>({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],...(mediaTypes?.length?{mediaTypes}:{}),...(sourceId?{sourceId}:{})});
 const silence: EventSink=()=>{};
 
 test('first boot seeds 155 catalog candidates and the five pilot sources; nothing is rated and old scores are not imported',async()=>{
@@ -195,7 +195,7 @@ test('the runtime reads the table on every round: a source closed mid-round is n
     assert.deepEqual(runtime.sources().map(x=>x.id),[],'before the first discovery nothing is executable');
     // Close the second software source right after the first one answered, before the next source is scheduled.
     fake.hook(engine=>{if(engine==='aiya423down')s.sources.setEnabled('ghxi',{enabled:false},'admin');});
-    const result=await runtime.run(keyword('software'),new Budget({totalMs:5000}),silence) as {status: string;reason: string;tasks: {sourceId: string;status: string}[];failures: {sourceId: string;kind: string}[]};
+    const result=await runtime.run(keyword(['software']),new Budget({totalMs:5000}),silence) as {status: string;reason: string;tasks: {sourceId: string;status: string}[];failures: {sourceId: string;kind: string}[]};
     assert.deepEqual(fake.calls,['aiya423down'],'the closed source received no request');
     assert.deepEqual(result.failures.map(f=>f.sourceId+':'+f.kind),['ghxi:source_disabled']);
     assert.equal(result.status,'unavailable');assert.equal(result.reason,'providers_unavailable');
@@ -207,7 +207,7 @@ test('the runtime reads the table on every round: a source closed mid-round is n
     const probe=await missing.probe('ghxi','7-Zip') as {status: string;reason: string|null};
     assert.deepEqual([probe.status,probe.reason],['failed','engine_missing']);
     assert.equal(s.sources.get('ghxi',s.sources.instance()).assessment.state,'engine_missing');
-    await assert.rejects(missing.run(keyword('software','ghxi'),new Budget({totalMs:5000}),silence),/unknown source/);
+    await assert.rejects(missing.run(keyword(['software'],'ghxi'),new Budget({totalMs:5000}),silence),/unknown source/);
     assert.equal(s.sources.health('ghxi')[0]!.outcome,'engine_missing');
     const ok=await runtime.probe('steam','Portal 2') as {status: string;observedCount: number};
     assert.deepEqual([ok.status,ok.observedCount],['verified',1]);

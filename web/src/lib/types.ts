@@ -56,9 +56,9 @@ export type SettingsSave = { expectedVersion: number; settings: Settings; secret
 export type SessionView = { username: string; csrfToken: string };
 
 // Labels are optional explicit conditions next to the input; unset means the model decides.
-export type Labels = { mediaType: string | null; forms: string[] };
+export type Labels = { mediaTypes: string[]; forms: string[] };
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
-export type RoundBody = { roundId: string; messages: ChatMessage[]; mediaType?: string; forms?: string[]; cursor?: string };
+export type RoundBody = { roundId: string; messages: ChatMessage[]; mediaTypes?: string[]; forms?: string[]; cursor?: string };
 export type Attempt = { sourceId: string; status: 'succeeded' | 'empty' | 'failed' | 'attempted' };
 export type Progress = { state: 'first' | 'continued' | 'adjusted' | 'reset'; queried: Attempt[]; total: number; remaining: number; exhausted: boolean; resetReason: string | null };
 export type Ranking = { titleMatch: 'exact' | 'contains' | 'other'; modelRelevant: boolean; sourceQuality: { status: string; score: number; coverage: number } };

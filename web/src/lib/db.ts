@@ -8,7 +8,7 @@ export type StoredConversation = {
   createdAt: number;
   updatedAt: number;
   cursor: string | null;
-  labels: { mediaType: string | null; forms: string[] };
+  labels: { mediaTypes: string[]; forms: string[] };
   messages: unknown[];
 };
 

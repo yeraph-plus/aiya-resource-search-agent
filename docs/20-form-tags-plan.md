@@ -111,3 +111,15 @@ store       商店页面      （原 purchase/store）
 ## 8. 涉及文件清单
 
 `src/contracts.ts`、`src/core.ts`、`src/agent.ts`、`src/ranking.ts`、`src/source-store.ts`、`src/storage.ts`、`src/server.ts`、`sources/registry.json`、`web/src/lib/types.ts`、`web/src/lib/api.ts`、`web/src/user/App.tsx`、`web/src/user/ResultView.tsx`、`web/src/admin/Sources.tsx`、`tests/*`（约 8 个文件）、`docs/02-product.md`、`docs/04-routing.md`、README 索引。
+
+## 9. R3-I：前台 sidebar-03 改版 + 类型多选（2026-12-03 交付）
+
+后台 `RoundRequest`／`AgentRequest` 的 `mediaType`（单值）改为 `mediaTypes`（数组，逐项 ∈ MEDIA、去重、空数组视为未选），标签覆盖语义不变（显式标签整体替换 intent.mediaTypes）。
+
+前台按 shadcn sidebar-03 重写：
+- 左侧 Sidebar：仅 logo（Compass 图标）+ 站点标题 + 副标题"资源搜索助手"，下方为会话列表（新建对话为组操作 +）；底部保留 IndexedDB 说明与清空入口。
+- 顶部导航：SidebarTrigger（折叠/展开）+ 分隔线 + 当前对话标题（摘要）；右侧登录主站图标（core 模式）与管理后台图标，均带 Tooltip。
+- 主区：新对话时输入框居中，类型选择为**多选 tab 标签**（ToggleGroup multiple，可选项 = bootstrap labels.mediaTypes）置于输入框上方；已有消息时输入框固定底部。次要标签行沿用（上限 4）。
+- 本地会话 labels 形状改为 `{mediaTypes: string[], forms: string[]}`，读取时兼容旧单值 mediaType；RoundBody 改发 `mediaTypes`。
+- 新增 shadcn 零件：sidebar、sheet、toggle-group、toggle（shadcn CLI，radix-nova）；TooltipProvider 需在应用层显式包（新版 sidebar 不内置）。
+- 验收：`npm run check` 全绿；无头 Chrome 实测（桌面折叠/恢复、移动抽屉、类型双选 data-state=on×2、0 CSP 违规）。rsa-deploy 容器 v4→v5 重建验证仍待 Docker。

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanelLeft, Plus, RotateCcw, Send, Square, Trash2, X, Settings, LogIn } from 'lucide-react';
+import { Compass, LogIn, Plus, RotateCcw, Send, ShieldCheck, Square, Trash2, UserRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Select } from '@/components/ui/select';
-import type { SelectOption } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { SidebarProvider, Sidebar, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel, SidebarInset, SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { api, messageFor, ApiError } from '@/lib/api';
 import { streamRound } from '@/lib/stream';
 import { historyFor, historySpace } from '@/lib/db';
@@ -20,14 +22,17 @@ type Message =
 type Conversation = Omit<StoredConversation, 'messages'> & { messages: Message[] };
 
 const newId = () => crypto.randomUUID();
-const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaType: null, forms: [] }, messages: [] });
+const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaTypes: [], forms: [] }, messages: [] });
 const EXAMPLES = ['帮我找动漫 Frieren 的资源候选', '找游戏 Stardew Valley 的官方入口', '找软件 Blender 的官方网站'];
-const AUTO = 'auto';
+const SITE_SUBTITLE = '资源搜索助手';
 const bare = (c: Conversation): StoredConversation => ({ ...c, messages: c.messages as unknown[] });
-// Conversations saved before R3-H carried a task label; it is dropped, and forms default to none.
+// Conversations saved before R3-H carried a task label; it is dropped. A single mediaType (R3-H form)
+// upgrades to a one-element mediaTypes list.
 const normalizeLabels = (labels: unknown): Labels => {
-  const raw = (labels ?? {}) as { mediaType?: unknown; forms?: unknown };
-  return { mediaType: typeof raw.mediaType === 'string' && raw.mediaType ? raw.mediaType : null, forms: Array.isArray(raw.forms) ? raw.forms.filter((f): f is string => typeof f === 'string').slice(0, 4) : [] };
+  const raw = (labels ?? {}) as { mediaType?: unknown; mediaTypes?: unknown; forms?: unknown };
+  const list = Array.isArray(raw.mediaTypes) ? raw.mediaTypes.filter((t): t is string => typeof t === 'string') : [];
+  const legacy = typeof raw.mediaType === 'string' && raw.mediaType ? [raw.mediaType] : [];
+  return { mediaTypes: [...new Set([...legacy, ...list])].slice(0, ALL_MEDIA.length), forms: Array.isArray(raw.forms) ? raw.forms.filter((f): f is string => typeof f === 'string').slice(0, 4) : [] };
 };
 const settle = (c: StoredConversation): Conversation => ({
   ...c,
@@ -45,7 +50,6 @@ export function UserApp() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -86,7 +90,7 @@ export function UserApp() {
   }, [conversations, loaded]);
 
   const active = conversations.find(c => c.id === activeId) ?? conversations[0] ?? null;
-  const activeLabels: Labels = active?.labels ?? { mediaType: null, forms: [] };
+  const activeLabels: Labels = active?.labels ?? { mediaTypes: [], forms: [] };
   const sourceNames = useMemo(() => new Map((bootstrap?.sources ?? []).map(s => [s.id, { name: s.name, note: s.note, forms: s.forms ?? [] }])), [bootstrap]);
   const access = bootstrap?.access ?? 'public';
   const isAdmin = Boolean(bootstrap?.admin);
@@ -99,6 +103,7 @@ export function UserApp() {
   const canSend = !locked && !siteBlocked && (!site || signedIn);
   const covered = new Set(bootstrap?.labels.mediaTypes ?? []);
   const uncovered = ALL_MEDIA.filter(m => !covered.has(m));
+  const isNewChat = !active || active.messages.length === 0;
 
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [active?.messages.length, progress]);
 
@@ -109,7 +114,6 @@ export function UserApp() {
     const conversation = newConversation();
     setConversations(list => [conversation, ...list]);
     setActiveId(conversation.id);
-    setSidebarOpen(false);
     setInput('');
   }
   async function removeConversation(id: string) {
@@ -132,7 +136,6 @@ export function UserApp() {
     const fresh = newConversation();
     setConversations([fresh]);
     setActiveId(fresh.id);
-    setSidebarOpen(false);
   }
   function setLabels(patch: Partial<Labels>) {
     if (!active) return;
@@ -216,7 +219,7 @@ export function UserApp() {
     const body: RoundBody = {
       roundId: newId(),
       messages: [...historyMessages, { role: 'user', content: text }],
-      ...(current.labels.mediaType ? { mediaType: current.labels.mediaType } : {}),
+      ...(current.labels.mediaTypes.length ? { mediaTypes: current.labels.mediaTypes } : {}),
       ...(current.labels.forms.length ? { forms: current.labels.forms } : {}),
       ...(current.cursor ? { cursor: current.cursor } : {}),
     };
@@ -236,55 +239,79 @@ export function UserApp() {
   if (!bootstrap || !loaded) return <Centered><p className="text-sm text-muted-foreground">正在读取配置…</p></Centered>;
   if (locked) {
     return (
-      <Centered>
-        <Alert>
-          <Settings className="size-4" />
-          <AlertTitle>当前仅管理员可以使用搜索</AlertTitle>
-          <AlertDescription>管理员可在后台调整访问范围。<a className="underline ml-1" href="/admin/">前往管理后台</a></AlertDescription>
-        </Alert>
-      </Centered>
+      <TooltipProvider delayDuration={0}>
+        <Centered>
+          <Alert>
+            <ShieldCheck className="size-4" />
+            <AlertTitle>当前仅管理员可以使用搜索</AlertTitle>
+            <AlertDescription>管理员可在后台调整访问范围。<a className="underline ml-1" href="/admin/">前往管理后台</a></AlertDescription>
+          </Alert>
+        </Centered>
+      </TooltipProvider>
     );
   }
 
-  const sidebar = (
-    <Sidebar
-      conversations={conversations}
-      activeId={active?.id ?? ''}
-      confirmDelete={confirmDelete}
-      confirmClear={confirmClear}
-      onSelect={id => { if (busy) stop(); setActiveId(id); setSidebarOpen(false); }}
-      onNew={startNew}
-      onAskDelete={setConfirmDelete}
-      onAskClear={v => { setConfirmDelete(null); setConfirmClear(v); }}
-      onDelete={id => { void removeConversation(id); }}
-      onClear={() => { void clearAll(); }}
-      siteName={bootstrap.siteName}
-      identity={site?.identity?.displayName ?? null}
-      onClose={() => setSidebarOpen(false)}
-    />
-  );
   const price = site?.pricePerRound ?? 0;
+  const composerProps = {
+    input, setInput, onKeyDown, busy, stop, send, canSend, needsConfig,
+    labels: activeLabels, setLabels,
+    mediaCovered: bootstrap.labels.mediaTypes, formsCovered: bootstrap.labels.forms,
+    site, price, isAdmin,
+  };
   return (
-    <div className="flex h-dvh bg-background text-foreground">
-      <aside className="hidden md:flex w-64 shrink-0 border-r">{sidebar}</aside>
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 bg-background border-r shadow-lg">{sidebar}</aside>
-        </div>
-      )}
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 items-center gap-2 border-b px-3">
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSidebarOpen(true)} aria-label="打开会话列表"><PanelLeft /></Button>
-          <span className="font-semibold truncate">{active?.title ?? '新对话'}</span>
-          <span className="ml-auto flex items-center gap-3">
+    <TooltipProvider delayDuration={0}>
+      <SidebarProvider>
+      <AppSidebar
+        siteName={bootstrap.siteName}
+        conversations={conversations}
+        activeId={active?.id ?? ''}
+        confirmDelete={confirmDelete}
+        confirmClear={confirmClear}
+        identity={site?.identity?.displayName ?? null}
+        onSelect={id => { if (busy) stop(); setActiveId(id); }}
+        onNew={startNew}
+        onAskDelete={setConfirmDelete}
+        onAskClear={v => { setConfirmDelete(null); setConfirmClear(v); }}
+        onDelete={id => { void removeConversation(id); }}
+        onClear={() => { void clearAll(); }}
+      />
+      <SidebarInset className="flex flex-col h-dvh">
+        <header className="flex h-12 shrink-0 sticky top-0 z-10 items-center gap-2 border-b bg-background px-3">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <SidebarTrigger aria-label="折叠或展开侧栏" />
+            </TooltipTrigger>
+            <TooltipContent>折叠 / 展开侧栏</TooltipContent>
+          </Tooltip>
+          <Separator orientation="vertical" className="data-[orientation=vertical]:h-4" />
+          <span className="truncate text-sm font-medium">{active?.title ?? '新对话'}</span>
+          <div className="ml-auto flex items-center gap-1">
             {site && (
-              <span className="hidden sm:inline text-xs text-muted-foreground" data-testid="site-chip">
+              <span className="hidden sm:inline text-xs text-muted-foreground mr-2" data-testid="site-chip">
                 {site.identity ? <>主站用户 {site.identity.displayName}{site.balance !== null ? ` · 余额 ${site.balance}` : ''}</> : site.disabled ? '主站账号已停用' : isAdmin ? '管理员（不扣积分）' : '未登录主站'}
               </span>
             )}
-            <a href="/admin/" className="text-xs text-muted-foreground hover:text-foreground">管理</a>
-          </span>
+            {site?.loginUrl && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" asChild>
+                    <a href={site.loginUrl} rel="noopener noreferrer" aria-label="登录主站">
+                      {site.identity ? <UserRound /> : <LogIn />}
+                    </a>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{site.identity ? '主站账号' : '登录主站'}</TooltipContent>
+              </Tooltip>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" asChild>
+                  <a href="/admin/" aria-label="管理后台"><ShieldCheck /></a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>管理后台</TooltipContent>
+            </Tooltip>
+          </div>
         </header>
         {storageNote && (
           <Alert className="m-3 mb-0" variant="destructive"><AlertDescription>{storageNote}</AlertDescription></Alert>
@@ -323,25 +350,78 @@ export function UserApp() {
             </AlertDescription>
           </Alert>
         )}
-        <div ref={scroller} className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">
-            {!active || active.messages.length === 0 ? (
-              <Welcome onPick={setInput} price={site ? price : null} />
-            ) : (
-              active.messages.map((m, i) => <MessageView key={i} message={m} sourceNames={sourceNames} progress={'pending' in m && m.pending ? progress : null} onRetry={() => retry(m)} busy={busy} />)
-            )}
+        {isNewChat ? (
+          <div className="flex flex-1 items-center justify-center overflow-y-auto px-4">
+            <div className="w-full max-w-2xl space-y-6 py-8">
+              <div className="text-center space-y-1">
+                <h1 className="text-2xl font-semibold">从一个明确的目标开始</h1>
+                <p className="text-muted-foreground text-sm">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。</p>
+              </div>
+              <Composer {...composerProps} centered />
+              <div className="flex flex-wrap justify-center gap-2">
+                {EXAMPLES.map(example => (
+                  <Button key={example} type="button" variant="outline" size="sm" onClick={() => setInput(example)}>{example}</Button>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-        <form
-          className="border-t px-4 py-3"
-          onSubmit={e => { e.preventDefault(); void send(); }}
-        >
-          <div className="mx-auto w-full max-w-3xl rounded-lg border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40">
+        ) : (
+          <>
+            <div ref={scroller} className="flex-1 overflow-y-auto">
+              <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">
+                {active!.messages.map((m, i) => <MessageView key={i} message={m} sourceNames={sourceNames} progress={'pending' in m && m.pending ? progress : null} onRetry={() => retry(m)} busy={busy} />)}
+              </div>
+            </div>
+            <Composer {...composerProps} />
+          </>
+        )}
+      </SidebarInset>
+    </SidebarProvider>
+    </TooltipProvider>
+  );
+}
+
+// Multi-select type tabs sit above the input; the forms row and send controls live inside the input card.
+const FORM_LIMIT = 4;
+function Composer({ input, setInput, onKeyDown, busy, stop, send, canSend, needsConfig, labels, setLabels, mediaCovered, formsCovered, site, price, isAdmin, centered }: {
+  input: string; setInput: (v: string) => void; onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  busy: boolean; stop: () => void; send: () => void; canSend: boolean; needsConfig: boolean;
+  labels: Labels; setLabels: (patch: Partial<Labels>) => void;
+  mediaCovered: string[]; formsCovered: string[];
+  site: SiteBootstrap | null; price: number; isAdmin: boolean; centered?: boolean;
+}) {
+  const forms = [...new Set([...formsCovered, ...labels.forms])];
+  return (
+    <form
+      className={centered ? '' : 'border-t px-4 py-3'}
+      onSubmit={e => { e.preventDefault(); void send(); }}
+    >
+      <div className={centered ? '' : 'mx-auto w-full max-w-3xl'}>
+        <div className="space-y-2">
+          {mediaCovered.length > 0 && (
+            <div>
+              <ToggleGroup
+                type="multiple"
+                variant="outline"
+                size="sm"
+                className="flex-wrap"
+                value={labels.mediaTypes}
+                onValueChange={v => setLabels({ mediaTypes: v })}
+                aria-label="资源类型（可多选）"
+              >
+                {mediaCovered.map(m => (
+                  <ToggleGroupItem key={m} value={m} className="rounded-full px-3">{MEDIA_LABELS[m] ?? m}</ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {!labels.mediaTypes.length && <p className="mt-1 text-xs text-muted-foreground">类型未选时由模型判断。</p>}
+            </div>
+          )}
+          <div className="rounded-lg border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40">
             <Textarea
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              rows={2}
+              rows={centered ? 3 : 2}
               maxLength={3000}
               placeholder="说明作品名、资源类型和你在意的条件，例如：找动漫 Frieren 的资源候选"
               className="min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
@@ -349,20 +429,28 @@ export function UserApp() {
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <LabelSelect
-                  ariaLabel="类型标签"
-                  value={activeLabels.mediaType ?? ''}
-                  placeholder="类型：自动"
-                  options={labelOptions(bootstrap.labels.mediaTypes, MEDIA_LABELS, activeLabels.mediaType)}
-                  onChange={v => setLabels({ mediaType: v || null })}
-                />
-                <FormPicker
-                  covered={bootstrap.labels.forms}
-                  selected={activeLabels.forms}
-                  onChange={forms => setLabels({ forms })}
-                />
-                {(activeLabels.mediaType || activeLabels.forms.length) && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaType: null, forms: [] })}><X />清除标签</Button>
+                {forms.length > 0 && (
+                  <ToggleGroup
+                    type="multiple"
+                    variant="outline"
+                    size="sm"
+                    className="flex-wrap"
+                    value={labels.forms}
+                    onValueChange={v => setLabels({ forms: v })}
+                    aria-label="次要标签"
+                  >
+                    {forms.map(f => (
+                      <ToggleGroupItem
+                        key={f}
+                        value={f}
+                        disabled={!labels.forms.includes(f) && labels.forms.length >= FORM_LIMIT}
+                        className="h-7 px-2 text-xs"
+                      >{FORM_LABELS[f] ?? f}</ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                )}
+                {(labels.mediaTypes.length || labels.forms.length) && (
+                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaTypes: [], forms: [] })}><X />清除标签</Button>
                 )}
               </div>
               {busy ? (
@@ -372,75 +460,24 @@ export function UserApp() {
               )}
             </div>
           </div>
-          <p className="mx-auto w-full max-w-3xl mt-2 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {site && price > 0 && !isAdmin ? `每轮实际搜索扣 ${price} 积分，未发起搜索的回复不扣积分。` : ''}
-            次要标签用于缩小范围（最多 4 个），不选时由模型判断。{uncovered.length ? `暂无启用来源覆盖：${uncovered.map(m => MEDIA_LABELS[m]).join('、')}。` : ''}
+            次要标签用于缩小范围（最多 4 个），不选时由模型判断。{uncoveredHint(mediaCovered)}
             结果是搜索候选；文件、版本和链接有效性尚待核实。
           </p>
-        </form>
-      </main>
-    </div>
+        </div>
+      </div>
+    </form>
   );
 }
-
-function labelOptions(covered: string[], labels: Record<string, string>, current: string | null) {
-  const values = [...new Set([...covered, ...(current ? [current] : [])])];
-  return values.map(v => ({ value: v, label: labels[v] ?? v }));
-}
-// Secondary tags narrow the field: at most four forms, offered only when some enabled source carries them.
-const FORM_LIMIT = 4;
-function FormPicker({ covered, selected, onChange }: { covered: string[]; selected: string[]; onChange: (forms: string[]) => void }) {
-  const values = [...new Set([...covered, ...selected])];
-  if (!values.length) return null;
-  const toggle = (form: string) => {
-    if (selected.includes(form)) onChange(selected.filter(f => f !== form));
-    else if (selected.length < FORM_LIMIT) onChange([...selected, form]);
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="次要标签">
-      {values.map(form => (
-        <Button
-          key={form}
-          type="button"
-          variant={selected.includes(form) ? 'default' : 'outline'}
-          size="sm"
-          className="h-7 px-2 text-xs"
-          disabled={!selected.includes(form) && selected.length >= FORM_LIMIT}
-          aria-pressed={selected.includes(form)}
-          onClick={() => toggle(form)}
-        >{FORM_LABELS[form] ?? form}</Button>
-      ))}
-    </div>
-  );
-}
-function LabelSelect({ ariaLabel, value, placeholder, options, onChange }: { ariaLabel: string; value: string; placeholder: string; options: SelectOption[]; onChange: (v: string) => void }) {
-  return (
-    <Select
-      aria-label={ariaLabel}
-      size="sm"
-      value={value || AUTO}
-      onValueChange={v => onChange(v === AUTO ? '' : v)}
-      options={[{ value: AUTO, label: placeholder }, ...options]}
-    />
-  );
+function uncoveredHint(mediaCovered: string[]) {
+  const covered = new Set(mediaCovered);
+  const missing = ALL_MEDIA.filter(m => !covered.has(m));
+  return missing.length ? `暂无启用来源覆盖：${missing.map(m => MEDIA_LABELS[m]).join('、')}。` : '';
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center p-6"><div className="w-full max-w-md">{children}</div></div>;
-}
-
-function Welcome({ onPick, price }: { onPick: (text: string) => void; price: number | null }) {
-  return (
-    <div className="space-y-4 pt-12">
-      <h1 className="text-2xl font-semibold">从一个明确的目标开始</h1>
-      <p className="text-muted-foreground">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。{price !== null && price > 0 ? `每轮实际搜索消耗 ${price} 积分。` : ''}</p>
-      <div className="flex flex-wrap gap-2">
-        {EXAMPLES.map(example => (
-          <Button key={example} type="button" variant="outline" size="sm" onClick={() => onPick(example)}>{example}</Button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function MessageView({ message, sourceNames, progress, onRetry, busy }: { message: Message; sourceNames: Map<string, SourceInfo>; progress: string | null; onRetry: () => void; busy: boolean }) {
@@ -460,51 +497,64 @@ function MessageView({ message, sourceNames, progress, onRetry, busy }: { messag
   );
 }
 
-function Sidebar({ conversations, activeId, confirmDelete, confirmClear, onSelect, onNew, onAskDelete, onAskClear, onDelete, onClear, siteName, identity, onClose }: {
-  conversations: Conversation[]; activeId: string; confirmDelete: string | null; confirmClear: boolean;
+// Left rail: logo, site title with subtitle, then the conversation history — nothing else.
+function AppSidebar({ siteName, conversations, activeId, confirmDelete, confirmClear, identity, onSelect, onNew, onAskDelete, onAskClear, onDelete, onClear }: {
+  siteName: string; conversations: Conversation[]; activeId: string; confirmDelete: string | null; confirmClear: boolean; identity: string | null;
   onSelect: (id: string) => void; onNew: () => void; onAskDelete: (id: string | null) => void; onAskClear: (v: boolean) => void; onDelete: (id: string) => void; onClear: () => void;
-  siteName: string; identity: string | null; onClose: () => void;
 }) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const pick = (id: string) => { onSelect(id); if (isMobile) setOpenMobile(false); };
   return (
-    <div className="flex w-full flex-col">
-      <div className="flex h-12 items-center justify-between px-3 border-b">
-        <a href="/" className="font-semibold truncate">{siteName}</a>
-        <Button variant="ghost" size="icon-xs" className="md:hidden" onClick={onClose} aria-label="关闭会话列表"><X /></Button>
-      </div>
-      {identity && <p className="px-3 pt-2 text-xs text-muted-foreground">本地会话按主站账号分开保存：{identity}</p>}
-      <div className="p-2">
-        <Button variant="outline" className="w-full justify-start" onClick={onNew}><Plus />新建对话</Button>
-      </div>
-      <nav className="flex-1 overflow-y-auto px-2 space-y-1" aria-label="会话历史">
-        {conversations.length === 0 && <p className="px-2 text-xs text-muted-foreground">还没有会话</p>}
-        {conversations.map(c => (
-          <div key={c.id} className={`group flex items-center rounded-md ${c.id === activeId ? 'bg-muted' : 'hover:bg-muted/60'}`}>
-            <button type="button" className="flex-1 min-w-0 text-left px-2 py-1.5 text-sm" onClick={() => onSelect(c.id)} title={c.title}>
-              <span className="block truncate">{c.title}</span>
-              <span className="block text-xs text-muted-foreground">{new Date(c.createdAt).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-            </button>
-            {confirmDelete === c.id ? (
-              <button type="button" className="px-2 text-xs text-destructive" onClick={() => onDelete(c.id)}>确认删除</button>
-            ) : (
-              <Button variant="ghost" size="icon-xs" className="opacity-0 group-hover:opacity-100" aria-label={`删除 ${c.title}`} onClick={() => onAskDelete(c.id)}><Trash2 /></Button>
-            )}
+    <Sidebar>
+      <SidebarHeader>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground" aria-hidden="true"><Compass className="size-4" /></div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{siteName}</p>
+            <p className="truncate text-xs text-muted-foreground">{SITE_SUBTITLE}</p>
           </div>
-        ))}
-      </nav>
-      <div className="border-t p-3 space-y-2">
-        <p className="text-xs text-muted-foreground">会话只保存在此浏览器（IndexedDB），不上传到服务器；服务器只记录来源与用量的元数据。</p>
-        {conversations.some(c => c.messages.length) && (
-          confirmClear ? (
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-destructive">删除全部本地会话？</span>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-destructive" onClick={onClear}>确认清空</Button>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(false)}>取消</Button>
-            </div>
-          ) : (
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(true)}><Trash2 />清除全部会话</Button>
-          )
-        )}
-      </div>
-    </div>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>会话</SidebarGroupLabel>
+          <SidebarGroupAction onClick={onNew} aria-label="新建对话" title="新建对话"><Plus /><span className="sr-only">新建对话</span></SidebarGroupAction>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {conversations.length === 0 && <li className="px-2 py-1 text-xs text-muted-foreground">还没有会话</li>}
+              {conversations.map(c => (
+                <SidebarMenuItem key={c.id}>
+                  <SidebarMenuButton isActive={c.id === activeId} onClick={() => pick(c.id)} title={c.title}>
+                    <span className="truncate">{c.title}</span>
+                  </SidebarMenuButton>
+                  {confirmDelete === c.id ? (
+                    <SidebarMenuAction onClick={() => onDelete(c.id)} className="text-destructive text-xs" aria-label={`确认删除 ${c.title}`}>确认</SidebarMenuAction>
+                  ) : (
+                    <SidebarMenuAction showOnHover onClick={() => onAskDelete(c.id)} aria-label={`删除 ${c.title}`}><Trash2 /></SidebarMenuAction>
+                  )}
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter>
+        <div className="space-y-2 px-2 pb-2">
+          {identity && <p className="text-xs text-muted-foreground">本地会话按主站账号分开保存：{identity}</p>}
+          <p className="text-xs text-muted-foreground">会话只保存在此浏览器（IndexedDB），不上传到服务器；服务器只记录来源与用量的元数据。</p>
+          {conversations.some(c => c.messages.length) && (
+            confirmClear ? (
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-destructive">删除全部本地会话？</span>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-destructive" onClick={onClear}>确认清空</Button>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(false)}>取消</Button>
+              </div>
+            ) : (
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => onAskClear(true)}><Trash2 />清除全部会话</Button>
+            )
+          )}
+        </div>
+      </SidebarFooter>
+    </Sidebar>
   );
 }

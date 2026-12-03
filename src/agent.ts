@@ -8,7 +8,7 @@ import { safeQuery } from './searxng.ts';
 import { rankCandidates, sourceQuality, RANKING_VERSION } from './ranking.ts';
 import type { RatingBook } from './ranking.ts';
 export type PilotSource = Source & {name: string; engine: string; allowedHosts: string[]; note?: string};
-export type AgentRequest = {mode: 'model' | 'keyword'; messages: Message[]; mediaType?: string; forms?: string[]; sourceId?: string};
+export type AgentRequest = {mode: 'model' | 'keyword'; messages: Message[]; mediaTypes?: string[]; forms?: string[]; sourceId?: string};
 export type Observation = {id: string; title: string; url: string; snippet: string; engines: string[]; level: string; match: string; taskIndex?: number; sourcePosition?: number};
 export type SearchReply = {status: string; results: Observation[]; failures: {engine: string; reason: string}[]; observedCount: number; cropped: boolean};
 export type Review = {relevantIds: string[]; expansion: {query: string; observationId: string; quote: string} | null};
@@ -17,10 +17,10 @@ export type EventSink = (event: {stage: string; message: string; sourceId?: stri
 // Thrown when a source must not be queried at scheduling time (closed, cooling, engine missing). It is a failure kind, never an empty result.
 export class SourceGate extends Error {kind: string; constructor(kind: string) {super(kind);this.kind=kind;}}
 export function validateRequest(raw: any, sources: PilotSource[]): AgentRequest {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['mode','messages','mediaType','forms','sourceId'].includes(k))) throw new Error('invalid request');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['mode','messages','mediaTypes','forms','sourceId'].includes(k))) throw new Error('invalid request');
   if (!['model','keyword'].includes(raw.mode) || !Array.isArray(raw.messages) || !raw.messages.length || raw.messages.length > 20 || raw.messages.at(-1)?.role !== 'user') throw new Error('invalid conversation');
   if (raw.messages.some((m: any) => !m || Object.keys(m).some(k => !['role','content'].includes(k)) || !['user','assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim()) || raw.messages.reduce((n: number,m: Message) => n+m.content.length,0)>12000) throw new Error('invalid conversation');
-  if (raw.mediaType !== undefined && raw.mediaType !== '' && !MEDIA.includes(raw.mediaType)) throw new Error('invalid media type');
+  if (raw.mediaTypes !== undefined && (!Array.isArray(raw.mediaTypes) || raw.mediaTypes.length > MEDIA.length || new Set(raw.mediaTypes).size !== raw.mediaTypes.length || raw.mediaTypes.some((t: unknown) => typeof t !== 'string' || !MEDIA.includes(t)))) throw new Error('invalid media types');
   if (raw.forms !== undefined && (!Array.isArray(raw.forms) || raw.forms.length > 4 || new Set(raw.forms).size !== raw.forms.length || raw.forms.some((f: unknown) => typeof f !== 'string' || !FORMS.includes(f)))) throw new Error('invalid forms');
   if (raw.sourceId !== undefined && raw.sourceId !== '' && !sources.some(s => s.enabled && s.id===raw.sourceId)) throw new Error('unknown source');
   if (raw.mode==='keyword') safeQuery(raw.messages.at(-1).content);
@@ -47,7 +47,7 @@ export function validateReview(raw: any, observations: Observation[]): Review {
   return raw;
 }
 function keywordIntent(request: AgentRequest): Intent {
-  return validateIntent({subject:request.messages.at(-1)!.content.trim(),mediaTypes:request.mediaType?[request.mediaType]:[],forms:request.forms??[],constraints:{season:null,year:null,platform:null,language:null,siteScope:request.sourceId?'only':'any',siteIds:request.sourceId?[request.sourceId]:[],excludedSiteIds:[]},needsClarification:false,claims:[]});
+  return validateIntent({subject:request.messages.at(-1)!.content.trim(),mediaTypes:request.mediaTypes??[],forms:request.forms??[],constraints:{season:null,year:null,platform:null,language:null,siteScope:request.sourceId?'only':'any',siteIds:request.sourceId?[request.sourceId]:[],excludedSiteIds:[]},needsClarification:false,claims:[]});
 }
 export async function runAgent(raw: unknown, deps: Dependencies, budget: Budget, emit: EventSink = () => {}) {
   const request=validateRequest(raw,deps.sources), traceId=randomUUID();
@@ -76,7 +76,7 @@ export async function runAgent(raw: unknown, deps: Dependencies, budget: Budget,
       const known=new Set(deps.sources.map(s => s.id));
       if ([...intent.constraints.siteIds,...intent.constraints.excludedSiteIds].some(id => !known.has(id))) return finish({status:'needs_clarification',reason:'unknown_source'});
       // Explicit user labels win over model inference (same rule as rounds.ts).
-      if (request.mediaType) intent.mediaTypes = [request.mediaType];
+      if (request.mediaTypes?.length) intent.mediaTypes = [...request.mediaTypes];
       if (request.forms?.length) intent.forms = [...request.forms];
     } else intent=keywordIntent(request);
     if (intent.needsClarification) return finish({status:'needs_clarification',reason:'ambiguous'});

@@ -14,7 +14,7 @@ const cancel=new AbortController();process.once('SIGINT',()=>cancel.abort());
 outer:for(let repeat=1;repeat<=repetitions;repeat++)for(const c of cases){
  const messages=c.messages??[{role:'user',content:c.query}];
  try{
-  const result:any=await legacyRun(model?{mode:'model',messages}:{mode:'keyword',messages,mediaType:c.mediaType,...(c.sourceId?{sourceId:c.sourceId}:{})},()=>{},{totalMs:60000});
+  const result:any=await legacyRun(model?{mode:'model',messages}:{mode:'keyword',messages,mediaTypes:c.mediaType?[c.mediaType]:[],...(c.sourceId?{sourceId:c.sourceId}:{})},()=>{},{totalMs:60000});
   const top3=result.results.slice(0,3).map((r:any)=>({title:r.title,url:r.url,sourceId:r.sourceId}));
   const provisionalTitleRelated=top3.some((r:any)=>c.titleTerms.some((term:string)=>r.title.toLowerCase().includes(term.toLowerCase())));
   const semanticFields=c.expectedIntent?(result.intent?semanticDifferences(result.intent,c.expectedIntent):['intent_missing']):null;

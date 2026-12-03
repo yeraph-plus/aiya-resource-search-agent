@@ -145,9 +145,9 @@ test('labels are explicit conditions that win over the model; a label no source 
   const calls: string[]=[];
   const unknown={...intent(),mediaTypes:[],claims:[]};
   const d=deps(calls,{extract:async(_m,b: Budget)=>{b.reserve('model');return unknown;}});
-  const r=await run(first({mediaType:'anime'}),d);
+  const r=await run(first({mediaTypes:['anime']}),d);
   assert.deepEqual(r.attempted.map(a=>a.sourceId),['site-5','site-1','site-2']);
-  const gap=await run(first({roundId:'round-00000014',mediaType:'comic'}),d);
+  const gap=await run(first({roundId:'round-00000014',mediaTypes:['comic']}),d);
   assert.deepEqual([gap.status,gap.reason],['unavailable','no_eligible_sources']);assert.equal(calls.length,3);
   const forms=await run(first({roundId:'round-00000015',forms:['netdisk']}),d);
   assert.deepEqual([forms.status,forms.reason],['unavailable','no_eligible_sources']);
@@ -158,7 +158,7 @@ test('labels are explicit conditions that win over the model; a label no source 
 });
 
 test('the round request rejects source switches, modes and any extra field; at most two sources run at once',async()=>{
-  for (const bad of [{sourceId:'site-1'},{mode:'keyword'},{price:0},{userId:'u'},{roundId:'x'},{roundId:'round-00000001',mediaType:'nope'},{roundId:'round-00000001',task:'nope'},{roundId:'round-00000001',forms:['nope']},{roundId:'round-00000001',forms:['subtitle','subtitle']},{roundId:'round-00000001',forms:['info','official','full_work','subtitle','patch']},{roundId:'round-00000001',messages:[{role:'assistant',content:'a'}]},{roundId:'round-00000001',messages:[{role:'user',content:'  '}]}]) assert.throws(()=>validateRound({...first(),...bad},sites));
+  for (const bad of [{sourceId:'site-1'},{mode:'keyword'},{price:0},{userId:'u'},{roundId:'x'},{roundId:'round-00000001',mediaTypes:['nope']},{roundId:'round-00000001',mediaTypes:['anime','anime']},{roundId:'round-00000001',task:'nope'},{roundId:'round-00000001',forms:['nope']},{roundId:'round-00000001',forms:['subtitle','subtitle']},{roundId:'round-00000001',forms:['info','official','full_work','subtitle','patch']},{roundId:'round-00000001',messages:[{role:'assistant',content:'a'}]},{roundId:'round-00000001',messages:[{role:'user',content:'  '}]}]) assert.throws(()=>validateRound({...first(),...bad},sites));
   assert.deepEqual(validateRound(first({cursor:''}),sites),{roundId:'round-00000001',messages:[{role:'user',content:'找动漫 Frieren 的资源'}]});
   const calls: string[]=[];const d=deps(calls,{sitesPerRound:5});
   await run(first(),d);
