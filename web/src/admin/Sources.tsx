@@ -125,43 +125,51 @@ export function Sources() {
         </CardContent>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Select className="w-36" value={scope} onValueChange={setScope} options={[{ value: 'connected', label: '已登记来源' }, { value: 'catalog', label: '目录候选' }, { value: 'all', label: '全部' }]} />
-        <Select className="w-28" value={media} onValueChange={setMedia} options={[{ value: 'all', label: '全部媒体' }, ...Object.entries(MEDIA).map(([k, v]) => ({ value: k, label: v }))]} />
-        <Select className="w-36" value={state} onValueChange={setState} options={[{ value: 'all', label: '全部状态' }, ...(Object.keys(STATE) as SourceState[]).map(k => ({ value: k, label: STATE[k] }))]} />
-        <Input className="h-8 w-56" placeholder="名称、域名或 ID" value={text} onChange={e => setText(e.target.value)} />
-        <span className="ml-auto text-sm text-muted-foreground">{rows.length} 条</span>
-      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Select className="w-36" value={scope} onValueChange={setScope} options={[{ value: 'connected', label: '已登记来源' }, { value: 'catalog', label: '目录候选' }, { value: 'all', label: '全部' }]} />
+            <Select className="w-28" value={media} onValueChange={setMedia} options={[{ value: 'all', label: '全部媒体' }, ...Object.entries(MEDIA).map(([k, v]) => ({ value: k, label: v }))]} />
+            <Select className="w-36" value={state} onValueChange={setState} options={[{ value: 'all', label: '全部状态' }, ...(Object.keys(STATE) as SourceState[]).map(k => ({ value: k, label: STATE[k] }))]} />
+            <Input className="h-8 w-56" placeholder="名称、域名或 ID" value={text} onChange={e => setText(e.target.value)} />
+            <span className="ml-auto text-sm text-muted-foreground">{rows.length} 条</span>
+          </div>
 
-      <div className="overflow-x-auto rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>来源</TableHead><TableHead>媒体</TableHead><TableHead>状态</TableHead><TableHead>有效分</TableHead><TableHead>引擎</TableHead><TableHead>备注</TableHead><TableHead className="text-right">启用</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map(s => (
-              <TableRow key={s.id} data-state={s.id === selected ? 'selected' : undefined} className="cursor-pointer" onClick={() => setSelected(s.id === selected ? null : s.id)}>
-                <TableCell>
-                  <div className="font-medium">{s.name}</div>
-                  <div className="text-xs text-muted-foreground">{s.id} · {s.hosts.join(', ') || '无固定域名'}</div>
-                </TableCell>
-                <TableCell className="text-sm">{s.mediaTypes.map(m => MEDIA[m] ?? m).join('、') || <span className="text-muted-foreground">未定</span>}</TableCell>
-                <TableCell><StateBadge state={s.assessment.state} />{s.assessment.detail && <div className="mt-1 text-xs text-muted-foreground">{DETAIL[s.assessment.detail] ?? s.assessment.detail}</div>}</TableCell>
-                <TableCell><QualityCell source={s} /></TableCell>
-                <TableCell className="text-sm">{s.engine ?? '—'}</TableCell>
-                <TableCell className="max-w-40 text-sm"><span className="text-muted-foreground">{s.note ? <Badge variant="secondary" className="font-normal">{s.note}</Badge> : '—'}</span></TableCell>
-                <TableCell className="text-right">
-                  <Switch checked={s.desiredEnabled} disabled={busy || (!s.desiredEnabled && !s.assessment.executable)} onCheckedChange={v => { void toggle(s, v); }} onClick={e => e.stopPropagation()} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          <div className="overflow-x-auto rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>来源</TableHead><TableHead>媒体</TableHead><TableHead>状态</TableHead><TableHead>有效分</TableHead><TableHead>引擎</TableHead><TableHead className="text-right">启用</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(s => (
+                  <TableRow key={s.id} data-state={s.id === selected ? 'selected' : undefined} className="cursor-pointer" onClick={() => setSelected(s.id === selected ? null : s.id)}>
+                    <TableCell>
+                      <div className="font-medium">{s.name}</div>
+                      <div className="text-xs text-muted-foreground">{s.id} · {s.hosts.join(', ') || '无固定域名'}</div>
+                      {s.note && <div className="mt-1"><Badge variant="secondary" className="font-normal">{s.note}</Badge></div>}
+                    </TableCell>
+                    <TableCell className="text-sm">{s.mediaTypes.map(m => MEDIA[m] ?? m).join('、') || <span className="text-muted-foreground">未定</span>}</TableCell>
+                    <TableCell><StateBadge state={s.assessment.state} />{s.assessment.detail && <div className="mt-1 text-xs text-muted-foreground">{DETAIL[s.assessment.detail] ?? s.assessment.detail}</div>}</TableCell>
+                    <TableCell><QualityCell source={s} /></TableCell>
+                    <TableCell className="text-sm">{s.engine ?? '—'}</TableCell>
+                    <TableCell className="text-right">
+                      <Switch checked={s.desiredEnabled} disabled={busy || (!s.desiredEnabled && !s.assessment.executable)} onCheckedChange={v => { void toggle(s, v); }} onClick={e => e.stopPropagation()} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
 
-      {current && <SourceEditor key={current.id} source={current} policy={view.policy} recipes={view.recipes} instance={instance} onSaved={d => { replace(d); setNotice('已保存'); }} onError={setError} />}
+        <div className="min-w-0">
+          {current
+            ? <SourceEditor key={current.id} source={current} policy={view.policy} recipes={view.recipes} instance={instance} onSaved={d => { replace(d); setNotice('已保存'); }} onError={setError} />
+            : <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">点击左侧任一来源，在这里查看与编辑它的资料、绑定、评分和记录。</div>}
+        </div>
+      </div>
     </div>
   );
 }
@@ -227,7 +235,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
   const toggleFrom = (enabled: boolean) => run(async () => { const d = await api.setSourceEnabled(source.id, enabled); setDetail(d); onSaved(d); });
 
   const recipe = recipes.find(r => r.engineName === source.engine);
-  const tabClass = (active: boolean) => `rounded-md px-3 py-1 text-sm ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`;
+  const tabClass = (active: boolean) => `rounded-md px-2 py-1 text-xs whitespace-nowrap ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`;
   return (
     <Card>
       <CardHeader>
@@ -253,7 +261,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
 
         {tab === 'profile' && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <div className="space-y-4">
               <div className="space-y-2"><Label>展示名</Label><Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></div>
               <div className="space-y-2">
@@ -269,12 +277,12 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
               <CheckGroup title="资源形态" options={FORM} value={profile.forms} onChange={v => setProfile({ ...profile, forms: v })} />
               <p className="text-xs text-muted-foreground">原任务、资源种类、交付形式三层判定已合并为这一层标签；用户勾选次要标签时，只查询提供所选形态的来源。</p>
             </div>
-            <div className="md:col-span-2"><Button size="sm" disabled={busy} onClick={() => { void saveProfile(); }}>保存站点资料</Button><span className="ml-3 text-xs text-muted-foreground">保存后该来源标记为“待适配”，直到有可用配方并完成核验。</span></div>
+            <div><Button size="sm" disabled={busy} onClick={() => { void saveProfile(); }}>保存站点资料</Button><span className="ml-3 text-xs text-muted-foreground">保存后该来源标记为“待适配”，直到有可用配方并完成核验。</span></div>
           </div>
         )}
 
         {tab === 'binding' && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">只能绑定配方包里的引擎；域名用于核对返回结果是否属于该站点。绑定变化后需重新探针核验。</p>
               <div className="space-y-2"><Label>引擎</Label><Select value={engine} onValueChange={setEngine} options={[{ value: 'none', label: '未绑定' }, ...recipes.map(r => ({ value: r.engineName, label: `${r.engineName}（${r.kind === 'builtin' ? '内置' : 'XPath'}${r.sourceHosts.length ? `，${r.sourceHosts.join(' ')}` : '，通用发现'}）` }))]} /></div>
@@ -299,7 +307,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
         )}
 
         {tab === 'rating' && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">只对实际观察到的维度打分；未观察保持“未观察”。有分值的维度必须附证据链接（每行一个）。</p>
               {DIMENSIONS.map(d => (
@@ -324,7 +332,7 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
         )}
 
         {tab === 'history' && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             <div>
               <h4 className="mb-2 text-sm font-medium">审计记录</h4>
               {!detail ? <p className="text-sm text-muted-foreground">读取中…</p> : detail.audit.length === 0 ? <p className="text-sm text-muted-foreground">暂无记录</p> : (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { api, ApiError, messageFor } from '@/lib/api';
 import { MODEL_PRESETS } from '@/lib/types';
@@ -35,32 +34,76 @@ const MODEL_CHECKS: Record<string, string> = {
   model_unexpected_answer: '模型端点应答不符合约定，请确认地址与平台。',
 };
 
-export function Settings() {
+type CheckState = { busy: boolean; ok: boolean; text: string } | null;
+type SettingsCtxValue = {
+  view: SettingsView;
+  draft: SettingsData;
+  edits: Partial<Record<SecretName, SecretEdit>>;
+  busy: boolean; error: string | null; notice: string | null; conflict: boolean; dirty: boolean;
+  patchModel: (patch: Partial<Model>) => void;
+  patchSearch: (patch: Partial<Search>) => void;
+  patchSite: (patch: Partial<SettingsData['site']>) => void;
+  setDraft: (upd: (d: SettingsData) => SettingsData) => void;
+  setEdit: (name: SecretName, edit: SecretEdit | null) => void;
+  save: () => Promise<void>;
+  reload: () => void;
+  runModelCheck: () => Promise<void>;
+  runSiteCheck: () => Promise<void>;
+  modelCheck: CheckState;
+  siteCheck: CheckState;
+  setNotice: (text: string | null) => void;
+};
+const Ctx = createContext<SettingsCtxValue | null>(null);
+// eslint-disable-next-line react-refresh/only-export-components
+export function useSettings(): SettingsCtxValue {
+  const v = useContext(Ctx);
+  if (!v) throw new Error('useSettings must be used inside SettingsProvider');
+  return v;
+}
+
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [view, setView] = useState<SettingsView | null>(null);
-  const [draft, setDraft] = useState<SettingsData | null>(null);
+  const [draftState, setDraftState] = useState<SettingsData | null>(null);
   const [edits, setEdits] = useState<Partial<Record<SecretName, SecretEdit>>>({});
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [account, setAccount] = useState({ username: '', currentPassword: '', newPassword: '', confirm: '' });
-  const [siteCheck, setSiteCheck] = useState<{ busy: boolean; ok: boolean; text: string } | null>(null);
-  const [modelCheck, setModelCheck] = useState<{ busy: boolean; ok: boolean; text: string } | null>(null);
+  const [siteCheck, setSiteCheck] = useState<CheckState>(null);
+  const [modelCheck, setModelCheck] = useState<CheckState>(null);
 
   function load() {
-    api.settings().then(v => { setView(v); setDraft(v.settings); setEdits({}); setError(null); setConflict(false); }).catch(e => setError(messageFor(e)));
+    api.settings().then(v => { setView(v); setDraftState(v.settings); setEdits({}); setError(null); setConflict(false); }).catch(e => setError(messageFor(e)));
   }
-  useEffect(() => { load(); }, []);
-  if (!view || !draft) return <p className="text-sm text-muted-foreground">{error ?? '正在读取设置…'}</p>;
+  useEffect(load, []);
+  if (!view || !draftState) {
+    return (
+      <div className="space-y-3 py-6">
+        <p className="text-sm text-muted-foreground">{error ?? '正在读取设置…'}</p>
+        {error && <Button size="sm" variant="outline" onClick={load}>重试</Button>}
+      </div>
+    );
+  }
+  const draft = draftState;
+  const setDraft: SettingsCtxValue['setDraft'] = upd => setDraftState(prev => upd(prev!));
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(view.settings) || Object.keys(edits).length > 0;
-  function patchModel(patch: Partial<Model>) { setDraft(d => d ? { ...d, model: { ...d.model, ...patch } } : d); }
-  function patchSearch(patch: Partial<Search>) { setDraft(d => d ? { ...d, search: { ...d.search, ...patch } } : d); }
-  function patchSite(patch: Partial<SettingsData['site']>) { setDraft(d => d ? { ...d, site: { ...d.site, ...patch } } : d); }
-  const coreAllowed = view.capabilities.siteIntegration;
-  // With the deployment switch off, the main site leaves no trace: no core option, no tab, no fields.
-  const ACCESS = coreAllowed ? [...BASE_ACCESS, CORE_ACCESS] : BASE_ACCESS;
-  const accessValue = coreAllowed ? draft.access : draft.access === 'core' ? 'admin' : draft.access;
+  const patchModel = (patch: Partial<Model>) => setDraft(d => d ? { ...d, model: { ...d.model, ...patch } } : d);
+  const patchSearch = (patch: Partial<Search>) => setDraft(d => d ? { ...d, search: { ...d.search, ...patch } } : d);
+  const patchSite = (patch: Partial<SettingsData['site']>) => setDraft(d => d ? { ...d, site: { ...d.site, ...patch } } : d);
+  function setEdit(name: SecretName, edit: SecretEdit | null) {
+    setEdits(all => { const next = { ...all }; if (edit) next[name] = edit; else delete next[name]; return next; });
+  }
+  const save = async () => {
+    setBusy(true); setError(null); setNotice(null);
+    try {
+      const next = await api.saveSettings({ expectedVersion: view.version, settings: draft, secrets: edits });
+      setView(next); setDraftState(next.settings); setEdits({}); setConflict(false); setNotice('设置已保存，下一轮搜索生效');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) setConflict(true);
+      setError(messageFor(e));
+    } finally { setBusy(false); }
+  };
   const runSiteCheck = async () => {
     setBusy(true);
     try {
@@ -77,184 +120,207 @@ export function Settings() {
     } catch (e) { setModelCheck({ busy: false, ok: false, text: messageFor(e) }); }
     finally { setBusy(false); }
   };
-  function setEdit(name: SecretName, edit: SecretEdit | null) {
-    setEdits(all => { const next = { ...all }; if (edit) next[name] = edit; else delete next[name]; return next; });
-  }
-  const save = async () => {
-    setBusy(true); setError(null); setNotice(null);
-    try {
-      const next = await api.saveSettings({ expectedVersion: view.version, settings: draft, secrets: edits });
-      setView(next); setDraft(next.settings); setEdits({}); setConflict(false); setNotice('设置已保存，下一轮搜索生效');
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) setConflict(true);
-      setError(messageFor(e));
-    } finally { setBusy(false); }
-  }
-  const changeAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    if (account.newPassword !== account.confirm) { setError('两次输入的新密码不一致。'); return; }
-    if (!account.username.trim()) { setError('请填写新的用户名。'); return; }
-    setBusy(true);
-    try { await api.changeAccount({ username: account.username.trim(), currentPassword: account.currentPassword, newPassword: account.newPassword }); setAccount({ username: '', currentPassword: '', newPassword: '', confirm: '' }); setNotice('管理员账号已更新，当前登录已续期'); }
-    catch (e) { setError(messageFor(e)); }
-    finally { setBusy(false); }
-  }
 
+  const value: SettingsCtxValue = {
+    view, draft, edits, busy, error, notice, conflict, dirty,
+    patchModel, patchSearch, patchSite, setDraft, setEdit, save, reload: load,
+    runModelCheck, runSiteCheck, modelCheck, siteCheck, setNotice,
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+// Each panel owns one top-level nav entry; they all share the settings draft via context.
+export function ModelPanel() {
+  const s = useSettings();
+  const { view, draft, edits, busy, dirty, modelCheck } = s;
   return (
     <div className="space-y-6">
-      <Readiness view={view} />
-      <Tabs defaultValue="model">
-        <TabsList>
-          <TabsTrigger value="model">模型</TabsTrigger>
-          <TabsTrigger value="search">搜索</TabsTrigger>
-          {coreAllowed && <TabsTrigger value="site">主站</TabsTrigger>}
-          <TabsTrigger value="admin">管理</TabsTrigger>
-        </TabsList>
-        <TabsContent value="model" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>模型服务</CardTitle>
-              <CardDescription>预设是 OpenAI 兼容端点的默认值，可自由覆盖；标注“未实测”的模板尚无真实调用验证。Key 只能写入，不会回显。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <Field label="平台预设" htmlFor="preset" hint={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.note}>
-                <Select id="preset" value={draft.model.preset} onValueChange={v => { const p = MODEL_PRESETS.find(x => x.id === v); if (p) patchModel({ preset: p.id, endpoint: p.endpoint, jsonMode: p.jsonMode, tokenLimitParam: p.tokenLimitParam }); }} options={MODEL_PRESETS.map(p => ({ value: p.id, label: p.label }))} />
-              </Field>
-              <Field label="API 端点" htmlFor="endpoint" hint="填 /v1/chat/completions 的完整地址或其 base URL（自动补全路径）；含 {account} 的模板会用账号 ID 替换。仅 HTTPS，回环地址允许 HTTP。">
-                <Input id="endpoint" value={draft.model.endpoint} onChange={e => patchModel({ endpoint: e.target.value })} placeholder="https://…/v1/chat/completions" maxLength={500} />
-              </Field>
-              <Field label="模型 ID" htmlFor="model" hint="填写平台的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
-                <Input id="model" value={draft.model.model} onChange={e => patchModel({ model: e.target.value })} placeholder={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models[0] ?? '模型 ID'} maxLength={180} list="preset-models" />
-                <datalist id="preset-models">{(MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models ?? []).map(m => <option key={m} value={m} />)}</datalist>
-              </Field>
-              <SecretField label="API Key" secret={view.secrets.modelKey} edit={edits.modelKey} onChange={e => setEdit('modelKey', e)} />
-              {draft.model.preset === 'cloudflare' && view.secrets.cloudflareAccount && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => setEdit('cloudflareAccount', e)} />}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="输出模式" htmlFor="jsonMode">
-                  <Select id="jsonMode" value={draft.model.jsonMode} onValueChange={v => patchModel({ jsonMode: v as Model['jsonMode'] })} options={JSON_MODES} />
-                </Field>
-                <Field label="token 上限字段" htmlFor="tokenLimitParam">
-                  <Select id="tokenLimitParam" value={draft.model.tokenLimitParam} onValueChange={v => patchModel({ tokenLimitParam: v as Model['tokenLimitParam'] })} options={TOKEN_PARAMS} />
-                </Field>
-              </div>
-              <Field label="推理强度" htmlFor="reasoningEffort" hint="留空使用提供方默认值。">
-                <Select id="reasoningEffort" value={draft.model.reasoningEffort || 'default'} onValueChange={v => patchModel({ reasoningEffort: v === 'default' ? '' : v })} options={[{ value: 'default', label: '提供方默认' }, ...EFFORTS.filter(Boolean).map(v => ({ value: v, label: v }))]} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <NumberField label="单次模型超时（毫秒）" value={draft.model.timeoutMs} min={1000} max={45000} onChange={v => patchModel({ timeoutMs: v })} />
-                <NumberField label="最大输出 token" value={draft.model.maxOutputTokens} min={200} max={1800} onChange={v => patchModel({ maxOutputTokens: v })} />
-              </div>
-              <div className="space-y-2">
-                <Button type="button" variant="outline" disabled={busy || dirty} onClick={runModelCheck}>{modelCheck?.busy ? '检查中…' : '检查模型连接'}</Button>
-                {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
-                {modelCheck && !modelCheck.busy && <Alert variant={modelCheck.ok ? 'default' : 'destructive'}><AlertDescription>{modelCheck.text}</AlertDescription></Alert>}
-                <p className="text-xs text-muted-foreground">检查发送一次最小对话请求，消耗少量 token。</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="search" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>搜索服务（SearXNG）</CardTitle>
-              <CardDescription>只接受 HTTP／HTTPS 地址，不带账号、查询串或片段。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <Field label="SearXNG 地址" htmlFor="baseUrl" hint="容器部署通常是 http://searxng:8080/，本机是 http://127.0.0.1:8797/。">
-                <Input id="baseUrl" value={draft.search.baseUrl} onChange={e => patchSearch({ baseUrl: e.target.value })} placeholder="http://searxng:8080/" maxLength={500} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="语言" htmlFor="language" hint="auto 或语言代码，如 zh-CN、en。">
-                  <Input id="language" value={draft.search.language} onChange={e => patchSearch({ language: e.target.value })} maxLength={20} />
-                </Field>
-                <NumberField label="单源超时（毫秒）" value={draft.search.timeoutMs} min={1000} max={15000} onChange={v => patchSearch({ timeoutMs: v })} />
-                <NumberField label="每轮查询站点数（1～5）" value={draft.search.sitesPerRound} min={1} max={5} onChange={v => patchSearch({ sitesPerRound: v })} />
-              </div>
-              <p className="text-xs text-muted-foreground">每轮只查询这个数量的未查来源，按人工评分排序；“继续”会推进下一批。最多同时执行 2 个源站请求。</p>
-              <SecretField label="访问凭据（可选）" hint="仅当 SearXNG 前面有需要 Bearer 的反向代理时填写。" secret={view.secrets.searchToken} edit={edits.searchToken} onChange={e => setEdit('searchToken', e)} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        {coreAllowed && (
-        <TabsContent value="site" className="mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>主站关联</CardTitle>
-              <CardDescription>选择“主站关联”访问范围后，访客凭主站登录使用搜索，每轮在检索前扣积分。主站不可用时不会降级为免费搜索。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <Field label="主站服务地址" htmlFor="serviceUrl" hint="主站集成接口的根地址，不带 /wp-json，例如 https://example.com（服务端会补上 /wp-json/aiya/integrations/v1）。">
-                <Input id="serviceUrl" value={draft.site.serviceUrl} onChange={e => patchSite({ serviceUrl: e.target.value })} placeholder="https://" maxLength={500} />
-              </Field>
-              <Field label="主站登录页" htmlFor="loginUrl" hint="未登录的访客会被引导到这个地址登录；登录后回到本站即可。">
-                <Input id="loginUrl" value={draft.site.loginUrl} onChange={e => patchSite({ loginUrl: e.target.value })} placeholder="https://example.com/login" maxLength={500} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <NumberField label="每轮积分（0～100000）" value={draft.site.pricePerRound} min={0} max={100000} onChange={v => patchSite({ pricePerRound: v })} />
-                <div className="flex items-end pb-6"><p className="text-xs text-muted-foreground">0 表示免费。管理员自己的搜索不扣积分。</p></div>
-              </div>
-              <SecretField label="主站服务令牌" secret={view.secrets.siteServiceKey} edit={edits.siteServiceKey} onChange={e => setEdit('siteServiceKey', e)} hint="由主站签发，用于兑换登录票据和扣费；只写不读。" />
-              <div className="space-y-2">
-                <Button type="button" variant="outline" disabled={busy || dirty} onClick={runSiteCheck}>{siteCheck?.busy ? '检查中…' : '检查主站连接'}</Button>
-                {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
-                {siteCheck && !siteCheck.busy && <Alert variant={siteCheck.ok ? 'default' : 'destructive'}><AlertDescription>{siteCheck.text}</AlertDescription></Alert>}
-                <p className="text-xs text-muted-foreground">检查只做一次票据兑换探测，不会扣积分。</p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        )}
-        <TabsContent value="admin" className="mt-4 space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>站点与管理员</CardTitle>
-              <CardDescription>站点名称与访问范围随设置保存；修改账号会立即让所有已登录会话失效。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="站点名称" htmlFor="siteName"><Input id="siteName" value={draft.siteName} onChange={e => setDraft(d => d ? { ...d, siteName: e.target.value } : d)} maxLength={80} /></Field>
-                <Field label="访问范围" htmlFor="access">
-                  <Select id="access" value={accessValue} disabled={!coreAllowed && draft.access === 'core'} onValueChange={v => setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
-                </Field>
-              </div>
-              {draft.access === 'core' && !view.readiness.site && (
-                <Alert><AlertDescription>主站关联尚未配置完整（服务地址、登录页、服务令牌），保存前需要补全。</AlertDescription></Alert>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>修改管理员账号</CardTitle>
-              <CardDescription>用户名 3～40 个字母、数字、下划线、点或短横线；密码至少 12 个字符。修改后需要重新登录。</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={changeAccount} className="space-y-4">
-                <Field label="用户名" htmlFor="acct-user"><Input id="acct-user" value={account.username} onChange={e => setAccount(a => ({ ...a, username: e.target.value }))} autoComplete="username" maxLength={40} /></Field>
-                <Field label="当前密码" htmlFor="acct-current"><Input id="acct-current" type="password" value={account.currentPassword} onChange={e => setAccount(a => ({ ...a, currentPassword: e.target.value }))} autoComplete="current-password" /></Field>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="新密码" htmlFor="acct-new"><Input id="acct-new" type="password" value={account.newPassword} onChange={e => setAccount(a => ({ ...a, newPassword: e.target.value }))} autoComplete="new-password" /></Field>
-                  <Field label="再次输入新密码" htmlFor="acct-confirm"><Input id="acct-confirm" type="password" value={account.confirm} onChange={e => setAccount(a => ({ ...a, confirm: e.target.value }))} autoComplete="new-password" /></Field>
-                </div>
-                <Button type="submit" variant="outline" disabled={busy || !account.currentPassword || !account.newPassword}>修改账号</Button>
-              </form>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background/95 py-3">
-        {notice && <Alert><AlertDescription>{notice}</AlertDescription></Alert>}
-        {error && <Alert variant="destructive" className="w-full"><AlertDescription>{error}</AlertDescription></Alert>}
-        <span className="text-sm text-muted-foreground">当前版本 {view.version}{dirty ? ' · 有未保存的修改' : ''}</span>
-        {conflict && <Button variant="outline" onClick={load}>重新加载</Button>}
-        <Button className="ml-auto" onClick={save} disabled={busy || !dirty || conflict}>{busy ? '保存中…' : '保存设置'}</Button>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>模型服务</CardTitle>
+          <CardDescription>预设是 OpenAI 兼容端点的默认值，可自由覆盖；标注“未实测”的模板尚无真实调用验证。Key 只能写入，不会回显。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Field label="平台预设" htmlFor="preset" hint={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.note}>
+            <Select id="preset" value={draft.model.preset} onValueChange={v => { const p = MODEL_PRESETS.find(x => x.id === v); if (p) s.patchModel({ preset: p.id, endpoint: p.endpoint, jsonMode: p.jsonMode, tokenLimitParam: p.tokenLimitParam }); }} options={MODEL_PRESETS.map(p => ({ value: p.id, label: p.label }))} />
+          </Field>
+          <Field label="API 端点" htmlFor="endpoint" hint="填 /v1/chat/completions 的完整地址或其 base URL（自动补全路径）；含 {account} 的模板会用账号 ID 替换。仅 HTTPS，回环地址允许 HTTP。">
+            <Input id="endpoint" value={draft.model.endpoint} onChange={e => s.patchModel({ endpoint: e.target.value })} placeholder="https://…/v1/chat/completions" maxLength={500} />
+          </Field>
+          <Field label="模型 ID" htmlFor="model" hint="填写平台的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
+            <Input id="model" value={draft.model.model} onChange={e => s.patchModel({ model: e.target.value })} placeholder={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models[0] ?? '模型 ID'} maxLength={180} list="preset-models" />
+            <datalist id="preset-models">{(MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models ?? []).map(m => <option key={m} value={m} />)}</datalist>
+          </Field>
+          <SecretField label="API Key" secret={view.secrets.modelKey} edit={edits.modelKey} onChange={e => s.setEdit('modelKey', e)} />
+          {draft.model.preset === 'cloudflare' && view.secrets.cloudflareAccount && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => s.setEdit('cloudflareAccount', e)} />}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="输出模式" htmlFor="jsonMode">
+              <Select id="jsonMode" value={draft.model.jsonMode} onValueChange={v => s.patchModel({ jsonMode: v as Model['jsonMode'] })} options={JSON_MODES} />
+            </Field>
+            <Field label="token 上限字段" htmlFor="tokenLimitParam">
+              <Select id="tokenLimitParam" value={draft.model.tokenLimitParam} onValueChange={v => s.patchModel({ tokenLimitParam: v as Model['tokenLimitParam'] })} options={TOKEN_PARAMS} />
+            </Field>
+          </div>
+          <Field label="推理强度" htmlFor="reasoningEffort" hint="留空使用提供方默认值。">
+            <Select id="reasoningEffort" value={draft.model.reasoningEffort || 'default'} onValueChange={v => s.patchModel({ reasoningEffort: v === 'default' ? '' : v })} options={[{ value: 'default', label: '提供方默认' }, ...EFFORTS.filter(Boolean).map(v => ({ value: v, label: v }))]} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField label="单次模型超时（毫秒）" value={draft.model.timeoutMs} min={1000} max={45000} onChange={v => s.patchModel({ timeoutMs: v })} />
+            <NumberField label="最大输出 token" value={draft.model.maxOutputTokens} min={200} max={1800} onChange={v => s.patchModel({ maxOutputTokens: v })} />
+          </div>
+          <div className="space-y-2">
+            <Button type="button" variant="outline" disabled={busy || dirty} onClick={() => { void s.runModelCheck(); }}>{modelCheck?.busy ? '检查中…' : '检查模型连接'}</Button>
+            {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
+            {modelCheck && !modelCheck.busy && <Alert variant={modelCheck.ok ? 'default' : 'destructive'}><AlertDescription>{modelCheck.text}</AlertDescription></Alert>}
+            <p className="text-xs text-muted-foreground">检查发送一次最小对话请求，消耗少量 token。</p>
+          </div>
+        </CardContent>
+      </Card>
+      <SaveBar />
     </div>
   );
 }
 
-function Readiness({ view }: { view: SettingsView }) {
+export function SearchPanel() {
+  const s = useSettings();
+  const { view, draft, edits } = s;
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>搜索服务（SearXNG）</CardTitle>
+          <CardDescription>只接受 HTTP／HTTPS 地址，不带账号、查询串或片段。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Field label="SearXNG 地址" htmlFor="baseUrl" hint="容器部署通常是 http://searxng:8080/，本机是 http://127.0.0.1:8797/。">
+            <Input id="baseUrl" value={draft.search.baseUrl} onChange={e => s.patchSearch({ baseUrl: e.target.value })} placeholder="http://searxng:8080/" maxLength={500} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="语言" htmlFor="language" hint="auto 或语言代码，如 zh-CN、en。">
+              <Input id="language" value={draft.search.language} onChange={e => s.patchSearch({ language: e.target.value })} maxLength={20} />
+            </Field>
+            <NumberField label="单源超时（毫秒）" value={draft.search.timeoutMs} min={1000} max={15000} onChange={v => s.patchSearch({ timeoutMs: v })} />
+            <NumberField label="每轮查询站点数（1～5）" value={draft.search.sitesPerRound} min={1} max={5} onChange={v => s.patchSearch({ sitesPerRound: v })} />
+          </div>
+          <p className="text-xs text-muted-foreground">每轮只查询这个数量的未查来源，按人工评分排序；“继续”会推进下一批。最多同时执行 2 个源站请求。</p>
+          <SecretField label="访问凭据（可选）" hint="仅当 SearXNG 前面有需要 Bearer 的反向代理时填写。" secret={view.secrets.searchToken} edit={edits.searchToken} onChange={e => s.setEdit('searchToken', e)} />
+        </CardContent>
+      </Card>
+      <SaveBar />
+    </div>
+  );
+}
+
+export function SitePanel() {
+  const s = useSettings();
+  const { view, draft, edits, busy, dirty, siteCheck } = s;
+  if (!view.capabilities.siteIntegration) {
+    return <Alert><AlertTitle>主站集成未启用</AlertTitle><AlertDescription>当前部署未开启 SITE_INTEGRATION_ENABLED，主站关联不可用。</AlertDescription></Alert>;
+  }
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>主站关联</CardTitle>
+          <CardDescription>选择“主站关联”访问范围后，访客凭主站登录使用搜索，每轮在检索前扣积分。主站不可用时不会降级为免费搜索。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <Field label="主站服务地址" htmlFor="serviceUrl" hint="主站集成接口的根地址，不带 /wp-json，例如 https://example.com（服务端会补上 /wp-json/aiya/integrations/v1）。">
+            <Input id="serviceUrl" value={draft.site.serviceUrl} onChange={e => s.patchSite({ serviceUrl: e.target.value })} placeholder="https://" maxLength={500} />
+          </Field>
+          <Field label="主站登录页" htmlFor="loginUrl" hint="未登录的访客会被引导到这个地址登录；登录后回到本站即可。">
+            <Input id="loginUrl" value={draft.site.loginUrl} onChange={e => s.patchSite({ loginUrl: e.target.value })} placeholder="https://example.com/login" maxLength={500} />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField label="每轮积分（0～100000）" value={draft.site.pricePerRound} min={0} max={100000} onChange={v => s.patchSite({ pricePerRound: v })} />
+            <div className="flex items-end pb-6"><p className="text-xs text-muted-foreground">0 表示免费。管理员自己的搜索不扣积分。</p></div>
+          </div>
+          <SecretField label="主站服务令牌" secret={view.secrets.siteServiceKey} edit={edits.siteServiceKey} onChange={e => s.setEdit('siteServiceKey', e)} hint="由主站签发，用于兑换登录票据和扣费；只写不读。" />
+          <div className="space-y-2">
+            <Button type="button" variant="outline" disabled={busy || dirty} onClick={() => { void s.runSiteCheck(); }}>{siteCheck?.busy ? '检查中…' : '检查主站连接'}</Button>
+            {dirty && <p className="text-xs text-muted-foreground">有未保存的修改，请先保存再检查。</p>}
+            {siteCheck && !siteCheck.busy && <Alert variant={siteCheck.ok ? 'default' : 'destructive'}><AlertDescription>{siteCheck.text}</AlertDescription></Alert>}
+            <p className="text-xs text-muted-foreground">检查只做一次票据兑换探测，不会扣积分。</p>
+          </div>
+        </CardContent>
+      </Card>
+      <SaveBar />
+    </div>
+  );
+}
+
+export function AdminPanel() {
+  const s = useSettings();
+  const { view, draft, busy, error } = s;
+  const coreAllowed = view.capabilities.siteIntegration;
+  const ACCESS = coreAllowed ? [...BASE_ACCESS, CORE_ACCESS] : BASE_ACCESS;
+  const accessValue = coreAllowed ? draft.access : draft.access === 'core' ? 'admin' : draft.access;
+  const [account, setAccount] = useState({ username: '', currentPassword: '', newPassword: '', confirm: '' });
+  const [acctBusy, setAcctBusy] = useState(false);
+  const changeAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (account.newPassword !== account.confirm) { s.setNotice('两次输入的新密码不一致。'); return; }
+    if (!account.username.trim()) { s.setNotice('请填写新的用户名。'); return; }
+    setAcctBusy(true);
+    try { await api.changeAccount({ username: account.username.trim(), currentPassword: account.currentPassword, newPassword: account.newPassword }); setAccount({ username: '', currentPassword: '', newPassword: '', confirm: '' }); s.setNotice('管理员账号已更新，当前登录已续期'); }
+    catch (e) { s.setNotice(messageFor(e)); }
+    finally { setAcctBusy(false); }
+  };
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>站点与管理员</CardTitle>
+          <CardDescription>站点名称与访问范围随设置保存；修改账号会立即让所有已登录会话失效。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="站点名称" htmlFor="siteName"><Input id="siteName" value={draft.siteName} onChange={e => s.setDraft(d => d ? { ...d, siteName: e.target.value } : d)} maxLength={80} /></Field>
+            <Field label="访问范围" htmlFor="access">
+              <Select id="access" value={accessValue} disabled={!coreAllowed && draft.access === 'core'} onValueChange={v => s.setDraft(d => d ? { ...d, access: v as SettingsData['access'] } : d)} options={ACCESS} />
+            </Field>
+          </div>
+          {draft.access === 'core' && !view.readiness.site && (
+            <Alert><AlertDescription>主站关联尚未配置完整（服务地址、登录页、服务令牌），保存前需要补全。</AlertDescription></Alert>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>修改管理员账号</CardTitle>
+          <CardDescription>用户名 3～40 个字母、数字、下划线、点或短横线；密码至少 12 个字符。修改后需要重新登录。</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={changeAccount} className="space-y-4">
+            <Field label="用户名" htmlFor="acct-user"><Input id="acct-user" value={account.username} onChange={e => setAccount(a => ({ ...a, username: e.target.value }))} autoComplete="username" maxLength={40} /></Field>
+            <Field label="当前密码" htmlFor="acct-current"><Input id="acct-current" type="password" value={account.currentPassword} onChange={e => setAccount(a => ({ ...a, currentPassword: e.target.value }))} autoComplete="current-password" /></Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="新密码" htmlFor="acct-new"><Input id="acct-new" type="password" value={account.newPassword} onChange={e => setAccount(a => ({ ...a, newPassword: e.target.value }))} autoComplete="new-password" /></Field>
+              <Field label="再次输入新密码" htmlFor="acct-confirm"><Input id="acct-confirm" type="password" value={account.confirm} onChange={e => setAccount(a => ({ ...a, confirm: e.target.value }))} autoComplete="new-password" /></Field>
+            </div>
+            <Button type="submit" variant="outline" disabled={acctBusy || !account.currentPassword || !account.newPassword}>修改账号</Button>
+          </form>
+        </CardContent>
+      </Card>
+      <SaveBar />
+    </div>
+  );
+}
+
+function SaveBar() {
+  const s = useSettings();
+  return (
+    <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background/95 py-3">
+      {s.notice && <Alert><AlertDescription>{s.notice}</AlertDescription></Alert>}
+      {s.error && <Alert variant="destructive" className="w-full"><AlertDescription>{s.error}</AlertDescription></Alert>}
+      <span className="text-sm text-muted-foreground">当前版本 {s.view.version}{s.dirty ? ' · 有未保存的修改' : ''}</span>
+      {s.conflict && <Button variant="outline" onClick={s.reload}>重新加载</Button>}
+      <Button className="ml-auto" onClick={() => { void s.save(); }} disabled={s.busy || !s.dirty || s.conflict}>{s.busy ? '保存中…' : '保存设置'}</Button>
+    </div>
+  );
+}
+
+export function Readiness({ view }: { view: SettingsView }) {
   const item = (ok: boolean, label: string) => (
     <span className="inline-flex items-center gap-1 text-sm">{ok ? <CheckCircle2 className="size-4 text-emerald-600" /> : <XCircle className="size-4 text-destructive" />}{label}{ok ? '已配置' : '未配置'}</span>
   );
