@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, LogIn, Plus, RotateCcw, Send, ShieldCheck, Square, Trash2, UserRound, X } from 'lucide-react';
+import { Compass, LogIn, Plus, RotateCcw, Send, ShieldCheck, Square, Trash2, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -23,7 +23,6 @@ type Conversation = Omit<StoredConversation, 'messages'> & { messages: Message[]
 
 const newId = () => crypto.randomUUID();
 const newConversation = (): Conversation => ({ id: newId(), title: '新对话', createdAt: Date.now(), updatedAt: Date.now(), cursor: null, labels: { mediaTypes: [], forms: [] }, messages: [] });
-const EXAMPLES = ['帮我找动漫 Frieren 的资源候选', '找游戏 Stardew Valley 的官方入口', '找软件 Blender 的官方网站'];
 const SITE_SUBTITLE = '资源搜索助手';
 const bare = (c: Conversation): StoredConversation => ({ ...c, messages: c.messages as unknown[] });
 // Conversations saved before R3-H carried a task label; it is dropped. A single mediaType (R3-H form)
@@ -252,11 +251,23 @@ export function UserApp() {
   }
 
   const price = site?.pricePerRound ?? 0;
+  // Gate states are expressed as a small hint above the send button, never as blocking banners.
+  const gateHint: { text: string; login?: boolean } | null = (() => {
+    if (needsConfig) return { text: '搜索服务尚未配置，请管理员在后台完成后使用。' };
+    if (!site) return null;
+    if (!site.configured) return { text: '主站关联配置不完整，搜索暂不可用；管理员可在后台检查，修复前不会改为免费。' };
+    if (!site.available) return { text: '主站暂时不可用，恢复后即可搜索。' };
+    if (!site.identity && site.disabled) return { text: '该主站账号已停用，无法搜索。' };
+    if (!site.identity && !isAdmin) return { text: '登录主站后即可搜索。', login: true };
+    return null;
+  })();
   const composerProps = {
-    input, setInput, onKeyDown, busy, stop, send, canSend, needsConfig,
+    input, setInput, onKeyDown, busy, stop, send, canSend,
     labels: activeLabels, setLabels,
-    mediaCovered: bootstrap.labels.mediaTypes, formsCovered: bootstrap.labels.forms,
+    mediaCovered: bootstrap.labels.mediaTypes,
+    sources: bootstrap.sources,
     site, price, isAdmin,
+    gateHint, storageNote,
   };
   return (
     <TooltipProvider delayDuration={0}>
@@ -313,43 +324,6 @@ export function UserApp() {
             </Tooltip>
           </div>
         </header>
-        {storageNote && (
-          <Alert className="m-3 mb-0" variant="destructive"><AlertDescription>{storageNote}</AlertDescription></Alert>
-        )}
-        {needsConfig && (
-          <Alert className="m-3">
-            <AlertTitle>服务尚未配置完成</AlertTitle>
-            <AlertDescription>模型或搜索服务未配置，管理员可在<a className="underline mx-1" href="/admin/">管理后台</a>填写。配置完成前无法发起搜索。</AlertDescription>
-          </Alert>
-        )}
-        {site && !site.configured && (
-          <Alert className="m-3" variant="destructive">
-            <AlertTitle>主站关联配置不完整</AlertTitle>
-            <AlertDescription>本站按主站积分提供搜索，但关联配置不完整或服务令牌无效。管理员可在<a className="underline mx-1" href="/admin/">管理后台</a>检查；修复前暂停搜索，不会改为免费。</AlertDescription>
-          </Alert>
-        )}
-        {site && site.configured && !site.available && (
-          <Alert className="m-3" variant="destructive">
-            <AlertTitle>主站暂时不可用</AlertTitle>
-            <AlertDescription>暂时无法向主站确认身份和余额，已暂停搜索；恢复后刷新本页即可。主站恢复前不会改为免费搜索。</AlertDescription>
-          </Alert>
-        )}
-        {site && site.available && !site.identity && site.disabled && (
-          <Alert className="m-3" variant="destructive">
-            <AlertTitle>该主站账号已停用</AlertTitle>
-            <AlertDescription>主站拒绝了当前登录账号，本站不能为它提供搜索。如有疑问请联系主站管理员。</AlertDescription>
-          </Alert>
-        )}
-        {site && site.available && !site.identity && !site.disabled && !isAdmin && (
-          <Alert className="m-3">
-            <LogIn className="size-4" />
-            <AlertTitle>登录主站后即可搜索</AlertTitle>
-            <AlertDescription>
-              {price > 0 ? `每轮实际搜索消耗 ${price} 积分，未发起搜索的回复不扣积分。` : '当前每轮搜索免费。'}
-              {site.loginUrl && <>请先<a className="underline mx-1" href={site.loginUrl} rel="noopener noreferrer">登录主站</a>，再回到此页刷新。</>}
-            </AlertDescription>
-          </Alert>
-        )}
         {isNewChat ? (
           <div className="flex flex-1 items-center justify-center overflow-y-auto px-4">
             <div className="w-full max-w-2xl space-y-6 py-8">
@@ -358,11 +332,6 @@ export function UserApp() {
                 <p className="text-muted-foreground text-sm">说明作品名、资源类型和你在意的条件。每轮只查询少量来源；说“继续”会查下一批，每张候选卡片都保留原始链接。</p>
               </div>
               <Composer {...composerProps} centered />
-              <div className="flex flex-wrap justify-center gap-2">
-                {EXAMPLES.map(example => (
-                  <Button key={example} type="button" variant="outline" size="sm" onClick={() => setInput(example)}>{example}</Button>
-                ))}
-              </div>
             </div>
           </div>
         ) : (
@@ -381,16 +350,27 @@ export function UserApp() {
   );
 }
 
-// Multi-select type tabs sit above the input; the forms row and send controls live inside the input card.
+// One tab strip: an "auto" slot (empty selection) plus multi-select type tabs; when types are chosen a
+// forms sub-row appears below, filtered to the enabled sources covering the selected types.
 const FORM_LIMIT = 4;
-function Composer({ input, setInput, onKeyDown, busy, stop, send, canSend, needsConfig, labels, setLabels, mediaCovered, formsCovered, site, price, isAdmin, centered }: {
+function Composer({ input, setInput, onKeyDown, busy, stop, send, canSend, labels, setLabels, mediaCovered, sources, site, price, isAdmin, gateHint, storageNote, centered }: {
   input: string; setInput: (v: string) => void; onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  busy: boolean; stop: () => void; send: () => void; canSend: boolean; needsConfig: boolean;
+  busy: boolean; stop: () => void; send: () => void; canSend: boolean;
   labels: Labels; setLabels: (patch: Partial<Labels>) => void;
-  mediaCovered: string[]; formsCovered: string[];
-  site: SiteBootstrap | null; price: number; isAdmin: boolean; centered?: boolean;
+  mediaCovered: string[]; sources: Bootstrap['sources'];
+  site: SiteBootstrap | null; price: number; isAdmin: boolean;
+  gateHint: { text: string; login?: boolean } | null; storageNote: string | null; centered?: boolean;
 }) {
-  const forms = [...new Set([...formsCovered, ...labels.forms])];
+  // Forms offered under the type tabs: enabled sources covering the selected types, plus the current picks.
+  const formsList = (() => {
+    const out = new Set(labels.forms);
+    if (labels.mediaTypes.length) {
+      const picked = new Set(labels.mediaTypes);
+      for (const s of sources) if (s.mediaTypes.some(m => picked.has(m))) s.forms.forEach(f => out.add(f));
+    }
+    return [...out];
+  })();
+  const AUTO = 'auto';
   return (
     <form
       className={centered ? '' : 'border-t px-4 py-3'}
@@ -398,22 +378,45 @@ function Composer({ input, setInput, onKeyDown, busy, stop, send, canSend, needs
     >
       <div className={centered ? '' : 'mx-auto w-full max-w-3xl'}>
         <div className="space-y-2">
-          {mediaCovered.length > 0 && (
-            <div>
+          <ToggleGroup
+            type="multiple"
+            variant="outline"
+            size="sm"
+            className="flex-wrap"
+            value={labels.mediaTypes.length ? labels.mediaTypes : [AUTO]}
+            onValueChange={v => {
+              // Clicking 自动 clears the selection; picking a type while 自动 is on just picks the type.
+              if (v.includes(AUTO) && labels.mediaTypes.length) setLabels({ mediaTypes: [] });
+              else setLabels({ mediaTypes: v.filter(t => t !== AUTO) });
+            }}
+            aria-label="资源类型（可多选，空选为自动）"
+          >
+            <ToggleGroupItem value={AUTO} className="rounded-full px-3">自动</ToggleGroupItem>
+            {mediaCovered.map(m => (
+              <ToggleGroupItem key={m} value={m} className="rounded-full px-3">{MEDIA_LABELS[m] ?? m}</ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {labels.mediaTypes.length > 0 && formsList.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">形态</span>
               <ToggleGroup
                 type="multiple"
                 variant="outline"
                 size="sm"
                 className="flex-wrap"
-                value={labels.mediaTypes}
-                onValueChange={v => setLabels({ mediaTypes: v })}
-                aria-label="资源类型（可多选）"
+                value={labels.forms}
+                onValueChange={v => setLabels({ forms: v })}
+                aria-label="资源形态"
               >
-                {mediaCovered.map(m => (
-                  <ToggleGroupItem key={m} value={m} className="rounded-full px-3">{MEDIA_LABELS[m] ?? m}</ToggleGroupItem>
+                {formsList.map(f => (
+                  <ToggleGroupItem
+                    key={f}
+                    value={f}
+                    disabled={!labels.forms.includes(f) && labels.forms.length >= FORM_LIMIT}
+                    className="h-7 px-2 text-xs"
+                  >{FORM_LABELS[f] ?? f}</ToggleGroupItem>
                 ))}
               </ToggleGroup>
-              {!labels.mediaTypes.length && <p className="mt-1 text-xs text-muted-foreground">类型未选时由模型判断。</p>}
             </div>
           )}
           <div className="rounded-lg border bg-card p-2 focus-within:ring-2 focus-within:ring-ring/40">
@@ -423,57 +426,32 @@ function Composer({ input, setInput, onKeyDown, busy, stop, send, canSend, needs
               onKeyDown={onKeyDown}
               rows={centered ? 3 : 2}
               maxLength={3000}
-              placeholder="说明作品名、资源类型和你在意的条件，例如：找动漫 Frieren 的资源候选"
+              placeholder="说明作品名、资源类型和你在意的条件"
               className="min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0"
               aria-label="搜索需求"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {forms.length > 0 && (
-                  <ToggleGroup
-                    type="multiple"
-                    variant="outline"
-                    size="sm"
-                    className="flex-wrap"
-                    value={labels.forms}
-                    onValueChange={v => setLabels({ forms: v })}
-                    aria-label="次要标签"
-                  >
-                    {forms.map(f => (
-                      <ToggleGroupItem
-                        key={f}
-                        value={f}
-                        disabled={!labels.forms.includes(f) && labels.forms.length >= FORM_LIMIT}
-                        className="h-7 px-2 text-xs"
-                      >{FORM_LABELS[f] ?? f}</ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                )}
-                {(labels.mediaTypes.length || labels.forms.length) && (
-                  <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setLabels({ mediaTypes: [], forms: [] })}><X />清除标签</Button>
-                )}
-              </div>
+            <div className="flex items-center justify-end">
               {busy ? (
                 <Button type="button" variant="outline" onClick={stop}><Square />停止</Button>
               ) : (
-                <Button type="submit" disabled={!input.trim() || needsConfig || !canSend}><Send />发送</Button>
+                <Button type="submit" disabled={!input.trim() || !canSend}><Send />发送</Button>
               )}
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {site && price > 0 && !isAdmin ? `每轮实际搜索扣 ${price} 积分，未发起搜索的回复不扣积分。` : ''}
-            次要标签用于缩小范围（最多 4 个），不选时由模型判断。{uncoveredHint(mediaCovered)}
-            结果是搜索候选；文件、版本和链接有效性尚待核实。
-          </p>
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            {gateHint && (
+              <p className="text-amber-600 dark:text-amber-400">
+                {gateHint.text}
+                {gateHint.login && site?.loginUrl && <a className="underline mx-1" href={site.loginUrl} rel="noopener noreferrer">登录主站</a>}
+              </p>
+            )}
+            {site && price > 0 && !isAdmin && <p>每轮实际搜索扣 {price} 积分，未发起搜索的回复不扣积分。</p>}
+            <p>{storageNote ?? '会话只保存在此浏览器（IndexedDB），不上传到服务器。'}结果是搜索候选，文件、版本和链接有效性待核实。</p>
+          </div>
         </div>
       </div>
     </form>
   );
-}
-function uncoveredHint(mediaCovered: string[]) {
-  const covered = new Set(mediaCovered);
-  const missing = ALL_MEDIA.filter(m => !covered.has(m));
-  return missing.length ? `暂无启用来源覆盖：${missing.map(m => MEDIA_LABELS[m]).join('、')}。` : '';
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -541,7 +519,6 @@ function AppSidebar({ siteName, conversations, activeId, confirmDelete, confirmC
       <SidebarFooter>
         <div className="space-y-2 px-2 pb-2">
           {identity && <p className="text-xs text-muted-foreground">本地会话按主站账号分开保存：{identity}</p>}
-          <p className="text-xs text-muted-foreground">会话只保存在此浏览器（IndexedDB），不上传到服务器；服务器只记录来源与用量的元数据。</p>
           {conversations.some(c => c.messages.length) && (
             confirmClear ? (
               <div className="flex items-center gap-2 text-xs">
