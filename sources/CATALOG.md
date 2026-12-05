@@ -239,3 +239,25 @@ SKILLS_ME 是旧文章与导出数据，没有独立的源站注册表；本批�
 | reimu | 灵梦御所 | xpath `aiyareimu`（WordPress `/?s=`，article/entry-title/entry-summary） | 探针"东方"返回 10 条，全部 blog.reimu.net/archives/* | ready / 启用 |
 
 淘汰记录（本轮候选实测后放弃）：douban（搜索结果 JS 渲染）、czzymovie（同）、nfyingshi（同）、btsj6（结果区无稳定列表结构）、mp4ba（反爬 988 字节挑战页）、dyg22（搜索 POST/JS）、guangsu（反爬验证页）、vndb（503）、pomo（keyword 过滤 JS）、pypi 引擎（实例内空结果）、hdmoli/wbbb/haohaokan 等（本机网络不可达，未实测容器侧）。接管约束不变：probe 失败即停在 verification_pending。
+
+## R3-K 第二批实接记录（2026-12-05）
+
+147 个未绑定站点全量摸底（7 种搜索 URL 模式 × 可达性），85 站可达、20 站命中模式、经结构深挖后 6 站闭环（4 builtin + 2 xpath）。累计 ready 来源 16 个（5 试点 + 11 实接）。
+
+| ID | 名称 | 配方 | 核验证据 | 状态 |
+| --- | --- | --- | --- | --- |
+| dailymotion | Dailymotion 视频 | builtin `dailymotion`（新增源） | 探针"nature"返回 10 条，全部 www.dailymotion.com | ready / 启用 |
+| vimeo | Vimeo 视频 | builtin `vimeo`（新增源） | 探针"music"返回 20 条，全部 vimeo.com | ready / 启用 |
+| gitlab | GitLab 项目 | builtin `gitlab`（新增源） | 探针"nature"返回 20 条，全部 gitlab.com | ready / 启用 |
+| sourcehut | Sourcehut 项目 | builtin `sourcehut`（新增源） | 探针"nature"返回 6 条，全部 sr.ht | ready / 启用 |
+| sndiary | sndiary | xpath `aiyasndiary`（WordPress `/?s=`，post-info/post-excerpt） | 探针"东方"返回 15 条，全部 sndiary01.com | ready / 启用 |
+| hacg | 琉璃神社 | xpath `aiyahacg`（WordPress `/?s=`，article/h1.entry-title/entry-summary） | 探针"东方"返回 10 条，全部 www.hacg.me/wp/* | ready / 启用 |
+
+第二批淘汰与原因（容器内 SearXNG 实测，均 fail-closed 停回 catalog_only/recipe_pending）：
+
+- **WAF 拒绝容器流量**：czzymovie（4kcz.com，403 双 UA）、2dfan（403）、btsj6（对 curl_cffi 指纹特异 404，urllib/curl 均 200）、dmxq（TLS 握手 EOF，指纹屏蔽）。声明式配方无 UA/伪装字段，属预期边界。
+- **builtin 引擎范围问题**：sepiasearch 结果域散落多个 PeerTube 实例（fair.tube 等），无法用有限 allowedHosts 表达，跳过。
+- **JS 渲染搜索**：douban、fanbox、nfyingshi、pomo、zip0、subhd、ifn、pansou、zndy（"未找到结果"为 JS 客户端渲染）、ylts（zibll 主题 ajax 列表）、fdzys（结果为 JS 模板字符串）。
+- **非 HTML**：maccms-ffzy（JSON API）。
+- **无结果查询**：anee 对"庆余年"无结果（导航站，命中但价值有限，未接入）。
+- 其余 62 站不可达（ERR/403/404/挑战页）或 7 种模式均未命中。
