@@ -1,4 +1,4 @@
-import type { Bootstrap, Charge, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SearxngConfigView, SourceDetail, SourceProfileSave, SourcesView } from './types';
+import type { Bootstrap, Charge, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SearxngConfigView, SourceBindingSave, SourceCreateSave, SourceDetail, SourceProfileSave, SourcesView } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -101,10 +101,11 @@ export const api = {
   changeAccount: (body: { username: string; currentPassword: string; newPassword: string }) =>
     request<SessionView>('/api/admin/account', { method: 'PUT', body: JSON.stringify(body) }).then(s => { setCsrf(s.csrfToken); return s; }),
   sources: () => request<SourcesView>('/api/admin/sources'),
+  createSource: (body: SourceCreateSave) => request<SourceDetail>('/api/admin/sources', { method: 'POST', body: JSON.stringify(body) }),
   source: (id: string) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}`),
   updateSource: (id: string, body: SourceProfileSave) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}/profile`, { method: 'PUT', body: JSON.stringify(body) }),
   setSourceEnabled: (id: string, enabled: boolean) => request<SourceDetail>(`/api/admin/sources/${encodeURIComponent(id)}/enabled`, { method: 'PUT', body: JSON.stringify({ enabled }) }),
-  bindSource: (id: string, body: { engine: string | null; allowedHosts: string[] }) =>
+  bindSource: (id: string, body: SourceBindingSave) =>
     request<{ record: SourceDetail; changed: boolean }>(`/api/admin/sources/${encodeURIComponent(id)}/binding`, { method: 'PUT', body: JSON.stringify(body) }),
   rateSource: (id: string, body: { values: Record<string, number | null>; evidence: string[]; note: string; reviewedOn?: string }) =>
     request<RatingProfile>(`/api/admin/sources/${encodeURIComponent(id)}/rating`, { method: 'PUT', body: JSON.stringify(body) }),

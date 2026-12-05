@@ -11,16 +11,16 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageFor } from '@/lib/api';
-import type { CheckReport, ProbeResult, SearxngConfigView, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
+import type { CheckReport, ProbeResult, SearxngConfigView, SourceBindingSave, SourceCreateSave, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
 import { FORM_LABELS } from '@/lib/types';
 
 export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件' };
 const FORM: Record<string, string> = FORM_LABELS;
 const STATE: Record<SourceState, string> = { catalog_only: '仅目录', recipe_pending: '待适配', engine_missing: '实例缺引擎', verification_pending: '待核验', ready: '可用', cooling_down: '冷却中', disabled: '已关闭' };
 const STATE_BADGE: Record<SourceState, 'default' | 'secondary' | 'destructive' | 'outline'> = { catalog_only: 'outline', recipe_pending: 'outline', engine_missing: 'destructive', verification_pending: 'secondary', ready: 'default', cooling_down: 'destructive', disabled: 'outline' };
-const DETAIL: Record<string, string> = { no_binding: '尚未绑定引擎配方', not_in_pack: '配方包中没有该引擎', recipe_changed: '配方已更新，需要重新核验', not_checked: '尚未检查实例注册情况', not_registered: '实例未注册该引擎', unverified: '尚未通过探针核验', recent_failures: '近期连续失败，暂缓调度' };
-const ACTION: Record<string, string> = { profile: '修改资料', enable: '启用', disable: '关闭', binding: '修改绑定', import_binding: '导入绑定', import_profile: '导入资料', rating: '保存评分', rating_clear: '清除评分', verify: '探针核验通过' };
-const ISSUE: Record<string, string> = { recipe_not_in_pack: '绑定指向配方包外的引擎', recipe_changed: '配方版本与绑定不一致', engine_missing: '实例未注册已绑定的引擎', verification_pending: '尚未核验或配方已变更', manifest_missing: '尚未生成 manifest（npm run sources:build）', manifest_outdated: 'manifest 落后于配方包', instance_unchecked: '尚未读取实例注册情况', instance_unreachable: '实例无法连接（/config 请求失败）' };
+const DETAIL: Record<string, string> = { no_binding: '尚未配置执行配方', not_checked: '尚未检查实例注册情况', not_registered: '实例未注册该引擎', unverified: '尚未通过探针核验', recent_failures: '近期连续失败，暂缓调度' };
+const ACTION: Record<string, string> = { profile: '修改资料', enable: '启用', disable: '关闭', binding: '保存配方', import_binding: '导入配方', import_profile: '导入资料', create: '新建来源', rating: '保存评分', rating_clear: '清除评分', verify: '探针核验通过' };
+const ISSUE: Record<string, string> = { recipe_corrupt: '配方内容与版本不一致', engine_missing: '实例未注册已绑定的引擎', verification_pending: '尚未核验或配方已变更', manifest_missing: '尚未生成 manifest（npm run sources:build）', manifest_outdated: 'manifest 落后于当前配方', instance_unchecked: '尚未读取实例注册情况', instance_unreachable: '实例无法连接（/config 请求失败）' };
 const PROBE_REASON: Record<string, string> = { instance_unreachable: '搜索实例无法连接', engine_missing: '实例未注册该引擎', request_failed: '请求失败或超时', engine_reported_failure: '引擎报告失败', result_scope_rejected: '结果越出已核对域名或引擎来源不符', empty_or_partial: '返回为空或不完整，无法证明结果提取正确' };
 const DIMENSIONS = ['cleanliness', 'directness', 'accessibility', 'titleClarity', 'linkIntegrity'];
 const fmtTime = (ms: number) => new Date(ms).toLocaleString('zh-CN', { hour12: false });
@@ -47,6 +47,7 @@ export function Sources() {
   const [searxng, setSearxng] = useState<SearxngConfigView | null>(null);
   const [busy, setBusy] = useState(false);
   const [days, setDays] = useState('');
+  const [creating, setCreating] = useState(false);
 
   const load = async () => {
     try { const v = await api.sources(); setView(v); setDays(String(v.policy.expiresAfterDays)); setError(null); }
@@ -89,6 +90,13 @@ export function Sources() {
     finally { setBusy(false); }
   };
 
+  const create = async (body: SourceCreateSave) => {
+    setBusy(true); setError(null);
+    try { const d = await api.createSource(body); setCreating(false); await load(); setSelected(d.id); setNotice(`已创建来源 ${d.name}，接着在右侧“执行配方”里配置并探针核验。`); }
+    catch (e) { setError(messageFor(e)); }
+    finally { setBusy(false); }
+  };
+
   if (!view) return <p className="text-sm text-muted-foreground">{error ?? '正在读取来源表…'}</p>;
   const instance = view.instance;
   const ready = view.sources.filter(s => s.assessment.state === 'ready').length;
@@ -99,21 +107,22 @@ export function Sources() {
         <CardHeader>
           <CardTitle className="text-base">来源表</CardTitle>
           <CardDescription>
-            可用 {ready} · 已登记 {view.sources.length} · 配方包 {view.bundleVersion}
+            可用 {ready} · 已登记 {view.sources.length} · 配方 {view.sourcesVersion}
             {instance ? ` · 实例 ${instance.url}（${instance.version ?? '版本未知'}，${fmtTime(instance.checkedAt)} 检查，已注册 ${instance.registered.length} 个引擎）` : ' · 尚未检查实例'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <Alert>
             <AlertTitle>三种判断分开维护</AlertTitle>
-            <AlertDescription>开关与引擎绑定决定能否查询；人工评分只决定合格来源之间的先后；请求记录只用于故障冷却。关闭来源立即生效，不需要重启 SearXNG。</AlertDescription>
+            <AlertDescription>配方与开关决定能否查询；人工评分只决定合格来源之间的先后；请求记录只用于故障冷却。关闭来源立即生效，不需要重启 SearXNG；改配方后写入 settings.yml 并重启 searxng 生效。</AlertDescription>
           </Alert>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => { void check(); }} disabled={busy}>检查实例与配置漂移</Button>
+            <Button size="sm" variant="outline" onClick={() => setCreating(true)}>新建来源</Button>
             <div className="flex items-center gap-2 text-sm"><Label htmlFor="policy-days">评分有效期（天）</Label><Input id="policy-days" className="h-7 w-20" value={days} onChange={e => setDays(e.target.value)} /><Button size="sm" variant="outline" onClick={() => { void savePolicy(); }} disabled={busy}>保存</Button></div>
             {searxng?.available && (
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">settings.yml{searxng.fileExists ? (searxng.matches ? ' 与配方包一致' : ' 落后于配方包') : ' 尚未生成'}{searxng.recipeVersion ? ` · 配方包 ${searxng.recipeVersion}` : ''}</span>
+                <span className="text-muted-foreground">settings.yml{searxng.fileExists ? (searxng.matches ? ' 与当前配方一致' : ' 落后于当前配方') : ' 尚未生成'}{searxng.recipeVersion ? ` · 配方 ${searxng.recipeVersion}` : ''}</span>
                 <Button size="sm" variant="outline" disabled={busy || (searxng.fileExists === true && searxng.matches === true)} onClick={() => { void writeSearxng(); }}>写入 settings.yml</Button>
                 <span className="text-xs text-muted-foreground">写入部署目录后需重启 searxng 容器（无热重载）。</span>
               </div>
@@ -127,6 +136,7 @@ export function Sources() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-3">
+          {creating && <CreateSourceCard busy={busy} onCancel={() => setCreating(false)} onCreate={body => { void create(body); }} />}
           <div className="flex flex-wrap items-center gap-2">
             <Select className="w-36" value={scope} onValueChange={setScope} options={[{ value: 'connected', label: '已登记来源' }, { value: 'catalog', label: '目录候选' }, { value: 'all', label: '全部' }]} />
             <Select className="w-28" value={media} onValueChange={setMedia} options={[{ value: 'all', label: '全部媒体' }, ...Object.entries(MEDIA).map(([k, v]) => ({ value: k, label: v }))]} />
@@ -166,8 +176,8 @@ export function Sources() {
 
         <div className="min-w-0">
           {current
-            ? <SourceEditor key={current.id} source={current} policy={view.policy} recipes={view.recipes} instance={instance} onSaved={d => { replace(d); setNotice('已保存'); }} onError={setError} />
-            : <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">点击左侧任一来源，在这里查看与编辑它的资料、绑定、评分和记录。</div>}
+            ? <SourceEditor key={current.id} source={current} policy={view.policy} builtinEngines={view.builtinEngines} instance={instance} onSaved={d => { replace(d); setNotice('已保存'); }} onError={setError} />
+            : <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">点击左侧任一来源，在这里查看与编辑它的资料、执行配方、评分和记录。</div>}
         </div>
       </div>
     </div>
@@ -179,7 +189,7 @@ function CheckPanel({ report }: { report: CheckReport }) {
     <div className="space-y-2 rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={report.ok ? 'default' : 'destructive'}>{report.ok ? '配置一致' : `发现 ${report.fatal} 项问题`}</Badge>
-        <span className="text-muted-foreground">配方包 {report.bundleVersion} · manifest {report.manifestVersion ?? '缺失'}</span>
+        <span className="text-muted-foreground">配方 {report.sourcesVersion} · manifest {report.manifestVersion ?? '缺失'}</span>
       </div>
       {report.issues.length === 0 ? <p className="text-muted-foreground">绑定、配方版本、manifest 与实例注册全部一致。</p> : (
         <ul className="list-disc space-y-1 pl-5">
@@ -190,14 +200,16 @@ function CheckPanel({ report }: { report: CheckReport }) {
   );
 }
 
-type EditorProps = { source: SourceView; policy: SourcesView['policy']; recipes: SourcesView['recipes']; instance: SourcesView['instance']; onSaved: (d: SourceDetail) => void; onError: (m: string) => void };
+type EditorProps = { source: SourceView; policy: SourcesView['policy']; builtinEngines: string[]; instance: SourcesView['instance']; onSaved: (d: SourceDetail) => void; onError: (m: string) => void };
 type RatingDraft = Record<string, number | null>;
+type XpathDraft = { engineName: string; shortcut: string; searchUrl: string; resultsXpath: string; urlXpath: string; titleXpath: string; contentXpath: string };
 
-function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: EditorProps) {
+function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onError }: EditorProps) {
   const [tab, setTab] = useState<'profile' | 'binding' | 'rating' | 'history'>('profile');
   const [detail, setDetail] = useState<SourceDetail | null>(null);
   const [profile, setProfile] = useState<SourceProfileSave>(profileOf(source));
-  const [engine, setEngine] = useState(source.engine ?? 'none');
+  const [mode, setMode] = useState(source.recipe ? (source.recipe.kind === 'builtin' ? source.recipe.engineName : '__xpath__') : 'none');
+  const [xpath, setXpath] = useState<XpathDraft>(xpathOf(source.recipe));
   const [hosts, setHosts] = useState(source.allowedHosts.join(', '));
   const [rating, setRating] = useState<RatingDraft>(fromRating(null));
   const [evidence, setEvidence] = useState('');
@@ -213,14 +225,19 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
     api.source(source.id).then(d => { if (!alive) return; setDetail(d); setRating(fromRating(d.rating)); setEvidence(d.rating?.evidence.join('\n') ?? ''); setNote(d.rating?.note ?? ''); if (d.rating?.reviewedOn) setReviewedOn(d.rating.reviewedOn); }).catch(e => onError(messageFor(e)));
     return () => { alive = false; };
   }, [source.id]);
-  useEffect(() => { setProfile(profileOf(source)); setEngine(source.engine ?? 'none'); setHosts(source.allowedHosts.join(', ')); }, [source]);
+  useEffect(() => { setProfile(profileOf(source)); setMode(source.recipe ? (source.recipe.kind === 'builtin' ? source.recipe.engineName : '__xpath__') : 'none'); setXpath(xpathOf(source.recipe)); setHosts(source.allowedHosts.join(', ')); }, [source]);
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setMessage(null); onError(''); try { await fn(); } catch (e) { onError(messageFor(e)); } finally { setBusy(false); } };
   const saveProfile = () => run(async () => { const d = await api.updateSource(source.id, { ...profile, priority: Number(profile.priority) }); setDetail(d); onSaved(d); });
   const saveBinding = () => run(async () => {
     const list = hosts.split(/[\s,，]+/).filter(Boolean);
-    const { record, changed } = await api.bindSource(source.id, { engine: engine === 'none' ? null : engine, allowedHosts: list });
-    setDetail(record); onSaved(record); setMessage(changed ? '绑定已更新；此前的核验已作废，需重新探针核验。' : '绑定未变化。');
+    const body: SourceBindingSave = mode === 'none'
+      ? { engine: null, allowedHosts: list }
+      : mode === '__xpath__'
+        ? { engine: xpath.engineName.trim(), allowedHosts: list, definition: { searchUrl: xpath.searchUrl.trim(), resultsXpath: xpath.resultsXpath.trim(), urlXpath: xpath.urlXpath.trim(), titleXpath: xpath.titleXpath.trim(), contentXpath: xpath.contentXpath.trim(), shortcut: xpath.shortcut.trim() } }
+        : { engine: mode, allowedHosts: list };
+    const { record, changed } = await api.bindSource(source.id, body);
+    setDetail(record); onSaved(record); setMessage(changed ? '配方已保存；此前的核验已作废，需重新探针核验，并写入 settings.yml、重启 searxng 后引擎才注册。' : '配方未变化。');
   });
   const saveRating = () => run(async () => {
     const values = Object.fromEntries(DIMENSIONS.map(d => [d, rating[d] ?? null]));
@@ -234,7 +251,6 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
   });
   const toggleFrom = (enabled: boolean) => run(async () => { const d = await api.setSourceEnabled(source.id, enabled); setDetail(d); onSaved(d); });
 
-  const recipe = recipes.find(r => r.engineName === source.engine);
   const tabClass = (active: boolean) => `rounded-md px-2 py-1 text-xs whitespace-nowrap ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`;
   return (
     <Card>
@@ -284,11 +300,22 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
         {tab === 'binding' && (
           <div className="grid gap-4">
             <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">只能绑定配方包里的引擎；域名用于核对返回结果是否属于该站点。绑定变化后需重新探针核验。</p>
-              <div className="space-y-2"><Label>引擎</Label><Select value={engine} onValueChange={setEngine} options={[{ value: 'none', label: '未绑定' }, ...recipes.map(r => ({ value: r.engineName, label: `${r.engineName}（${r.kind === 'builtin' ? '内置' : 'XPath'}${r.sourceHosts.length ? `，${r.sourceHosts.join(' ')}` : '，通用发现'}）` }))]} /></div>
-              <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} onChange={e => setHosts(e.target.value)} /></div>
-              <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存绑定</Button>
-              {source.engine && <p className="text-xs text-muted-foreground">当前绑定配方版本 {source.recipeVersion}{recipe && recipe.recipeVersion !== source.recipeVersion ? `，配方包现为 ${recipe.recipeVersion}` : ''}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}
+              <p className="text-sm text-muted-foreground">内置引擎从列表选择；自定义来源填写声明式 XPath 配方（纯数据，不含任何可执行代码）。保存后需重新探针核验；写入 settings.yml 并重启 searxng 后引擎才会注册。</p>
+              <div className="space-y-2"><Label>引擎</Label><Select value={mode} onValueChange={setMode} options={[{ value: 'none', label: '未配置' }, { value: '__xpath__', label: '自定义 XPath 配方' }, ...builtinEngines.map(e => ({ value: e, label: `${e}（内置）` }))]} /></div>
+              {mode === '__xpath__' && (
+                <div className="space-y-2 rounded-md border p-3">
+                  <Input placeholder="引擎名（全局唯一，如 mysite）" value={xpath.engineName} onChange={e => setXpath({ ...xpath, engineName: e.target.value })} />
+                  <Input placeholder="shortcut（全局唯一，如 rsamysite）" value={xpath.shortcut} onChange={e => setXpath({ ...xpath, shortcut: e.target.value })} />
+                  <Input placeholder="搜索 URL（含一个 {query}，必须 https）" value={xpath.searchUrl} onChange={e => setXpath({ ...xpath, searchUrl: e.target.value })} />
+                  <Input placeholder="结果块 XPath" value={xpath.resultsXpath} onChange={e => setXpath({ ...xpath, resultsXpath: e.target.value })} />
+                  <Input placeholder="链接 XPath" value={xpath.urlXpath} onChange={e => setXpath({ ...xpath, urlXpath: e.target.value })} />
+                  <Input placeholder="标题 XPath" value={xpath.titleXpath} onChange={e => setXpath({ ...xpath, titleXpath: e.target.value })} />
+                  <Input placeholder="摘要 XPath" value={xpath.contentXpath} onChange={e => setXpath({ ...xpath, contentXpath: e.target.value })} />
+                </div>
+              )}
+              <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} placeholder="例如 example.com, www.example.com" onChange={e => setHosts(e.target.value)} /></div>
+              <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存配方</Button>
+              {source.engine && <p className="text-xs text-muted-foreground">当前配方版本 {source.recipeVersion}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}
             </div>
             <div className="space-y-3">
               <Label>受控探针（真实请求一个来源，不调用模型）</Label>
@@ -354,6 +381,26 @@ function SourceEditor({ source, policy, recipes, instance, onSaved, onError }: E
 }
 
 function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], forms: [...s.forms], general: s.general, priority: s.priority, note: s.note }; }
+function xpathOf(recipe: SourceView['recipe']): XpathDraft {
+  return { engineName: recipe?.engineName ?? '', shortcut: '', searchUrl: '', resultsXpath: '', urlXpath: '', titleXpath: '', contentXpath: '', ...(recipe?.definition ?? {}) };
+}
+function CreateSourceCard({ busy, onCancel, onCreate }: { busy: boolean; onCancel: () => void; onCreate: (body: SourceCreateSave) => void }) {
+  const [draft, setDraft] = useState<SourceCreateSave>({ id: '', name: '', hosts: [] });
+  const hostsText = draft.hosts.join(', ');
+  const valid = /^[a-z0-9][a-z0-9-]{0,40}$/.test(draft.id) && draft.name.trim() && hostsText.split(/[\s,，]+/).filter(Boolean).length > 0;
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between"><span className="text-sm font-medium">新建来源草稿</span><Button size="sm" variant="ghost" onClick={onCancel}>取消</Button></div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        <Input placeholder="来源 ID（小写字母/数字/连字符）" value={draft.id} onChange={e => setDraft({ ...draft, id: e.target.value })} />
+        <Input placeholder="展示名" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+        <Input placeholder="域名（逗号分隔，如 example.com）" value={hostsText} onChange={e => setDraft({ ...draft, hosts: e.target.value.split(/[\s,，]+/).filter(Boolean) })} />
+      </div>
+      <Button size="sm" disabled={busy || !valid} onClick={() => onCreate(draft)}>创建</Button>
+      <p className="text-xs text-muted-foreground">创建后是“仅目录”状态：先在站点资料里填写能力标签，再配置执行配方、探针核验，最后打开启用开关。</p>
+    </div>
+  );
+}
 function fromRating(r: { values: Record<string, number | null> } | null): RatingDraft { return Object.fromEntries(DIMENSIONS.map(d => [d, r?.values[d] ?? null])); }
 function CheckGroup({ title, options, value, onChange }: { title: string; options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
   return (

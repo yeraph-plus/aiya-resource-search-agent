@@ -8,8 +8,8 @@ import { Budget } from './budget.ts';
 import { createRuntime } from './runtime.ts';
 import { ModelClient } from './model.ts';
 import { HttpFailure } from './http.ts';
-import { managedBlock } from './recipes.ts';
 import { mergeSettings } from './searxng-settings.ts';
+import { BUILTIN_ENGINES } from './source-validate.ts';
 import { validateRound } from './rounds.ts';
 import type { ChargeOutcome, RoundRequest } from './rounds.ts';
 import type { EventSink, PilotSource } from './agent.ts';
@@ -25,7 +25,7 @@ import type { SiteConfig, SiteIdentity } from './site.ts';
 
 export type Readiness = {model: boolean;search: boolean;modelTemporarilyStopped?: boolean};
 export type RoundHooks = {beforeSearch?: (plan: {traceId: string; sources: PilotSource[]}) => Promise<ChargeOutcome>};
-export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);readiness?: () => Readiness;round: (request: RoundRequest,budget: Budget,emit: EventSink,hooks?: RoundHooks) => Promise<unknown>;verifyCursor?: (token: string) => boolean;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;bundleVersion?: string;recipes?: unknown[]};
+export type AppRuntime = {sources: PilotSource[] | (() => PilotSource[]);readiness?: () => Readiness;round: (request: RoundRequest,budget: Budget,emit: EventSink,hooks?: RoundHooks) => Promise<unknown>;verifyCursor?: (token: string) => boolean;probe?: (sourceId: string,query: unknown) => Promise<unknown>;refreshInstance?: () => Promise<unknown>;recipesVersion?: string | null;recipes?: unknown[]};
 export type AppOptions = {store?: AppStore|null;staticDir?: string|null;publicOrigin?: string;secureCookies?: boolean;manifestPath?: string|null;fetcher?: typeof fetch;siteTimeoutMs?: number};
 
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
@@ -97,9 +97,9 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
     if (!searxngConfigFile) return null;
     try {return await readFile(searxngConfigFile,'utf8');} catch (e) {if ((e as NodeJS.ErrnoException).code!=='ENOENT') throw e;return null;}
   };
-  const searxngManaged=()=>managedBlock(store!.sources.bundle);
+  const searxngManaged=()=>store!.sources.managedBlock();
   const searxngMatches=(current: string)=>{const managed=searxngManaged(),lines=managed.split('\n'),a=current.indexOf(lines[0]!),b=current.indexOf(lines.at(-1)!);return a>=0&&b>=0&&current.slice(a,b+lines.at(-1)!.length)===managed;};
-  const searxngConfigStatus=async()=>{if (!store||!searxngConfigFile) return {available:false as const};const current=await readSearxngFile();return {available:true as const,fileExists:current!==null,matches:current!==null&&searxngMatches(current),recipeVersion:store.sources.bundle.version};};
+  const searxngConfigStatus=async()=>{if (!store||!searxngConfigFile) return {available:false as const};const current=await readSearxngFile();return {available:true as const,fileExists:current!==null,matches:current!==null&&searxngMatches(current),recipeVersion:store.sources.sourcesVersion()};};
   const writeSearxngConfig=async()=>{
     if (!store||!searxngConfigFile) return {available:false as const};
     const managed=searxngManaged();
@@ -113,7 +113,7 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
     const merged=mergeSettings(current,managed);
     await mkdir(dirname(searxngConfigFile),{recursive:true});
     await writeFile(searxngConfigFile,merged);
-    return {available:true as const,fileExists:true,matches:true,recipeVersion:store.sources.bundle.version};
+    return {available:true as const,fileExists:true,matches:true,recipeVersion:store.sources.sourcesVersion()};
   };
   // Bootstrap carries main-site fields only while core mode is live; otherwise nothing about the site is exposed.
   const bootstrap=async (req: IncomingMessage) => {
@@ -295,9 +295,11 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   async function sourceAdmin(req: IncomingMessage,res: ServerResponse,path: string,method: string|undefined,current: Session) {
     const sources=store!.sources,instance=()=>sources.instance();
     const body=async()=>{const b=await readJson(req);if (!b.ok) {json(res,b.status,{error:b.error});return null;}return b.value;};
-    const view=()=>({policy:sources.policy(),bundleVersion:runtime.bundleVersion??sources.bundle.version,recipes:runtime.recipes??sources.bundle.recipes,instance:instance(),sources:sources.list(instance())});
+    const view=()=>({policy:sources.policy(),sourcesVersion:sources.sourcesVersion(),builtinEngines:BUILTIN_ENGINES,instance:instance(),sources:sources.list(instance())});
     try {
       if (path==='/api/admin/sources' && method==='GET') {json(res,200,view());return;}
+      // A brand-new draft: catalog candidates already exist as rows; this is for genuinely new sites.
+      if (path==='/api/admin/sources' && method==='POST') {const b=await body();if (b===null)return;json(res,200,sources.create(b,current.username));return;}
       if (path==='/api/admin/sources/policy' && method==='PUT') {const b=await body();if (b===null)return;sources.setExpiresAfterDays(b);json(res,200,sources.policy());return;}
       if (path==='/api/admin/sources/check' && method==='POST') {
         // One read-only GET /config against the configured instance; no search, no model call. An unreachable instance is reported, not hidden.
@@ -365,7 +367,7 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   if (!Number.isInteger(port) || port<1024 || port>65535) throw new Error('invalid SEARCH_AGENT_PORT');
   const store=await openStore();
   const runtime=await createRuntime({snapshot:()=>store.snapshot(),sources:store.sources,cursorSecret:createHmac('sha256',store.key).update('resource-search-agent:cursor').digest()});
-  const app=createApp({sources:runtime.sources,readiness:runtime.readiness,round:runtime.round,verifyCursor:runtime.verifyCursor,probe:runtime.probe,refreshInstance:runtime.refreshInstance,bundleVersion:runtime.bundleVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
+  const app=createApp({sources:runtime.sources,readiness:runtime.readiness,round:runtime.round,verifyCursor:runtime.verifyCursor,probe:runtime.probe,refreshInstance:runtime.refreshInstance,recipesVersion:runtime.recipesVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
   const host=process.env.APP_HOST??'127.0.0.1';
   app.listen(port,host,()=>console.log(`Resource Search Agent: http://${host}:${port}`));
 }

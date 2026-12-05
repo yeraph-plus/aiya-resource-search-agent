@@ -15,8 +15,6 @@ import { runAgent, validPublicLink, SourceGate } from './agent.ts';
 import type { AgentRequest, EventSink, PilotSource } from './agent.ts';
 import type { ModelConfig } from './config.ts';
 import type { RatingBook } from './ranking.ts';
-import { loadBundle } from './recipes.ts';
-import type { Bundle } from './recipes.ts';
 import { AppError } from './settings.ts';
 import type { Access } from './settings.ts';
 import type { SiteConfig } from './site.ts';
@@ -39,7 +37,6 @@ const PROCESS_SECRET = randomBytes(32);
 export async function createRuntime(options: RuntimeOptions = {}) {
   const fetcher = options.fetcher ?? fetch, sources = options.sources ?? null;
   const cursors = new CursorCodec(options.cursorSecret ?? PROCESS_SECRET);
-  const bundle: Bundle = sources?.bundle ?? await loadBundle();
   // Without a store (CLI probes, offline scripts) configuration still comes from this project's environment and seed files.
   const envSnapshot: Snapshot | null = options.snapshot ? null : (() => {
     const search=searchConfig();
@@ -177,8 +174,8 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     if (!search) throw new AppError(503,'search_not_configured');
     const query=typeof rawQuery==='string'?rawQuery.trim():'';
     if (!query||query.length>120||/[\r\n]/.test(query)) throw new AppError(400,'invalid_probe_query');
-    const view=sources?.get(sourceId,instance()), engine=view?.engine??null, recipe=engine?bundle.byName.get(engine):null;
-    if (!view||!engine||!recipe) throw new AppError(400,'recipe_not_in_pack');
+    const view=sources?.get(sourceId,instance()), engine=view?.engine??null;
+    if (!view||!engine||!view.recipe) throw new AppError(400,'recipe_not_in_pack');
     const out: ProbeResult={sourceId,engine,query,status:'failed',reason:null,observedCount:0,rejected:0,engineFailures:0,results:[],instanceVersion:null};
     const budget=new Budget({totalMs:20000,search:2});
     try {
@@ -205,5 +202,5 @@ export async function createRuntime(options: RuntimeOptions = {}) {
     } finally {budget.close();}
     return out;
   }
-  return {sources:currentSources,status,run,round,verifyCursor,readiness,probe,refreshInstance:async()=>{const budget=new Budget({totalMs:15000});try {await ensureInstance(budget);return instance();}finally {budget.close();}},bundleVersion:bundle.version,recipes:bundle.recipes};
+  return {sources:currentSources,status,run,round,verifyCursor,readiness,probe,refreshInstance:async()=>{const budget=new Budget({totalMs:15000});try {await ensureInstance(budget);return instance();}finally {budget.close();}},recipesVersion:sources?sources.sourcesVersion():null,recipes:sources?sources.recipesView():[]};
 }

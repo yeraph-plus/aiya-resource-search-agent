@@ -225,3 +225,17 @@
 SKILLS_ME 是旧文章与导出数据，没有独立的源站注册表；本批不把文章中的全部外链转换为源站。搜索引擎执行通道、运维配置、探针输出和凭据不作为源站清单导入。
 
 输入文件指纹和记录数见 catalog.json 的 inputs。生成过程只读旧项目；应用只读取 registry.json，未登记为当前集成的条目保持未启用。
+
+## R3-K 首批实接记录（2026-12-05）
+
+配方收敛（docs/21）后第一批从 catalog_only 经后台自服务接入并 probe verified 的站点。接入路径：后台绑定（builtin 引擎或声明式 XPath 配方）→ `npm run sources:build -- --apply` → 重启 searxng → 受控探针核验 → 启用。
+
+| ID | 名称 | 配方 | 核验证据 | 状态 |
+| --- | --- | --- | --- | --- |
+| github | GitHub | builtin `github` | 探针"searxng"返回 30 条，全部 github.com | ready / 启用 |
+| youtube | YouTube | builtin `youtube` | 探针"nature 4k"返回 19 条，全部 www.youtube.com | ready / 启用 |
+| npmjs | npm 软件包 | builtin `npm`（新增源，不在 catalog 种子） | 探针"react"返回 25 条，全部 www.npmjs.com | ready / 启用 |
+| huggingface | Hugging Face 模型 | builtin `huggingface`（新增源） | 探针"searx"返回 2 条，全部 huggingface.co | ready / 启用 |
+| reimu | 灵梦御所 | xpath `aiyareimu`（WordPress `/?s=`，article/entry-title/entry-summary） | 探针"东方"返回 10 条，全部 blog.reimu.net/archives/* | ready / 启用 |
+
+淘汰记录（本轮候选实测后放弃）：douban（搜索结果 JS 渲染）、czzymovie（同）、nfyingshi（同）、btsj6（结果区无稳定列表结构）、mp4ba（反爬 988 字节挑战页）、dyg22（搜索 POST/JS）、guangsu（反爬验证页）、vndb（503）、pomo（keyword 过滤 JS）、pypi 引擎（实例内空结果）、hdmoli/wbbb/haohaokan 等（本机网络不可达，未实测容器侧）。接管约束不变：probe 失败即停在 verification_pending。

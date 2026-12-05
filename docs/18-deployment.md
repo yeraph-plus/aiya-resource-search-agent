@@ -75,7 +75,7 @@ server {
 ## 日常维护边界
 
 - **单实例**：SQLite 维护共享额度与扣费幂等，应用服务不可横向扩容；`rounds` 表按 400 天清理，`eval/runs` 报告按 14 天清理。
-- **SearXNG 引擎变更流程**（R3-G 起 settings.yml 由应用持有）：来源配方包随应用镜像版本化，compose 把 searxng 配置目录同时挂进 app 容器（`SEARXNG_CONFIG_FILE=/searxng/settings.yml`）。改来源→后台"来源"页**写入 settings.yml**（应用以当前配方包受管块重写文件，保留部署侧 secret；首次自动生成随机 secret）→ `docker compose restart searxng`（SearXNG 无热重载，应用不操作 docker）→ 后台"检查实例与配置漂移"确认。宿主机目录需允许容器用户（uid 1000）写入。**searxng 外网可达性**默认关闭（无端口映射），compose 中有注释端口块：本机调试取消 `127.0.0.1:8797:8080` 注释；公网暴露必须先开 `limiter: true` 并换强 secret_key，再加反代。
+- **SearXNG 引擎变更流程**（R3-K 起 settings.yml 受管块以应用 SQLite 为真源）：配方在后台"来源"页编辑（内置引擎或声明式 XPath，写 DB）→ 后台"来源"页**写入 settings.yml**（等价 CLI：`npm run sources:build -- --apply`，以 DB 受管块重写文件，保留部署侧 secret）→ `docker compose restart searxng`（SearXNG 无热重载，应用不操作 docker；改配方后必须重启）→ 后台受控探针核验（probe 通过才面向访客）→ 打开启用开关。关站启停与评分是纯业务开关，不需要重启。compose 把 searxng 配置目录同时挂进 app 容器（`SEARXNG_CONFIG_FILE=/searxng/settings.yml`）。宿主机目录需允许容器用户（uid 1000）写入。**searxng 外网可达性**默认关闭（无端口映射），compose 中有注释端口块：本机调试取消 `127.0.0.1:8797:8080` 注释；公网暴露必须先开 `limiter: true` 并换强 secret_key，再加反代。
 - **模型平台**（R3-G 起）：预设模板（Groq／Cloudflare／NVIDIA NIM／OpenRouter／DeepSeek／SiliconFlow／Moonshot／本地 vLLM 等）只是 OpenAI 兼容端点的默认值，后台可改端点、模型 ID、token 上限字段；除 Cloudflare 的 `@cf/qwen/qwen3.8-27b` 外其余模板**未做真实调用验证**，接入新平台用"检查模型连接"按钮验收。首启种子环境变量为 `MODEL_PRESET`／`MODEL_ENDPOINT`／`MODEL_NAME`／`MODEL_API_KEY`／`MODEL_ACCOUNT_ID`。
 - **日志**：应用不打印密钥、bearer 或查询原文；轮次报告只含元数据。
 - **主站关联**：默认关闭。开启后服务令牌在后台填写并存 SQLite 加密，永不进入浏览器或日志；主站失联时拒绝收费搜索，不降级为免费游客。

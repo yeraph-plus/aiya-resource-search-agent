@@ -84,7 +84,7 @@ function Dashboard({ onNavigate }: { onNavigate: (id: Page) => void }) {
             <CardDescription>启用的来源决定每轮搜索的范围。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <p>{src ? <>可用 {ready} · 已启用 {enabled} · 已登记 {src.sources.length} · 配方包 {src.bundleVersion}</> : '正在读取来源表…'}</p>
+            <p>{src ? <>可用 {ready} · 已启用 {enabled} · 已登记 {src.sources.length} · 配方 {src.sourcesVersion}</> : '正在读取来源表…'}</p>
             <Button size="sm" variant="outline" onClick={() => onNavigate('sources')}>前往来源管理</Button>
           </CardContent>
         </Card>

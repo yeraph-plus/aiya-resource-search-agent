@@ -6,8 +6,9 @@ import { AppError, DEFAULT_CAPABILITIES, DEFAULT_MODEL, SECRET_NAMES, initialSet
 import type { Capabilities, Settings, Secrets, SecretName } from './settings.ts';
 import { SourceStore } from './source-store.ts';
 import { RoundLedger, newInstanceId } from './ledger.ts';
-import { loadBundle } from './recipes.ts';
-import type { Bundle } from './recipes.ts';
+import { loadSeeds } from './recipes.ts';
+import { recipeVersionOf } from './source-validate.ts';
+import type { RatingBook } from './ranking.ts';
 const digest=(value: string)=>createHash('sha256').update(value).digest('hex');
 const random=()=>randomBytes(32).toString('base64url');
 const SESSION_MS=8*60*60*1000;
@@ -35,9 +36,9 @@ export type Session={digest: string;username: string;csrf: string};
 export class AppStore {
   db: DatabaseSync; key: Buffer; dataDir: string; now: ()=>number; sources: SourceStore; rounds: RoundLedger;
   capabilities: Capabilities; instanceId: string;
-  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now,bundle: Bundle,capabilities: Capabilities=DEFAULT_CAPABILITIES,instanceId: string=newInstanceId()) {
+  constructor(db: DatabaseSync,key: Buffer,dataDir: string,now=Date.now,policyBook: RatingBook,capabilities: Capabilities=DEFAULT_CAPABILITIES,instanceId: string=newInstanceId()) {
     this.db=db;this.key=key;this.dataDir=dataDir;this.now=now;this.capabilities=capabilities;this.instanceId=instanceId;
-    this.sources=new SourceStore(this,bundle);this.rounds=new RoundLedger(this);
+    this.sources=new SourceStore(this,policyBook);this.rounds=new RoundLedger(this);
   }
   close(){this.db.close();}
   transaction<T>(fn: ()=>T): T {this.db.exec('BEGIN IMMEDIATE');try{const out=fn();this.db.exec('COMMIT');return out;}catch(e){this.db.exec('ROLLBACK');throw e;}}
@@ -119,10 +120,10 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
     await mkdir(dirname(keyPath),{recursive:true,mode:0o700});await writeFile(keyPath,randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
   }
   const hex=(await readFile(keyPath,'utf8')).trim();if(!/^[a-f0-9]{64}$/i.test(hex))throw new Error('master key must contain 64 hex characters');
-  const db=new DatabaseSync(dbPath),bundle=await loadBundle(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,bundle,options.capabilities??capabilitiesFromEnv(env));
+  const db=new DatabaseSync(dbPath),seeds=await loadSeeds(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,seeds.policyBook,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>5)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>6)throw new Error('database version is newer than this app');
     // Schema v5 replaces the task/resourceKind/delivery/role columns with the single forms tag layer plus a
     // general-discovery flag. There is no legacy data to keep: pre-v5 source tables are dropped and reseeded.
     // The dependent rating/audit/health tables go too so stale rows for removed ids cannot survive.
@@ -134,7 +135,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE TABLE IF NOT EXISTS admin(id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL,password_hash TEXT NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,expires INTEGER NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,since INTEGER NOT NULL,attempts INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,forms TEXT NOT NULL,general INTEGER NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,note TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,forms TEXT NOT NULL,general INTEGER NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe TEXT,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,note TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS source_ratings(source_id TEXT PRIMARY KEY,reviewed_on TEXT NOT NULL,reviewer TEXT NOT NULL,basis TEXT NOT NULL,evidence TEXT NOT NULL,note TEXT NOT NULL,dimension_values TEXT NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS source_audit(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,at INTEGER NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,before TEXT NOT NULL,after TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS source_audit_source ON source_audit(source_id,id);
@@ -142,7 +143,21 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE INDEX IF NOT EXISTS source_health_source ON source_health(source_id,id);
       CREATE TABLE IF NOT EXISTS rounds(id TEXT PRIMARY KEY,owner TEXT NOT NULL,round_id TEXT NOT NULL,fingerprint TEXT NOT NULL,state TEXT NOT NULL,charge TEXT NOT NULL,price INTEGER NOT NULL,balance INTEGER,dedupe TEXT,settings_version INTEGER,attempts INTEGER NOT NULL,trace_id TEXT,sources TEXT,used TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);`);
-    db.exec('PRAGMA user_version=5;');
+    // Schema v6 moves the recipe onto the source row (declarative JSON); a v5 table just gains the column.
+    if (!(db.prepare('PRAGMA table_info(sources)').all() as any[]).some(c=>c.name==='recipe')) db.exec('ALTER TABLE sources ADD COLUMN recipe TEXT');
+    // Seed recipes are known: a v5 binding is backfilled with its recipe and verification carries over
+    // (same engine definitions, only the version scheme changed). Unknown engines stay recipe-less.
+    if (version<6) {
+      const seeds=await loadSeeds();
+      const rows=db.prepare('SELECT id,engine FROM sources WHERE engine IS NOT NULL').all() as any[];
+      for (const row of rows) {
+        const recipe=seeds.recipeByName.get(row.engine);
+        if (!recipe) continue;
+        const recipeVersion=recipeVersionOf(recipe);
+        db.prepare('UPDATE sources SET recipe=?,recipe_version=?,verified_recipe_version=CASE WHEN verified_recipe_version IS NOT NULL THEN ? ELSE NULL END WHERE id=?').run(JSON.stringify(recipe),recipeVersion,recipeVersion,row.id);
+      }
+    }
+    db.exec('PRAGMA user_version=6;');
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));
@@ -158,9 +173,10 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       if(!password){password=random();await writeFile(resolve(dataDir,'bootstrap-admin.txt'),password+'\n',{flag:'wx',mode:0o600});}
       const hash=await passwordHash(password);db.prepare('INSERT INTO admin VALUES(1,?,?,1)').run(username,hash);
     }
-    // Seeds are read-only inputs: the catalog supplies candidates, the registry the current pilot, ratings.json the policy.
-    const read=async(name: string)=>JSON.parse(await readFile(new URL('../sources/'+name,import.meta.url),'utf8'));
-    store.sources.seed(await read('catalog.json'),await read('registry.json'));
+    // Seeds are read-only inputs: the catalog supplies candidates, the registry the current pilot,
+    // the pack the pilot recipes and ratings.json the scoring policy. Never read at runtime after this.
+    const seeds=await loadSeeds();
+    store.sources.seed(seeds.catalog,seeds.registry,seeds.recipeByName,seeds.seedProfiles);
     // Rounds left running by a dead process are closed; their charge state is kept for the next submission.
     store.rounds.recover();
     await chmod(dbPath,0o600);store.snapshot();return store;

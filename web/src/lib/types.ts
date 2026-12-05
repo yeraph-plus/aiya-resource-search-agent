@@ -98,18 +98,21 @@ export type SourceView = {
   engine: string | null; allowedHosts: string[]; recipeVersion: string | null;
   verifiedRecipeVersion: string | null; verifiedOn: string | null; verifiedBy: string | null; verifiedEvidence: string | null;
   desiredEnabled: boolean; profileConfirmed: boolean; origin: string; note: string; createdAt: number; updatedAt: number;
-  assessment: SourceAssessment; recipeInPack: boolean; quality: Quality;
+  assessment: SourceAssessment; recipe: SourceRecipe | null; quality: Quality;
 };
+export type XpathDefinition = { searchUrl: string; resultsXpath: string; urlXpath: string; titleXpath: string; contentXpath: string; shortcut: string };
+export type SourceRecipe = { kind: 'builtin' | 'xpath'; engineName: string; definition?: XpathDefinition };
 export type RatingProfile = { reviewedOn: string | null; reviewer: string | null; basis: string; evidence: string[]; note: string; values: Record<string, number | null> };
 export type AuditEntry = { id: number; sourceId: string; at: number; actor: string; action: string; before: unknown; after: unknown };
 export type HealthEntry = { outcome: string; engine: string | null; recipeVersion: string | null; at: number };
 export type SourceDetail = SourceView & { rating: RatingProfile | null; audit: AuditEntry[]; health: HealthEntry[] };
-export type RecipeView = { engineName: string; kind: 'builtin' | 'xpath'; recipeVersion: string; sourceHosts: string[] };
 export type InstanceView = { registered: string[]; version: string | null; checkedAt: number; url: string };
-export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; bundleVersion: string; recipes: RecipeView[]; instance: InstanceView | null; sources: SourceView[] };
-export type CheckReport = { ok: boolean; fatal: number; bundleVersion: string; manifestVersion: string | null; instance: InstanceView | null; issues: { code: string; sourceId?: string; detail: string }[] };
+export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; sourcesVersion: string; builtinEngines: string[]; instance: InstanceView | null; sources: SourceView[] };
+export type CheckReport = { ok: boolean; fatal: number; sourcesVersion: string; manifestVersion: string | null; instance: InstanceView | null; issues: { code: string; sourceId?: string; detail: string }[] };
 export type ProbeResult = { sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: { title: string; url: string }[]; instanceVersion: string | null };
 export type SourceProfileSave = { name: string; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; note: string };
+export type SourceBindingSave = { engine: string | null; allowedHosts: string[]; definition?: XpathDefinition };
+export type SourceCreateSave = { id: string; name: string; hosts: string[]; urls?: string[]; note?: string };
 export type SearxngConfigView = { available: boolean; fileExists?: boolean; matches?: boolean; recipeVersion?: string };
 
 export const MEDIA_LABELS: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '图书', audio: '音频', gallery: '图集', software: '软件' };

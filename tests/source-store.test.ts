@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../src/storage.ts';
 import { createRuntime } from '../src/runtime.ts';
-import { manifestOf } from '../src/recipes.ts';
 import { Budget } from '../src/budget.ts';
 import { AppError } from '../src/settings.ts';
 import type { Instance } from '../src/source-store.ts';
@@ -73,21 +72,23 @@ test('unconnected catalog sites can never be switched on; a closed pilot source 
   }finally{await s.close();}
 });
 
-test('bindings need a packaged recipe and its verified hosts; any change voids the previous verification',async()=>{
+test('bindings validate the recipe, uniqueness and verified hosts; any change voids the previous verification',async()=>{
   const s=await sandbox();try{
+    const inst=instance([...ALL,'github']);
+    s.sources.recordInstance(inst);
     assert.throws(()=>s.sources.bind('bangumi',{engine:'nope',allowedHosts:['bangumi.com']},'admin'),(e: unknown)=>status(e)==='recipe_not_in_pack');
-    assert.throws(()=>s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['bangumi.com']},'admin'),(e: unknown)=>status(e)==='hosts_outside_recipe');
-    const {record,changed}=s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['nyaa.si']},'admin');
+    assert.throws(()=>s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['nyaa.si']},'admin'),(e: unknown)=>status(e)==='engine_name_conflict','one engine serves one source');
+    const {record,changed}=s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com']},'admin');
     assert.equal(changed,true);assert.equal(record.assessment.state,'verification_pending');assert.equal(record.verifiedRecipeVersion,null);
     assert.throws(()=>s.sources.setEnabled('bangumi',{enabled:true},'admin'),(e: unknown)=>status(e)==='source_not_ready');
     s.sources.recordVerification('bangumi','probe ok','admin');
-    assert.equal(s.sources.get('bangumi',instance()).assessment.state,'disabled','verification alone does not switch it on');
-    assert.equal(s.sources.get('bangumi',instance()).verifiedRecipeVersion,s.sources.bundle.byName.get('nyaa')!.recipeVersion);
+    assert.equal(s.sources.get('bangumi',inst).assessment.state,'disabled','verification alone does not switch it on');
+    assert.equal(s.sources.get('bangumi',inst).verifiedRecipeVersion,s.sources.get('bangumi',inst).recipeVersion);
     assert.equal(s.sources.setEnabled('bangumi',{enabled:true},'admin').assessment.state,'ready');
-    assert.equal(s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['nyaa.si']},'admin').changed,false,'an identical binding keeps verification');
-    const rebound=s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['nyaa.si','nyaa.to']},'admin');
+    assert.equal(s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com']},'admin').changed,false,'an identical binding keeps verification');
+    const rebound=s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com','github.io']},'admin');
     assert.equal(rebound.changed,true);assert.equal(rebound.record.assessment.state,'verification_pending');assert.equal(rebound.record.verifiedRecipeVersion,null);
-    assert.throws(()=>s.sources.bind('bangumi',{engine:'nyaa',allowedHosts:['bad host']},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.bind('bangumi',{engine:'github',allowedHosts:['bad host']},'admin'),(e: unknown)=>status(e)==='invalid_source');
   }finally{await s.close();}
 });
 
@@ -138,15 +139,15 @@ test('drift check compares bindings, recipes, manifest and the instance; a stale
   const s=await sandbox();try{
     const unchecked=s.sources.check(null,null);
     assert.equal(unchecked.ok,false);assert.ok(unchecked.issues.some(i=>i.code==='manifest_missing'));assert.ok(unchecked.issues.some(i=>i.code==='instance_unchecked'));
-    const manifest=manifestOf(s.sources.bundle);
+    const manifest=s.sources.manifest();
     const partial=s.sources.check(manifest,instance(ALL.slice(0,4)));
     assert.equal(partial.ok,false);assert.deepEqual(partial.issues.filter(i=>i.code==='engine_missing').map(i=>i.sourceId),['ghxi']);
     assert.equal(s.sources.check(manifest,instance()).ok,true);
     assert.equal(s.sources.check({...manifest,sourceBundleVersion:'stale'},instance()).issues.some(i=>i.code==='manifest_outdated'),true);
-    // Simulate a recipe upgrade in the pack: the stored binding now points at an older recipe version.
+    // Corrupt the stored recipe version (content no longer matches): never treated as verified or ready.
     s.store.db.prepare("UPDATE sources SET recipe_version='0000000000000000' WHERE id='nyaa'").run();
     const drifted=s.sources.check(manifest,instance());
-    assert.ok(drifted.issues.some(i=>i.code==='recipe_changed'&&i.sourceId==='nyaa'));
+    assert.ok(drifted.issues.some(i=>i.code==='recipe_corrupt'&&i.sourceId==='nyaa'));
     assert.equal(s.sources.get('nyaa',instance()).assessment.state,'verification_pending');
     assert.ok(!s.sources.effectiveSources(instance()).some(x=>x.id==='nyaa'));
   }finally{await s.close();}
@@ -184,7 +185,7 @@ test('export carries business settings only; import previews without writing, re
     const forged=structuredClone(file);forged.sources.find(x=>x.id==='0cili')!.desiredEnabled=true;
     assert.deepEqual(s.sources.importFile(forged,'admin').keptDisabled,['0cili']);assert.equal(s.sources.get('0cili',instance()).desiredEnabled,false);
     assert.throws(()=>s.sources.importFile({format:'other',version:1,sources:[]},'admin'),(e: unknown)=>status(e)==='invalid_import');
-    assert.throws(()=>s.sources.importFile({format:'resource-search-agent-sources',version:1,sources:[{id:'nyaa'}]},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.importFile({format:'resource-search-agent-sources',version:1,sources:[{id:'nyaa'}]},'admin'),(e: unknown)=>status(e)==='invalid_import');
   }finally{await s.close();}
 });
 

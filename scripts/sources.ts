@@ -2,7 +2,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { openStore } from '../src/storage.ts';
-import { loadBundle, managedBlock, manifestOf } from '../src/recipes.ts';
 import { mergeSettings } from '../src/searxng-settings.ts';
 import { createRuntime } from '../src/runtime.ts';
 import { Budget } from '../src/budget.ts';
@@ -41,8 +40,8 @@ switch(command) {
       const media=flag('media'),form=flag('form'),state=flag('state');
       if(media&&!MEDIA.includes(media)||form&&!FORMS.includes(form)) throw new Error('unknown media or form');
       const rows=list.filter(s=>(!media||s.mediaTypes.includes(media))&&(!form||s.forms.includes(form))&&(!state||s.assessment.state===state));
-      if(has('json')) {console.log(JSON.stringify({bundleVersion:store.sources.bundle.version,instance:store.sources.instance(),sources:rows},null,2));return;}
-      console.log(`bundle ${store.sources.bundle.version}  instance ${store.sources.instance()?.url??'unchecked'}  ${rows.length} sources`);
+      if(has('json')) {console.log(JSON.stringify({sourcesVersion:store.sources.sourcesVersion(),instance:store.sources.instance(),sources:rows},null,2));return;}
+      console.log(`sources ${store.sources.sourcesVersion()}  instance ${store.sources.instance()?.url??'unchecked'}  ${rows.length} sources`);
       for(const s of rows) console.log([s.id.padEnd(22),s.assessment.state.padEnd(20),(s.desiredEnabled?'on ':'off'),String(s.quality.score).padStart(3),s.quality.status.padEnd(8),(s.engine??'-').padEnd(12),s.name].join(' '));
     });
     break;
@@ -51,7 +50,7 @@ switch(command) {
     await withStore(async store => {
       const file=await store.sources.exportFile(),out=flag('out')??'data/sources-export.json';
       await writeFile(fileURLToPath(new URL('../'+out,import.meta.url)),JSON.stringify(file,null,2)+'\n');
-      console.log(JSON.stringify({written:out,sources:file.sources.length,bundleVersion:file.bundleVersion,secretsIncluded:false}));
+      console.log(JSON.stringify({written:out,sources:file.sources.length,sourcesVersion:file.sourcesVersion,secretsIncluded:false}));
     });
     break;
   }
@@ -66,20 +65,22 @@ switch(command) {
     break;
   }
   case 'build': {
-    // Deterministic: the same recipe pack always yields the same manifest and managed section, without timestamps or secrets.
-    const bundle=await loadBundle(),text=JSON.stringify(manifestOf(bundle),null,2)+'\n';
-    if(has('json')) {console.log(JSON.stringify({bundleVersion:bundle.version,manifest:JSON.parse(text),managedBlock:managedBlock(bundle)}));break;}
-    await writeFile(manifest,text);
-    let applied=false;
-    if(has('apply')) {
-      // Only the managed section of an existing private settings file is replaced; secrets and proxies stay untouched.
-      let current: string;
-      try {current=await readFile(settings,'utf8');} catch {throw new Error('docker/searxng/settings.yml does not exist; run npm run search:up first');}
-      const next=mergeSettings(current,managedBlock(bundle));
-      if(next!==current) await writeFile(settings,next);
-      applied=next!==current;
-    }
-    console.log(JSON.stringify({bundleVersion:bundle.version,manifest:fileURLToPath(manifest),engines:bundle.recipes.map(r=>r.engineName),settingsChanged:applied,restartRequired:applied}));
+    // Deterministic: the same DB recipe set always yields the same manifest and managed section, without timestamps or secrets.
+    await withStore(async store => {
+      const version=store.sources.sourcesVersion(),manifestJson=store.sources.manifest(),text=JSON.stringify(manifestJson,null,2)+'\n';
+      if(has('json')) {console.log(JSON.stringify({sourcesVersion:version,manifest:manifestJson,managedBlock:store.sources.managedBlock()}));return;}
+      await writeFile(fileURLToPath(manifest),text);
+      let applied=false;
+      if(has('apply')) {
+        // Only the managed section of an existing private settings file is replaced; secrets and proxies stay untouched.
+        let current: string;
+        try {current=await readFile(settings,'utf8');} catch {throw new Error('docker/searxng/settings.yml does not exist; run npm run search:up first');}
+        const next=mergeSettings(current,store.sources.managedBlock());
+        if(next!==current) await writeFile(settings,next);
+        applied=next!==current;
+      }
+      console.log(JSON.stringify({sourcesVersion:version,manifest:fileURLToPath(manifest),engines:store.sources.recipesView().map(r=>r.engineName),settingsChanged:applied,restartRequired:applied}));
+    });
     break;
   }
   case 'check': {

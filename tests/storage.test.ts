@@ -125,7 +125,7 @@ test('a pre-v5 database is rebuilt on the v5 shape and reseeded without legacy r
     db.exec('PRAGMA user_version=4;');db.close();
     const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
     try{
-      assert.equal((store.db.prepare('PRAGMA user_version').get() as any).user_version,5);
+      assert.equal((store.db.prepare('PRAGMA user_version').get() as any).user_version,6);
       assert.ok(!store.db.prepare(`SELECT 1 FROM sources WHERE id='legacy'`).get(),'legacy rows must not survive the rebuild');
       assert.ok(store.db.prepare(`SELECT 1 FROM sources WHERE id='nyaa'`).get(),'registry pilot is reseeded');
       const columns=store.db.prepare(`SELECT name FROM pragma_table_info('sources')`).all().map((r:any)=>r.name);

@@ -74,7 +74,7 @@ const model = {preset: 'groq' as const, model: 'fixture-model', endpoint: 'https
 async function boot(dir: string, capabilities: {siteIntegration: boolean; sessionCookie: string}) {
   const store = await openStore({dataDir: dir, env: {ADMIN_INITIAL_PASSWORD: PASSWORD}, capabilities});
   const runtime = await createRuntime({snapshot: () => store.snapshot(), fetcher, sources: store.sources, cursorSecret: SECRET});
-  const app = createApp({sources: runtime.sources, readiness: runtime.readiness, round: runtime.round, verifyCursor: runtime.verifyCursor, probe: runtime.probe, bundleVersion: runtime.bundleVersion, recipes: runtime.recipes}, {store, staticDir: null, manifestPath: null, fetcher, siteTimeoutMs: 200});
+  const app = createApp({sources: runtime.sources, readiness: runtime.readiness, round: runtime.round, verifyCursor: runtime.verifyCursor, probe: runtime.probe, recipesVersion: runtime.recipesVersion, recipes: runtime.recipes}, {store, staticDir: null, manifestPath: null, fetcher, siteTimeoutMs: 200});
   app.listen(0, '127.0.0.1'); await once(app, 'listening');
   const base = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
   const stop = async () => {app.closeAllConnections(); await new Promise<void>(resolve => app.close(() => resolve())); store.close();};
@@ -286,7 +286,7 @@ test('R3-G: model check answers per configuration, and the app writes and owns t
     assert.equal(check.ok, true, 'the minimal chat call succeeds against the configured endpoint');
     assert.equal(check.model, 'fixture-returned');
     // The app owns settings.yml: status reports drift, write produces a deployable file, second write keeps the secret.
-    const recipeVersion = store.sources.bundle.version;
+    const recipeVersion = store.sources.sourcesVersion();
     assert.deepEqual(await get('/api/admin/searxng-config'), {available: true, fileExists: false, matches: false, recipeVersion});
     const written = await post('/api/admin/searxng-config');
     assert.deepEqual(written, {available: true, fileExists: true, matches: true, recipeVersion});
