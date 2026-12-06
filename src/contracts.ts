@@ -1,4 +1,4 @@
-export const MEDIA = ['anime', 'film', 'series', 'game', 'comic', 'book', 'audio', 'gallery', 'software'];
+export const MEDIA = ['anime', 'film', 'series', 'game', 'comic', 'book', 'audio', 'gallery', 'software', 'live', 'doujin'];
 // R3-H: one flat tag layer (resource forms). It replaces the former task / resourceKind / delivery triple.
 export const FORMS = ['info', 'official', 'full_work', 'subtitle', 'patch', 'mod', 'collection', 'play', 'magnet', 'netdisk', 'store'];
 const strings = (items?: string[]) => ({ type: 'array', items: { type: 'string', ...(items ? { enum: items } : {}), minLength: 1, maxLength: 100 }, maxItems: 10, uniqueItems: true });

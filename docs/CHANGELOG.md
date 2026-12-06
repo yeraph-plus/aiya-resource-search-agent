@@ -27,4 +27,6 @@
 | builtin 批次 | 2026-12-06 | 新增 gitlab/huggingface/npmjs/pypi/dailymotion/vimeo/sourcehut 7 个站点条目并绑定 SearXNG 内置引擎；wikipedia 绑定启用；searxng 需 `SEARXNG_CONTACT_URL` 否则 wikipedia/wikidata/openstreetmap 注册失败；npmjs/pypi/dailymotion/vimeo/sourcehut/gitlab/wikipedia 探针 verified，启用源 5→17 | 受管块只写自定义 xpath 引擎，builtin 引擎检索时显式传 `engines=` 参数；pypi 引擎在镜像内空结果（上游 API 已废）、huggingface 探针失败，两者绑定保留待验证 |
 | 后台收敛 | 2026-12-07 | pypi/huggingface 探针未过，解绑跳过接入；后台 profile 编辑收敛为优先级+备注（PUT 只收这两个字段，展示名/媒体类型/资源形态/通用标记改目录种子只读）；来源编辑器三页签合一页（媒体类型/资源形态只读徽标展示）；verify 为 builtin-batch 目录条目加不变量隔离（provenance pointer 唯一、legacy 计数剔除） | MEDIA/FORMS 枚举本轮不变；盘点结论：建议补 `live`（IPTV/直播源约 10 站）与 `doujin`（同人 19 站），unmapped labels（online_video→play、cloud_search→netdisk、subtitles→subtitle、buy→store）可映射到现有 forms，种子 forms 目前写死 ['info'] 待改进 |
 
+| 标签词表扩展 | 2026-12-07 | 媒体类型新增 `live`（直播）、`doujin`（同人）；catalog 155 站按标签派生资源形态（54 play / 18 magnet / 7 netdisk / 4 store / 3 subtitle，其余 info），种子不再写死 `['info']`，magnet_search 标签正式落入 `magnet` 形态 | forms 由 catalog 标签派生（catalog.ts formMap），后台只读展示；dailymotion/vimeo 手工补 play |
+
 历史证据（R1/R2 各轮实测、评估报告）保留在 `research/*.json` 与 docs/01、08、09、12。

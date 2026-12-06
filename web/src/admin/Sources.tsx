@@ -13,7 +13,7 @@ import { api, messageFor } from '@/lib/api';
 import type { CheckReport, SearxngConfigView, SourceDetail, SourceState, SourceView, SourcesView } from '@/lib/types';
 import { FORM_LABELS } from '@/lib/types';
 
-export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件' };
+export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件', live: '直播', doujin: '同人' };
 const FORM: Record<string, string> = FORM_LABELS;
 const STATE: Record<SourceState, string> = { catalog_only: '仅目录', recipe_pending: '待适配', engine_missing: '实例缺引擎', verification_pending: '待核验', ready: '可用', cooling_down: '冷却中', disabled: '已关闭' };
 const STATE_BADGE: Record<SourceState, 'default' | 'secondary' | 'destructive' | 'outline'> = { catalog_only: 'outline', recipe_pending: 'outline', engine_missing: 'destructive', verification_pending: 'secondary', ready: 'default', cooling_down: 'destructive', disabled: 'outline' };

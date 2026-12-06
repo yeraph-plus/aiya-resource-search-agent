@@ -1,7 +1,7 @@
 // R3-K: the running source table is the single truth — profile, binding AND the declarative recipe.
 // catalog.json / registry.json are one-time first-boot seeds; validation funnels through source-validate.ts.
 import { AppError } from './settings.ts';
-import { MEDIA } from './contracts.ts';
+import { FORMS, MEDIA } from './contracts.ts';
 import { DIMENSIONS, sourceQuality, validateRatings } from './ranking.ts';
 import type { RatingBook, RatingProfile } from './ranking.ts';
 import type { PilotSource } from './agent.ts';
@@ -139,8 +139,8 @@ export class SourceStore {
       const insert = this.db.prepare(`INSERT OR IGNORE INTO sources(${COLUMNS}) VALUES(${PLACEHOLDERS})`);
       for (const e of catalog.entries.filter((x: any) => x.kind === 'site')) {
         if (!isValidId(e.id) || !e.name || !Array.isArray(e.hosts) || !e.hosts.length || !Array.isArray(e.urls)) throw new Error('invalid catalog site entry: ' + e.id);
-        // Catalog sites are general web leads of unknown form: discoverable without a media type, tagged info until confirmed.
-        insert.run(e.id, e.name, JSON.stringify(e.hosts), JSON.stringify(e.urls), JSON.stringify((e.tagHints?.mediaTypes ?? []).filter((m: string) => MEDIA.includes(m))), '["info"]', 1, 1000, 'searchable', null, '[]', null, null, null, null, null, null, 0, 0, 'catalog', typeof e.note === 'string' ? e.note.slice(0, 120) : '', now, now, null);
+        // Catalog sites carry the tags derived from their catalog hints; sites without any form hint stay general info pages.
+        insert.run(e.id, e.name, JSON.stringify(e.hosts), JSON.stringify(e.urls), JSON.stringify((e.tagHints?.mediaTypes ?? []).filter((m: string) => MEDIA.includes(m))), JSON.stringify((e.tagHints?.forms ?? ['info']).filter((f: string) => FORMS.includes(f))), 1, 1000, 'searchable', null, '[]', null, null, null, null, null, null, 0, 0, 'catalog', typeof e.note === 'string' ? e.note.slice(0, 120) : '', now, now, null);
       }
       if (!first) return;
       for (const s of registry.sources) {

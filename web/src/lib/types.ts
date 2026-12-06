@@ -117,7 +117,7 @@ export type SourceBindingSave = { engine: string | null; allowedHosts: string[];
 export type SourceCreateSave = { id: string; name: string; hosts: string[]; urls?: string[]; note?: string };
 export type SearxngConfigView = { available: boolean; fileExists?: boolean; matches?: boolean; recipeVersion?: string };
 
-export const MEDIA_LABELS: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '图书', audio: '音频', gallery: '图集', software: '软件' };
+export const MEDIA_LABELS: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '图书', audio: '音频', gallery: '图集', software: '软件', live: '直播', doujin: '同人' };
 // One flat tag layer (R3-H): the same vocabulary the backend uses for source profiles, hits and intents.
 export const FORM_LABELS: Record<string, string> = { info: '信息页', official: '官方入口', full_work: '完整作品', subtitle: '字幕', patch: '补丁', mod: '模组', collection: '合集', play: '在线播放', magnet: '磁力下载', netdisk: '网盘下载', store: '商店页面' };
 export const ALL_MEDIA = Object.keys(MEDIA_LABELS);

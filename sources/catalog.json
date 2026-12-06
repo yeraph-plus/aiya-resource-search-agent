@@ -367,6 +367,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "gallery",
           "series"
@@ -377,11 +378,12 @@
           "film-tv",
           "photograph"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "magnet"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -476,11 +478,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -589,6 +592,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -668,11 +674,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -787,11 +794,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -897,17 +905,19 @@
       "tagHints": {
         "status": "imported_hints_only",
         "mediaTypes": [
-          "anime"
+          "anime",
+          "doujin"
         ],
         "labels": [
           "anime",
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "aggregator"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -998,12 +1008,13 @@
           "anime",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "searchable",
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -1162,11 +1173,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -1280,6 +1292,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -1358,11 +1373,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -1473,10 +1489,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -1565,11 +1582,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -1777,6 +1795,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -2146,11 +2167,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -2280,6 +2302,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "series"
         ],
@@ -2289,11 +2312,11 @@
           "film-tv",
           "subtitles"
         ],
-        "unmappedLabels": [
-          "doujin",
-          "subtitles"
-        ],
+        "unmappedLabels": [],
         "roles": [
+          "subtitle"
+        ],
+        "forms": [
           "subtitle"
         ]
       },
@@ -2438,11 +2461,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -2575,6 +2599,9 @@
           "database",
           "info",
           "linkout"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -2725,10 +2752,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -2836,6 +2864,9 @@
           "proxy",
           "social",
           "video"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -2997,19 +3028,23 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin",
           "other"
         ],
         "unmappedLabels": [
-          "doujin",
           "other"
         ],
         "roles": [
           "official",
           "publisher",
           "store"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -3118,16 +3153,16 @@
           "movie",
           "tv"
         ],
-        "unmappedLabels": [
-          "download",
-          "magnet",
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "download",
           "magnet",
           "searchable",
           "tracker"
+        ],
+        "forms": [
+          "magnet",
+          "netdisk"
         ]
       },
       "integration": {
@@ -3347,11 +3382,12 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "engine"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -3464,11 +3500,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -3672,6 +3709,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -3745,10 +3785,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -3843,11 +3884,13 @@
           "other"
         ],
         "unmappedLabels": [
-          "magnet_search",
           "other"
         ],
         "roles": [
           "engine"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -3967,11 +4010,13 @@
           "other"
         ],
         "unmappedLabels": [
-          "magnet_search",
           "other"
         ],
         "roles": [
           "engine",
+          "magnet"
+        ],
+        "forms": [
           "magnet"
         ]
       },
@@ -4312,11 +4357,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -4431,6 +4477,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -4504,10 +4553,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -4600,6 +4650,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -4680,11 +4733,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -4810,11 +4864,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -4929,6 +4984,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -5007,11 +5065,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -5125,6 +5184,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -5202,11 +5264,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -5323,6 +5386,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -5396,6 +5462,7 @@
         "mediaTypes": [
           "audio",
           "comic",
+          "doujin",
           "game"
         ],
         "labels": [
@@ -5405,13 +5472,13 @@
           "game",
           "music"
         ],
-        "unmappedLabels": [
-          "buy",
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "linkout",
           "official",
+          "store"
+        ],
+        "forms": [
           "store"
         ]
       },
@@ -5561,15 +5628,16 @@
           "download",
           "magnet"
         ],
-        "unmappedLabels": [
-          "download",
-          "magnet"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "download",
           "magnet",
           "searchable",
           "tracker"
+        ],
+        "forms": [
+          "magnet",
+          "netdisk"
         ]
       },
       "integration": {
@@ -5746,6 +5814,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -5836,6 +5907,9 @@
           "data",
           "info",
           "linkout"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -5923,6 +5997,9 @@
         "roles": [
           "engine",
           "software"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -6064,6 +6141,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -6140,10 +6220,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -6253,11 +6334,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -6373,11 +6455,12 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -6514,11 +6597,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -6626,6 +6710,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -6700,6 +6787,7 @@
       "tagHints": {
         "status": "imported_hints_only",
         "mediaTypes": [
+          "doujin",
           "game"
         ],
         "labels": [
@@ -6708,7 +6796,6 @@
           "info"
         ],
         "unmappedLabels": [
-          "doujin",
           "info"
         ],
         "roles": [
@@ -6717,6 +6804,9 @@
           "forum",
           "proxy",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -7070,11 +7160,13 @@
           "person"
         ],
         "unmappedLabels": [
-          "buy",
           "person"
         ],
         "roles": [
           "linkout",
+          "store"
+        ],
+        "forms": [
           "store"
         ]
       },
@@ -7153,6 +7245,9 @@
         "unmappedLabels": [],
         "roles": [
           "store"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -7235,11 +7330,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -7709,10 +7805,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -7805,11 +7902,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -7934,6 +8032,9 @@
         "roles": [
           "database",
           "store"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -8017,6 +8118,9 @@
         "unmappedLabels": [],
         "roles": [
           "software"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -8123,6 +8227,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -8374,10 +8481,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -8461,6 +8569,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "gallery",
           "series"
@@ -8474,13 +8583,14 @@
           "photograph"
         ],
         "unmappedLabels": [
-          "cloud_search",
-          "doujin",
           "other"
         ],
         "roles": [
           "aggregator",
           "engine"
+        ],
+        "forms": [
+          "netdisk"
         ]
       },
       "integration": {
@@ -8638,16 +8748,19 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "blog",
           "searchable"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -8759,11 +8872,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -8881,6 +8995,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -8964,6 +9081,9 @@
         "unmappedLabels": [],
         "roles": [
           "engine"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -9049,10 +9169,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -9150,6 +9271,9 @@
           "data",
           "info",
           "linkout"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -9261,6 +9385,9 @@
         "roles": [
           "proxy",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -9836,6 +9963,9 @@
         "roles": [
           "publisher",
           "store"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -9922,11 +10052,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -10065,6 +10196,9 @@
         "roles": [
           "database",
           "magnet"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -10154,6 +10288,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -10242,11 +10379,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -10374,6 +10512,9 @@
         "unmappedLabels": [],
         "roles": [
           "engine"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -10450,10 +10591,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -10538,10 +10680,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -10635,6 +10778,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -10713,11 +10859,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -10829,11 +10976,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -10950,6 +11098,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -11028,11 +11179,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -11144,11 +11296,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -11364,6 +11517,9 @@
         "roles": [
           "gallery",
           "searchable"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -11470,15 +11626,18 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "archive"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -11649,10 +11808,11 @@
         "labels": [
           "cloud_search"
         ],
-        "unmappedLabels": [
-          "cloud_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "netdisk"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -11743,11 +11903,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -11945,10 +12106,11 @@
         "labels": [
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "magnet"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -12040,11 +12202,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -12255,6 +12418,9 @@
         "roles": [
           "searchable",
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -12358,6 +12524,9 @@
         "roles": [
           "searchable",
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -12461,6 +12630,9 @@
         "roles": [
           "searchable",
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -12558,6 +12730,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -12639,6 +12814,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -12718,12 +12896,13 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "engine",
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -13058,6 +13237,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -13135,11 +13317,12 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -13302,7 +13485,10 @@
           "software"
         ],
         "unmappedLabels": [],
-        "roles": []
+        "roles": [],
+        "forms": [
+          "info"
+        ]
       },
       "integration": {
         "sourceId": "mwmbl",
@@ -13368,11 +13554,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -13611,11 +13798,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -13721,15 +13909,18 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "mod"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -13818,11 +14009,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -13932,10 +14124,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -14024,11 +14217,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -14131,15 +14325,18 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "forum"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -14237,6 +14434,9 @@
           "magnet",
           "proxy",
           "tracker"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -14522,6 +14722,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -14597,6 +14800,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -14685,11 +14891,13 @@
           "other"
         ],
         "unmappedLabels": [
-          "cloud_search",
           "other"
         ],
         "roles": [
           "engine"
+        ],
+        "forms": [
+          "netdisk"
         ]
       },
       "integration": {
@@ -14896,11 +15104,13 @@
           "person"
         ],
         "unmappedLabels": [
-          "buy",
           "person"
         ],
         "roles": [
           "linkout",
+          "store"
+        ],
+        "forms": [
           "store"
         ]
       },
@@ -14984,11 +15194,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -15112,6 +15323,9 @@
           "gallery",
           "proxy",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -15254,11 +15468,12 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -15405,6 +15620,9 @@
         "unmappedLabels": [],
         "roles": [
           "forum"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -15492,11 +15710,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -15820,6 +16039,9 @@
           "data",
           "linkout",
           "store"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -15986,6 +16208,9 @@
         "roles": [
           "forum",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -16062,15 +16287,18 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "blog"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -16164,6 +16392,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -16243,15 +16474,18 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "forum"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -16340,11 +16574,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -16742,11 +16977,12 @@
           "film-tv",
           "magnet_search"
         ],
-        "unmappedLabels": [
-          "magnet_search"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "tracker"
+        ],
+        "forms": [
+          "magnet"
         ]
       },
       "integration": {
@@ -16882,11 +17118,12 @@
           "anime",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -16989,6 +17226,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "gallery",
           "series"
@@ -16999,11 +17237,12 @@
           "film-tv",
           "photograph"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "magnet"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -17099,6 +17338,9 @@
         "unmappedLabels": [],
         "roles": [
           "gallery"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -17188,11 +17430,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -17310,12 +17553,14 @@
           "other"
         ],
         "unmappedLabels": [
-          "buy",
           "other"
         ],
         "roles": [
           "linkout",
           "official",
+          "store"
+        ],
+        "forms": [
           "store"
         ]
       },
@@ -17484,6 +17729,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "series"
         ],
@@ -17494,13 +17740,12 @@
           "subtitle",
           "subtitles"
         ],
-        "unmappedLabels": [
-          "doujin",
-          "subtitle",
-          "subtitles"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "engine",
+          "subtitle"
+        ],
+        "forms": [
           "subtitle"
         ]
       },
@@ -17650,16 +17895,19 @@
       },
       "tagHints": {
         "status": "imported_hints_only",
-        "mediaTypes": [],
+        "mediaTypes": [
+          "doujin"
+        ],
         "labels": [
           "doujin"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "searchable",
           "tracker"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -17778,6 +18026,9 @@
           "data",
           "info",
           "linkout"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -17856,11 +18107,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -18063,11 +18315,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -18181,11 +18434,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -18376,7 +18630,10 @@
         "mediaTypes": [],
         "labels": [],
         "unmappedLabels": [],
-        "roles": []
+        "roles": [],
+        "forms": [
+          "info"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -18427,7 +18684,10 @@
         "mediaTypes": [],
         "labels": [],
         "unmappedLabels": [],
-        "roles": []
+        "roles": [],
+        "forms": [
+          "info"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -18483,6 +18743,9 @@
         "unmappedLabels": [],
         "roles": [
           "blog"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -18653,18 +18916,20 @@
       "tagHints": {
         "status": "imported_hints_only",
         "mediaTypes": [
+          "doujin",
           "game"
         ],
         "labels": [
           "doujin",
           "game"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "data",
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -18857,11 +19122,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -19254,6 +19520,9 @@
         "roles": [
           "proxy",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -19433,6 +19702,9 @@
           "data",
           "info",
           "linkout"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -19624,6 +19896,9 @@
         "roles": [
           "proxy",
           "social"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -20375,11 +20650,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -20517,14 +20793,15 @@
           "movie",
           "tv"
         ],
-        "unmappedLabels": [
-          "download",
-          "magnet"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "download",
           "magnet",
           "searchable"
+        ],
+        "forms": [
+          "magnet",
+          "netdisk"
         ]
       },
       "integration": {
@@ -20803,11 +21080,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -21027,10 +21305,11 @@
         "labels": [
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "play"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -21119,11 +21398,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -21234,6 +21514,9 @@
         "roles": [
           "gallery",
           "searchable"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -21343,6 +21626,9 @@
         "unmappedLabels": [],
         "roles": [
           "database"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -21436,6 +21722,9 @@
           "proxy",
           "social",
           "video"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -21581,11 +21870,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -21690,6 +21980,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "gallery",
           "series"
@@ -21700,11 +21991,12 @@
           "film-tv",
           "photograph"
         ],
-        "unmappedLabels": [
-          "doujin"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "magnet"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -21794,10 +22086,11 @@
         "labels": [
           "cloud_search"
         ],
-        "unmappedLabels": [
-          "cloud_search"
-        ],
-        "roles": []
+        "unmappedLabels": [],
+        "roles": [],
+        "forms": [
+          "netdisk"
+        ]
       },
       "integration": {
         "sourceId": null,
@@ -21887,11 +22180,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -21998,6 +22292,7 @@
         "status": "imported_hints_only",
         "mediaTypes": [
           "anime",
+          "doujin",
           "film",
           "series"
         ],
@@ -22008,13 +22303,12 @@
           "subtitle",
           "subtitles"
         ],
-        "unmappedLabels": [
-          "doujin",
-          "subtitle",
-          "subtitles"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "engine",
+          "subtitle"
+        ],
+        "forms": [
           "subtitle"
         ]
       },
@@ -22180,11 +22474,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -22298,6 +22593,9 @@
         "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -22376,11 +22674,12 @@
           "film-tv",
           "online_video"
         ],
-        "unmappedLabels": [
-          "online_video"
-        ],
+        "unmappedLabels": [],
         "roles": [
           "stream"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -22577,6 +22876,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -22634,6 +22936,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -22691,6 +22996,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -22748,6 +23056,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {
@@ -22806,6 +23117,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -22864,6 +23178,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "play"
         ]
       },
       "integration": {
@@ -22921,6 +23238,9 @@
         "unmappedLabels": [],
         "roles": [
           "code"
+        ],
+        "forms": [
+          "info"
         ]
       },
       "integration": {

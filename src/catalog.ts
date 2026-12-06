@@ -22,8 +22,11 @@ function identity(record:CatalogRecord) {
 }
 function hints(records:CatalogRecord[]) {
   const labels=ordered(records.flatMap(r=>[...(r.legacy.categories??[]),...(r.legacy.entities??[]),...(r.legacy.retrieval?.categories??[]),...(r.legacy.mediaTypes??[]),...(r.legacy.category?(Array.isArray(r.legacy.category)?r.legacy.category:[r.legacy.category]):[])]));
-  const map:Record<string,string[]>={anime:['anime'],movie:['film'],tv:['series'],'film-tv':['film','series'],film:['film'],series:['series'],game:['game'],manga:['comic'],comic:['comic'],novel:['book'],book:['book'],music:['audio'],audio:['audio'],photograph:['gallery'],gallery:['gallery'],software:['software']};
-  return {status:'imported_hints_only',mediaTypes:ordered(labels.flatMap(l=>map[l]??[])),labels,unmappedLabels:labels.filter(l=>!map[l]),roles:ordered(records.flatMap(r=>[...(r.legacy.roles??[]),...(r.legacy.kind?[r.legacy.kind]:[]),...(r.legacy.role?[r.legacy.role]:[]),...(r.legacy.biz?[r.legacy.biz]:[])]))};
+  const map:Record<string,string[]>={anime:['anime'],movie:['film'],tv:['series'],'film-tv':['film','series'],film:['film'],series:['series'],game:['game'],manga:['comic'],comic:['comic'],novel:['book'],book:['book'],music:['audio'],audio:['audio'],photograph:['gallery'],gallery:['gallery'],software:['software'],doujin:['doujin'],iptv:['live'],live:['live']};
+  // Delivery-form hints: a magnet/torrent lead offers magnet links, an online-video lead offers playback, and so on.
+  const formMap:Record<string,string[]>={magnet:['magnet'],magnet_search:['magnet'],torrent:['magnet'],online_video:['play'],cloud_search:['netdisk'],download:['netdisk'],subtitles:['subtitle'],subtitle:['subtitle'],buy:['store']};
+  const forms=ordered(labels.flatMap(l=>formMap[l]??[]));
+  return {status:'imported_hints_only',mediaTypes:ordered(labels.flatMap(l=>map[l]??[])),forms:forms.length?forms:['info'],labels,unmappedLabels:labels.filter(l=>!map[l]&&!formMap[l]),roles:ordered(records.flatMap(r=>[...(r.legacy.roles??[]),...(r.legacy.kind?[r.legacy.kind]:[]),...(r.legacy.role?[r.legacy.role]:[]),...(r.legacy.biz?[r.legacy.biz]:[])]))};
 }
 export function mergeCatalog(records:CatalogRecord[]) {
   const parent=new Map<string,string>();
