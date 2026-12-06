@@ -1,0 +1,3760 @@
+{
+  "format": "resource-search-agent-sources",
+  "version": 1,
+  "exportedAt": "2026-12-06T09:54:06.896Z",
+  "sourcesVersion": "06166a63c7618301",
+  "sources": [
+    {
+      "id": "0cili",
+      "name": "ØMagnet 无极磁链",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "gallery",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "103-39-111-180-29",
+      "name": "可可影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "2dfan",
+      "name": "2DFan",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [
+        "2dfan.com"
+      ],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796478957727
+    },
+    {
+      "id": "4kvm-cc-18",
+      "name": "4k影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "66-dapianwang",
+      "name": "66 大片网",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "acgdb",
+      "name": "ACGDB",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "acgrip",
+      "name": "ACG.RIP",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ai-movie",
+      "name": "爱电影",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "aidi",
+      "name": "爱迪影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "aikanbot",
+      "name": "爱看机器人",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ainunu",
+      "name": "爱努努",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "aipan-me-25",
+      "name": "爱盼",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "anee",
+      "name": "安逸影视导航",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "appmovie",
+      "name": "APP影院",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "assrt",
+      "name": "伪射手网",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "auete-video",
+      "name": "Auete影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "bangumi",
+      "name": "Bangumi 番组计划",
+      "mediaTypes": [
+        "anime",
+        "book",
+        "comic",
+        "film",
+        "game",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "bdflixs",
+      "name": "BD电影首发",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "bilibili",
+      "name": "哔哩哔哩",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "game",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "booth",
+      "name": "BOOTH",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "btbtla",
+      "name": "BT影视",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "btsj6",
+      "name": "BT世界网",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "aiyabtsj6",
+      "allowedHosts": [
+        "www.btsj6.com"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyabtsj6",
+        "definition": {
+          "searchUrl": "https://www.btsj6.com/?s={query}",
+          "resultsXpath": "//div[starts-with(@id,'post-')]",
+          "urlXpath": ".//a[contains(@class,'entry-thumb')]/@href",
+          "titleXpath": ".//a[contains(@class,'entry-thumb')]/@title",
+          "contentXpath": ".//div[@class='entry-rating']",
+          "shortcut": "rsabtsj6"
+        }
+      },
+      "proxy": "cf",
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiyabtsj6",
+        "recipeVersion": "315bbbef112b0ded",
+        "on": "2026-12-06",
+        "by": "admin",
+        "evidence": "受控探针：查询“庆余年”返回 2 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796545591799
+    },
+    {
+      "id": "bubu-zhuiju",
+      "name": "布布追剧",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "chumenys",
+      "name": "楚门影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "cilidi",
+      "name": "磁力帝",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ciligou",
+      "name": "磁力狗",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "cilixiong",
+      "name": "磁力熊",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "czzymovie",
+      "name": "厂长资源",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [
+        "czzymovie.com"
+      ],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796478957692
+    },
+    {
+      "id": "d1dm",
+      "name": "第一动漫",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dailymotion",
+      "name": "Dailymotion 视频",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "dailymotion",
+      "allowedHosts": [
+        "dailymotion.com",
+        "www.dailymotion.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "dailymotion"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "视频平台（SearXNG 内置 dailymotion 引擎）",
+      "verification": {
+        "engine": "dailymotion",
+        "recipeVersion": "7ed7c2536a9800b9",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“nature”返回 10 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478100236
+    },
+    {
+      "id": "dandanqi",
+      "name": "蛋蛋奇",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dandanzan",
+      "name": "蛋蛋赞影院",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dbku",
+      "name": "独播库",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ddmf",
+      "name": "蛋蛋魔法",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ddys",
+      "name": "低端影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dhvideo",
+      "name": "豆花电影网",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dianyingim",
+      "name": "电影先生",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "didahd",
+      "name": "嘀嗒影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dilidili",
+      "name": "嘀哩嘀哩",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dlsite",
+      "name": "DLsite",
+      "mediaTypes": [
+        "audio",
+        "comic",
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dmhy",
+      "name": "动漫花园",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dmxq",
+      "name": "大米星球",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [
+        "dmxq.fun"
+      ],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796478957713
+    },
+    {
+      "id": "douban",
+      "name": "豆瓣",
+      "mediaTypes": [
+        "anime",
+        "book",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "down423",
+      "name": "423Down 软件资源",
+      "mediaTypes": [
+        "software"
+      ],
+      "forms": [
+        "full_work",
+        "patch",
+        "collection"
+      ],
+      "general": false,
+      "priority": 10,
+      "engine": "aiya423down",
+      "allowedHosts": [
+        "www.423down.com"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiya423down",
+        "definition": {
+          "searchUrl": "https://www.423down.com/search/{query}",
+          "resultsXpath": "//ul[@class='excerpt']/li[@data-postid]",
+          "urlXpath": "./h2/a/@href",
+          "titleXpath": "./h2/a",
+          "contentXpath": ".//div[@class='note']",
+          "shortcut": "rsa423"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiya423down",
+        "recipeVersion": "cfc898034ea39975",
+        "on": "2026-11-30",
+        "by": "seed",
+        "evidence": "R2d 本地实测登记：sources/registry.json"
+      },
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dsxys",
+      "name": "大师兄影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "duonao-video",
+      "name": "多瑙影视",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "duse91",
+      "name": "91毒舌",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dyg22",
+      "name": "电影港网",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "dyrs",
+      "name": "电影人生",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "erogamescape",
+      "name": "批评空间",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "f95zone",
+      "name": "F95zone",
+      "mediaTypes": [
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "fanbox",
+      "name": "Fanbox",
+      "mediaTypes": [
+        "comic"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "fanza",
+      "name": "FANZA 同人",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "fdzys",
+      "name": "饭搭子影视",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "gaoqingzu",
+      "name": "高清族",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "gaze-red",
+      "name": "注视影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "getchu",
+      "name": "Getchu",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ghxi",
+      "name": "果核剥壳 软件资源",
+      "mediaTypes": [
+        "software"
+      ],
+      "forms": [
+        "full_work",
+        "patch",
+        "collection"
+      ],
+      "general": false,
+      "priority": 20,
+      "engine": "aiyaghxi",
+      "allowedHosts": [
+        "www.ghxi.com"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyaghxi",
+        "definition": {
+          "searchUrl": "https://www.ghxi.com/?s={query}",
+          "resultsXpath": "//div[@class='article-item']",
+          "urlXpath": ".//h3/a/@href",
+          "titleXpath": ".//h3/a",
+          "contentXpath": ".//p[@class='article-item__excerpt']",
+          "shortcut": "rsaghxi"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiyaghxi",
+        "recipeVersion": "99fc916db0e39bd1",
+        "on": "2026-11-30",
+        "by": "seed",
+        "evidence": "R2d 本地实测登记：sources/registry.json"
+      },
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "github",
+      "allowedHosts": [
+        "github.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "github"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "github",
+        "recipeVersion": "7c0859cfaf288c4a",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“searxng”返回 30 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796467459376
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab 项目",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "gitlab",
+      "allowedHosts": [
+        "gitlab.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "gitlab"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "代码托管（SearXNG 内置 gitlab 引擎）",
+      "verification": {
+        "engine": "gitlab",
+        "recipeVersion": "25ab90c46e54a3e9",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“nature”返回 20 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478106303
+    },
+    {
+      "id": "guangsu-yingshi",
+      "name": "光速影视",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "gugeso",
+      "name": "谷哥搜",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "gallery",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "hacg",
+      "name": "琉璃神社",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "aiyahacg",
+      "allowedHosts": [
+        "hacg.me",
+        "www.hacg.me"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyahacg",
+        "definition": {
+          "searchUrl": "https://www.hacg.me/?s={query}",
+          "resultsXpath": "//article",
+          "urlXpath": ".//h1[@class='entry-title']/a/@href",
+          "titleXpath": ".//h1[@class='entry-title']/a",
+          "contentXpath": ".//div[@class='entry-summary']",
+          "shortcut": "rsahacg"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiyahacg",
+        "recipeVersion": "61e0555c8c658719",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478957665
+    },
+    {
+      "id": "haohaokan",
+      "name": "好好看",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "hdmoli",
+      "name": "hdmoli",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "hdzyk",
+      "name": "hdzyk 资源采集",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face 模型",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "huggingface",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "huggingface"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "HF 模型/数据集搜索（SearXNG 内置 huggingface 引擎）",
+      "verification": {
+        "engine": "huggingface",
+        "recipeVersion": "0e916b62cfa94ffa",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“searx”返回 2 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796467459407
+    },
+    {
+      "id": "ifn",
+      "name": "IFN",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "imdb",
+      "name": "IMDb",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "itch",
+      "name": "itch.io",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "iyf",
+      "name": "爱壹帆",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "javbus",
+      "name": "JavBus",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "javlibrary",
+      "name": "JavLibrary",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "jianyunys",
+      "name": "极速追剧",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "jinyingzy",
+      "name": "金鹰资源采集网",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "jpyy",
+      "name": "金牌影视",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "juhebd",
+      "name": "BD影视聚合",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "jumi",
+      "name": "剧迷TV",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "juok",
+      "name": "剧OK",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "juzong",
+      "name": "剧踪影院",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kanjuba",
+      "name": "看剧吧6",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kankanya",
+      "name": "看看鸭",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kanmovie-com-34",
+      "name": "西瓜影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kchai",
+      "name": "孔雀海",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kemono",
+      "name": "Kemono",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kuakeso",
+      "name": "KK网盘搜",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "kxyy",
+      "name": "开心影院",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ldysg",
+      "name": "找电影时光",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "libvio",
+      "name": "LIBVIO",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "maccms-dytt",
+      "name": "电影天堂资源（苹果CMS）",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "maccms-ffzy",
+      "name": "非凡资源（苹果CMS）",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "maccms-lzi",
+      "name": "量子资源（苹果CMS）",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "meijumi",
+      "name": "美剧迷",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "meijutt",
+      "name": "美剧天堂",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "mjf2020",
+      "name": "美剧粉",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "moyu",
+      "name": "摸鱼",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "mp4ba",
+      "name": "MP4吧",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "mwmbl",
+      "name": "MWMBL 网页发现",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series",
+        "game",
+        "comic",
+        "book",
+        "audio",
+        "gallery",
+        "software"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 100,
+      "engine": "mwmbl",
+      "allowedHosts": [],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "mwmbl"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "mwmbl",
+        "recipeVersion": "c2fb766c6f2a6e79",
+        "on": "2026-11-30",
+        "by": "seed",
+        "evidence": "R2d 本地实测登记：sources/registry.json"
+      },
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "naifei-fyi-19",
+      "name": "奈飞工厂",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "netflixgc",
+      "name": "奈飞工厂",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "nexusmods",
+      "name": "Nexus Mods",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "nfyingshi",
+      "name": "奈菲影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "nivod",
+      "name": "泥视频",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "no-video",
+      "name": "No影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "northplus",
+      "name": "南+ South Plus",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "npmjs",
+      "name": "npm 软件包",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "npm",
+      "allowedHosts": [
+        "npmjs.com",
+        "www.npmjs.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "npm"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "npm 包搜索（SearXNG 内置 npm 引擎）",
+      "verification": {
+        "engine": "npm",
+        "recipeVersion": "ff84b726022846f2",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“react”返回 25 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796467459396
+    },
+    {
+      "id": "nyaa",
+      "name": "Nyaa 动漫资源",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "full_work",
+        "subtitle",
+        "collection",
+        "magnet"
+      ],
+      "general": false,
+      "priority": 10,
+      "engine": "nyaa",
+      "allowedHosts": [
+        "nyaa.si"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "nyaa"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "nyaa",
+        "recipeVersion": "ea4536839b7d1388",
+        "on": "2026-11-30",
+        "by": "seed",
+        "evidence": "R2d 本地实测登记：sources/registry.json"
+      },
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "olevod",
+      "name": "欧乐",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "openlibrary",
+      "name": "Open Library",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "pansou",
+      "name": "PanSou",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "patreon",
+      "name": "Patreon",
+      "mediaTypes": [
+        "comic",
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "pianku",
+      "name": "片库",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "pixiv",
+      "name": "pixiv",
+      "mediaTypes": [
+        "anime",
+        "comic"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "pomo",
+      "name": "pomo.mom",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "pornolab",
+      "name": "PornoLab",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ppnix",
+      "name": "PPnix",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "qidian",
+      "name": "起点中文网",
+      "mediaTypes": [
+        "book"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "reimu",
+      "name": "灵梦御所",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "aiyareimu",
+      "allowedHosts": [
+        "blog.reimu.net"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyareimu",
+        "definition": {
+          "searchUrl": "https://blog.reimu.net/?s={query}",
+          "resultsXpath": "//article",
+          "urlXpath": ".//h2[@class='entry-title']/a/@href",
+          "titleXpath": ".//h2[@class='entry-title']/a",
+          "contentXpath": ".//div[@class='entry-summary']",
+          "shortcut": "rsareimu"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiyareimu",
+        "recipeVersion": "44a6f6767efb552e",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796467459415
+    },
+    {
+      "id": "renren",
+      "name": "人人影视PRO",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "rule34",
+      "name": "Rule34",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "sa-video",
+      "name": "SA视频",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "sidhub",
+      "name": "SeedHub",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "skr-skr1-cc-9",
+      "name": "樱之空",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "skrbtso",
+      "name": "SkrBT",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "gallery",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "sndiary",
+      "name": "sndiary",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "aiyasndiary",
+      "allowedHosts": [
+        "sndiary01.com"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyasndiary",
+        "definition": {
+          "searchUrl": "https://sndiary01.com/?s={query}",
+          "resultsXpath": "//div[@class='post-info']",
+          "urlXpath": "./h2/a/@href",
+          "titleXpath": "./h2/a",
+          "contentXpath": "./div[@class='post-excerpt']",
+          "shortcut": "rsasnd"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "aiyasndiary",
+        "recipeVersion": "25adf9a36f569368",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“东方”返回 15 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478957650
+    },
+    {
+      "id": "sotvla",
+      "name": "搜TV啦",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "sourcehut",
+      "name": "Sourcehut 项目",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "sourcehut",
+      "allowedHosts": [
+        "sr.ht"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "sourcehut"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "代码托管（SearXNG 内置 sourcehut 引擎）",
+      "verification": {
+        "engine": "sourcehut",
+        "recipeVersion": "7936ccf915a2cce7",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“nature”返回 6 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478107771
+    },
+    {
+      "id": "steam",
+      "name": "Steam 游戏商店",
+      "mediaTypes": [
+        "game"
+      ],
+      "forms": [
+        "official",
+        "full_work",
+        "store"
+      ],
+      "general": false,
+      "priority": 10,
+      "engine": "steam",
+      "allowedHosts": [
+        "store.steampowered.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "steam"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "steam",
+        "recipeVersion": "261018df0230f792",
+        "on": "2026-11-30",
+        "by": "seed",
+        "evidence": "R2d 本地实测登记：sources/registry.json"
+      },
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "subhd",
+      "name": "SubHD",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "sukebei",
+      "name": "Sukebei",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "syosetu",
+      "name": "成为小说家吧",
+      "mediaTypes": [
+        "book"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "tdgo",
+      "name": "白嫖者联盟",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "tv-937",
+      "name": "937影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "tv-lxyy-club-36",
+      "name": "洛雪TV",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ui-accept-2",
+      "name": "UI 验收草稿二",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "uiaccept2",
+      "allowedHosts": [
+        "example-accept.test"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "uiaccept2",
+        "definition": {
+          "searchUrl": "https://example-accept.test/?s={query}",
+          "resultsXpath": "//ul[@class='post']/li",
+          "urlXpath": "./h2/a/@href",
+          "titleXpath": "./h2/a",
+          "contentXpath": ".//p",
+          "shortcut": "rsauiacc2"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796466080319
+    },
+    {
+      "id": "ui-accept-draft",
+      "name": "UI 验收草稿",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "uiaccept",
+      "allowedHosts": [
+        "example-accept.test"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "uiaccept",
+        "definition": {
+          "searchUrl": "https://example-accept.test/?s={query}",
+          "resultsXpath": "//ul[@class=\"post\"]/li",
+          "urlXpath": "./h2/a/@href",
+          "titleXpath": "./h2/a",
+          "contentXpath": ".//p",
+          "shortcut": "rsauiacc"
+        }
+      },
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796465897322
+    },
+    {
+      "id": "user-1",
+      "name": "导航",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "user-4",
+      "name": "555电影",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "vcbs",
+      "name": "VCB-Studio",
+      "mediaTypes": [
+        "anime"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "vimeo",
+      "name": "Vimeo 视频",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": false,
+      "priority": 1000,
+      "engine": "vimeo",
+      "allowedHosts": [
+        "vimeo.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "vimeo"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "视频平台（SearXNG 内置 vimeo 引擎）",
+      "verification": {
+        "engine": "vimeo",
+        "recipeVersion": "f4c146f8ae8266b3",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“music”返回 20 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796478104235
+    },
+    {
+      "id": "vndb",
+      "name": "VNDB",
+      "mediaTypes": [
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "wbbb",
+      "name": "歪比巴卜",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "weibo",
+      "name": "微博",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "wikipedia",
+      "name": "维基百科",
+      "mediaTypes": [
+        "anime",
+        "book",
+        "film",
+        "game",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "x",
+      "name": "X（Twitter）",
+      "mediaTypes": [
+        "anime",
+        "comic",
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "xiuluo",
+      "name": "修罗影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "xl720",
+      "name": "迅雷电影天堂",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "yingmao-cangku",
+      "name": "影猫仓库",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "yingshidaquan",
+      "name": "影视大全",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "yingxivod-com-53",
+      "name": "影夕视频",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ylts",
+      "name": "御龙图社",
+      "mediaTypes": [
+        "gallery"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ymgal",
+      "name": "月幕 Galgame",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "mediaTypes": [
+        "anime",
+        "audio",
+        "film",
+        "game"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": "youtube",
+      "allowedHosts": [
+        "youtube.com",
+        "www.youtube.com"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "youtube"
+      },
+      "proxy": null,
+      "desiredEnabled": true,
+      "note": "",
+      "verification": {
+        "engine": "youtube",
+        "recipeVersion": "2d30a3a78f56890c",
+        "on": "2026-12-05",
+        "by": "admin",
+        "evidence": "受控探针：查询“nature 4k”返回 19 条，均来自已核对域名"
+      },
+      "rating": null,
+      "updatedAt": 1796467459391
+    },
+    {
+      "id": "ys-cxkjg-cn-39",
+      "name": "创享影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "yuhuage",
+      "name": "雨花阁",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "gallery",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "zhuiju-us",
+      "name": "追剧吧",
+      "mediaTypes": [],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "zhuiying",
+      "name": "追影",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "zimuku",
+      "name": "字幕库",
+      "mediaTypes": [
+        "anime",
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "zip0",
+      "name": "ZIP0",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "ziziyy",
+      "name": "子子影院",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    },
+    {
+      "id": "zndy",
+      "name": "宅男影视",
+      "mediaTypes": [
+        "film",
+        "series"
+      ],
+      "forms": [
+        "info"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796228713957
+    }
+  ]
+}

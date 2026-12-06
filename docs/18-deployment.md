@@ -25,6 +25,7 @@
    printf '%s\n' '<首启密码>' > .secrets/admin_password.txt   # 只在首次初始化管理员时生效
    ```
 3. **环境**：`cp .env.example .env`，至少设置 `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）。可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联能力（默认 0，前后台完全隐藏，见 [15](15-r3-plan.md)）。
+3a. **恢复来源快照（可选）**：仓库附带 `sources/runtime-export.json`（当前运行态来源快照，**不含秘密**：163 个来源绑定、验证记录、proxy 绑定、评分与标签）。新实例执行 `npm run sources:import sources/runtime-export.json` 即可整体恢复（内置 5 源之外的全部定制来源都来自这里）；之后在后台"来源"页写入 settings.yml 并重启 searxng 容器。
 4. **启动**：`docker compose up -d --build`。app 监听 `127.0.0.1:8798`；searxng 只在 compose 内网（app 通过 `http://searxng:8080/` 访问）。
 5. **首启配置**：空数据卷首次启动时，无模型 Key 也能进入 `/admin/`（首启密码登录），`/health/ready` 返回 503 `needs_config` 但进程不崩溃。在后台填模型 API Key 与搜索设置（首启从环境变量种子初始化），改掉首启密码（会撤销旧会话）。
 
