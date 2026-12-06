@@ -105,14 +105,20 @@ assert.equal(catalog.summary.inputCatalogRecords,340);
 assert.equal(catalog.entries.length,catalog.summary.entries);
 assert.equal(new Set(catalog.entries.map((e:any)=>e.id)).size,catalog.entries.length);
 assert.equal(new Set(catalog.entries.map((e:any)=>e.identityKey)).size,catalog.entries.length);
-assert.equal(catalog.summary.collapsedRecords,catalog.summary.inputCatalogRecords-catalog.entries.length);
+// builtin-batch entries (2026-12-07) are not part of the merge inputs: they are excluded from the
+// legacy provenance/collapse invariants below.
+const builtinSites=catalog.entries.filter((e:any)=>e.provenance?.[0]?.catalog==='builtin-batch');
+assert.equal(builtinSites.length,catalog.summary.builtinBatchRecords);
+const mergedEntries=catalog.entries.filter((e:any)=>e.provenance?.[0]?.catalog!=='builtin-batch');
+assert.equal(catalog.summary.collapsedRecords,catalog.summary.inputCatalogRecords-mergedEntries.length);
 const ratingSites=catalog.entries.filter((e:any)=>e.kind==='site');
 const ratings=validateRatings(json.get('sources/ratings.json'),new Set(ratingSites.map((e:any)=>e.id)));
 for(const source of registry)assert.ok(Object.hasOwn(ratings.profiles,source.id),'active source rating profile missing');
 for(const site of ratingSites){const quality=sourceQuality(site.id,ratings);assert.ok(quality.score>=0&&quality.score<=100);}
-const catalogProvenance=catalog.entries.flatMap((e:any)=>e.provenance);
+const catalogProvenance=catalog.entries.flatMap((e:any)=>e.provenance).filter((p:any)=>p.catalog!=='builtin-batch');
 assert.equal(catalogProvenance.length,catalog.summary.inputCatalogRecords);
 assert.equal(new Set(catalogProvenance.map((p:any)=>p.catalog+':'+p.file+':'+p.pointer)).size,catalogProvenance.length);
+assert.equal(new Set(builtinSites.map((e:any)=>'builtin-batch:'+e.provenance[0].file+':'+e.provenance[0].pointer)).size,builtinSites.length);
 assert.equal(new Set(catalog.inputs.map((i:any)=>i.file)).size,catalog.inputs.length);
 for(const input of catalog.inputs){
  assert.match(input.sha256,/^[a-f0-9]{64}$/);

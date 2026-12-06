@@ -15,7 +15,7 @@ const ALL=['nyaa','steam','mwmbl','aiya423down','aiyaghxi'];
 const instance={registered:ALL,version:'fixture',checkedAt:Date.now(),url:'http://searxng.test/'};
 const rating=(values: Record<string, number | null>)=>({values:{cleanliness:null,directness:null,accessibility:null,titleClarity:null,linkIntegrity:null,...values},evidence:['https://www.ghxi.com/sample'],note:'抽查'});
 const json=(data: unknown)=>new Response(JSON.stringify(data),{status:200,headers:{'content-type':'application/json'}});
-const intent={subject:'Frieren',mediaTypes:['anime'],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'动漫'}]};
+const intent={subject:'Frieren',mediaTypes:['software'],forms:[],constraints:{season:null,year:null,platform:null,language:null,siteScope:'any',siteIds:[],excludedSiteIds:[]},needsClarification:false,claims:[{field:'mediaTypes',userTurn:0,quote:'软件'}]};
 const answers: Record<string, {url: string; title: string}[]> = {
   nyaa:[{url:'https://nyaa.si/?c=1_2&q=Frieren',title:'Frieren'}],
   aiya423down:[{url:'https://www.423down.com/frieren',title:'Frieren'}],
@@ -46,12 +46,10 @@ test('the real runtime runs rounds in manual-score order, continues through unqu
   const message=(n: number,content: string,extra: Partial<RoundRequest>={}): RoundRequest=>({roundId:id(n),messages:[{role:'user',content}],...extra});
   try{
     store.sources.recordInstance(instance);
-    // Editing a profile withdraws verification, so each edited source is verified again by a real probe round trip.
+    // The admin profile edit only touches priority/note (catalog owns mediaTypes/forms); each edited source is probed again for coverage.
     for(const id of ['down423','ghxi']) {
       const v=store.sources.get(id,instance) as Record<string, any>;
-      // Only the profile fields are accepted; the view carries state, ratings and audit as well.
-      const view=Object.fromEntries(['name','mediaTypes','forms','general','priority'].map(k=>[k,v[k]])) as {mediaTypes: string[]};
-      store.sources.update(id,{...view,mediaTypes:[...view.mediaTypes,'anime']},'admin');
+      store.sources.update(id,{priority:v.priority,note:'round-test note'},'admin');
       assert.equal((await runtime.probe(id,'Frieren') as {status: string}).status,'verified');
     }
     // Only ghxi carries a manual score; it leads the first batch ahead of the unrated sources.
@@ -59,20 +57,20 @@ test('the real runtime runs rounds in manual-score order, continues through unqu
     assert.deepEqual(runtime.sources().map(s=>s.id).sort(),['down423','ghxi','mwmbl','nyaa','steam']);
     searches.length=0;
 
-    const first=await run(message(1,'找动漫 Frieren 的资源'));
+    const first=await run(message(1,'找软件 Frieren 的资源'));
     assert.deepEqual([...searches].sort(),['aiya423down','aiyaghxi'],'the first round is bounded by sitesPerRound');
     assert.equal(first.status,'partial');assert.equal(first.results.length,2);
-    // mwmbl covers every medium, so four sources qualify for an anime resource target.
-    assert.deepEqual([first.progress.state,first.progress.total,first.progress.remaining,first.progress.exhausted],['first',4,2,false]);
+    // The software intent qualifies three sources: the two software sites plus mwmbl (all media).
+    assert.deepEqual([first.progress.state,first.progress.total,first.progress.remaining,first.progress.exhausted],['first',3,1,false]);
     assert.ok(first.cursor);assert.equal(extractions.length,1);
     const firstReport=JSON.parse(await reportOf(id(1))) as {modelCalls: unknown[];sources: {sourceId: string}[]};
     assert.deepEqual([firstReport.modelCalls.length,[...firstReport.sources.map(s=>s.sourceId)].sort()],[2,['down423','ghxi']],'one extraction, one optional review, and the report lists this round only');
 
     searches.length=0;
     const second=await run(message(2,'继续',{cursor:first.cursor!}));
-    assert.deepEqual([...searches].sort(),['mwmbl','nyaa'],'"继续" queries only the sources not asked before');
+    assert.deepEqual([...searches].sort(),['mwmbl'],'"继续" queries only the sources not asked before');
     assert.deepEqual([second.progress.state,second.progress.remaining,second.progress.exhausted],['continued',0,true]);
-    assert.equal(second.results.length,1,'earlier cards stay in the browser; a round shows its own batch');
+    assert.equal(second.results.length,0,'mwmbl returns no fixture results; earlier cards stay in the browser');
     assert.equal(extractions.length,1,'a pure continuation costs no intent extraction');
 
     searches.length=0;
@@ -88,7 +86,7 @@ test('the real runtime runs rounds in manual-score order, continues through unqu
     const text=await reportOf(id(2));
     assert.ok(!text.includes('Frieren')&&!text.includes('找动漫'),'the report keeps no query text or result body');
     const meta=JSON.parse(text) as {kind: string;privacy: string;sources: {sourceId: string}[];modelCalls: unknown[]};
-    assert.deepEqual([meta.kind,meta.privacy,[...meta.sources.map(s=>s.sourceId)].sort()],['live_local_round','metadata_only',['mwmbl','nyaa']]);
+    assert.deepEqual([meta.kind,meta.privacy,[...meta.sources.map(s=>s.sourceId)].sort()],['live_local_round','metadata_only',['mwmbl']]);
   }finally{
     // The reports this test produced stay out of the ignored run directory.
     for(const name of (await readdir(new URL('../eval/runs/',import.meta.url))).filter(n=>n.includes(`-round-${tag}-`))) await rm(new URL('../eval/runs/'+name,import.meta.url),{force:true});

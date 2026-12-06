@@ -110,7 +110,7 @@ test('source administration is admin-only, CSRF-protected on writes and refuses 
     const cookieHeader=login.headers.get('set-cookie')!.split(';')[0];
     const {csrfToken}=await login.json() as {csrfToken:string};
     const view=await (await call('/api/admin/sources',{},cookieHeader)).json() as {sourcesVersion: string;policy: {expiresAfterDays: number};sources: {id: string;assessment: {state: string}}[]};
-    assert.equal(view.sources.length,155);assert.equal(view.policy.expiresAfterDays,30);assert.match(view.sourcesVersion,/^[0-9a-f]{16}$/);
+    assert.equal(view.sources.length,162);assert.equal(view.policy.expiresAfterDays,30);assert.match(view.sourcesVersion,/^[0-9a-f]{16}$/);
     assert.ok(view.sources.filter(s=>s.assessment.state==='ready').length===5);
     assert.equal((await call('/api/admin/sources/nyaa/enabled',{method:'PUT',body:JSON.stringify({enabled:false})},cookieHeader)).status,403,'writes need the CSRF token');
     assert.equal((await call('/api/admin/sources/0cili/enabled',{method:'PUT',body:JSON.stringify({enabled:true})},cookieHeader,csrfToken)).status,409);

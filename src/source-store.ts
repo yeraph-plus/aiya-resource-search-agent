@@ -229,12 +229,18 @@ export class SourceStore {
   private writeProfile(id: string, next: ReturnType<typeof validateProfile>, note: string) {
     this.db.prepare('UPDATE sources SET name=?,media_types=?,forms=?,general=?,priority=?,note=?,profile_confirmed=1,updated_at=? WHERE id=?').run(next.name, JSON.stringify(next.mediaTypes), JSON.stringify(next.forms), next.general ? 1 : 0, next.priority, note, this.now(), id);
   }
+  // Admin profile edit: priority and note only. name/mediaTypes/forms are catalog/registry seeds
+  // maintained by sources/*.json; the admin UI displays them read-only (2026-12-07 batch decision).
   update(id: unknown, raw: any, actor: string) {
     const rec = this.need(id);
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['name', 'mediaTypes', 'forms', 'general', 'priority', 'note'].includes(k))) throw new AppError(400, 'invalid_source');
-    const next = validateProfile(raw, true);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['priority', 'note'].includes(k))) throw new AppError(400, 'invalid_source');
+    const priority = raw.priority;
+    if (!Number.isInteger(priority) || priority < 0 || priority > 9999) throw new AppError(400, 'invalid_source');
     const nextNote = raw.note !== undefined ? this.noteInput(raw.note) : rec.note;
-    this.app.transaction(() => {this.writeProfile(rec.id, next, nextNote); this.log(rec.id, 'profile', actor, profileOf(rec), {...next, note: nextNote});});
+    this.app.transaction(() => {
+      this.db.prepare('UPDATE sources SET priority=?,note=?,profile_confirmed=1,updated_at=? WHERE id=?').run(priority, nextNote, this.now(), rec.id);
+      this.log(rec.id, 'profile', actor, profileOf(rec), {name: rec.name, mediaTypes: rec.mediaTypes, forms: rec.forms, general: rec.general, priority, note: nextNote});
+    });
     return this.get(rec.id, this.instance());
   }
   // Create a draft from the admin UI: catalog candidates already exist as rows; this is for genuinely new sites.

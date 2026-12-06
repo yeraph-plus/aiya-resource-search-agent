@@ -16,7 +16,7 @@
     "inputCatalogRecords": 340,
     "primaryLegacyRecords": 178,
     "supplementalRecords": 157,
-    "currentRecords": 214,
+    "currentRecords": 5,
     "entries": 214,
     "collapsedRecords": 133,
     "kinds": {
@@ -29,7 +29,8 @@
     },
     "enabledCurrent": 5,
     "entriesWithConflicts": 22,
-    "historicalQualityRecords": 16
+    "historicalQualityRecords": 16,
+    "builtinBatchRecords": 7
   },
   "inputs": [
     {
@@ -22590,7 +22591,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/gitlab",
           "originalId": "gitlab",
           "name": "GitLab",
           "urls": [
@@ -22647,7 +22648,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/huggingface",
           "originalId": "huggingface",
           "name": "Hugging Face",
           "urls": [
@@ -22704,7 +22705,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/npmjs",
           "originalId": "npmjs",
           "name": "npm",
           "urls": [
@@ -22761,7 +22762,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/pypi",
           "originalId": "pypi",
           "name": "PyPI",
           "urls": [
@@ -22819,7 +22820,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/dailymotion",
           "originalId": "dailymotion",
           "name": "Dailymotion",
           "urls": [
@@ -22877,7 +22878,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/vimeo",
           "originalId": "vimeo",
           "name": "Vimeo",
           "urls": [
@@ -22934,7 +22935,7 @@
         {
           "catalog": "builtin-batch",
           "file": "sources/catalog.json",
-          "pointer": "",
+          "pointer": "/builtin/sourcehut",
           "originalId": "sourcehut",
           "name": "Sourcehut",
           "urls": [

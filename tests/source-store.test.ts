@@ -39,10 +39,10 @@ const runtimeFor=(s: Sandbox, fetcher: typeof fetch, base='http://searxng.test/'
 const keyword=(mediaTypes?: string[], sourceId?: string): AgentRequest=>({mode:'keyword',messages:[{role:'user',content:'7-Zip'}],...(mediaTypes?.length?{mediaTypes}:{}),...(sourceId?{sourceId}:{})});
 const silence: EventSink=()=>{};
 
-test('first boot seeds 155 catalog candidates and the five pilot sources; nothing is rated and old scores are not imported',async()=>{
+test('first boot seeds 162 catalog candidates and the five pilot sources; nothing is rated and old scores are not imported',async()=>{
   const s=await sandbox({checked:false});try{
     const all=s.sources.list(instance());
-    assert.equal(all.length,155);
+    assert.equal(all.length,162);
     const pilot=all.filter(x=>x.origin==='registry');
     assert.deepEqual(pilot.map(x=>x.id).sort(),['down423','ghxi','mwmbl','nyaa','steam']);
     assert.ok(pilot.every(x=>x.desiredEnabled&&x.assessment.state==='ready'&&x.verifiedBy==='seed'));
@@ -105,13 +105,17 @@ test('bindings validate the recipe, uniqueness and verified hosts; any change vo
 test('the user-visible note is edited with the profile, audited, exported and imported; it never rides on model output',async()=>{
   const s=await sandbox();try{
     const pilot=s.sources.get('nyaa',instance());
-    const profile={name: pilot.name, mediaTypes: pilot.mediaTypes, forms: pilot.forms, general: pilot.general, priority: pilot.priority};
-    const updated=s.sources.update('nyaa',{...profile,note:'注册登录后可免费下载'},'admin');
+    // The admin profile edit only accepts priority/note; name/mediaTypes/forms are catalog seeds (read-only).
+    const updated=s.sources.update('nyaa',{priority: pilot.priority, note:'注册登录后可免费下载'},'admin');
     assert.equal(updated.note,'注册登录后可免费下载');
+    assert.deepEqual(updated.mediaTypes,pilot.mediaTypes);
+    assert.deepEqual(updated.forms,pilot.forms);
+    assert.throws(()=>s.sources.update('nyaa',{priority: pilot.priority, mediaTypes:['game']},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.update('nyaa',{priority: pilot.priority, name:'renamed'},'admin'),(e: unknown)=>status(e)==='invalid_source');
     const audit=s.sources.audit('nyaa');
     assert.equal(JSON.stringify(audit[0]!.after).includes('注册登录后可免费下载'),true);
-    assert.throws(()=>s.sources.update('nyaa',{...profile,note:'x'.repeat(121)},'admin'),(e: unknown)=>status(e)==='invalid_source');
-    assert.throws(()=>s.sources.update('nyaa',{...profile,note:'bad\nnote'},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.update('nyaa',{priority: pilot.priority, note:'x'.repeat(121)},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    assert.throws(()=>s.sources.update('nyaa',{priority: pilot.priority, note:'bad\nnote'},'admin'),(e: unknown)=>status(e)==='invalid_source');
     const file=s.sources.exportFile();
     assert.equal(file.sources.find(x=>x.id==='nyaa')!.note,'注册登录后可免费下载');
     // Import restores the note onto another record from the same file shape.
@@ -183,9 +187,9 @@ test('export carries business settings only; import previews without writing, re
   const s=await sandbox();try{
     s.sources.rate('nyaa',rating({cleanliness:2}),'admin');s.sources.setEnabled('ghxi',{enabled:false},'admin');
     const file=s.sources.exportFile();
-    assert.equal(file.sources.length,155);assert.ok(!JSON.stringify(file).includes(PASSWORD));assert.ok(!('secrets' in file));
+    assert.equal(file.sources.length,162);assert.ok(!JSON.stringify(file).includes(PASSWORD));assert.ok(!('secrets' in file));
     const report=s.sources.importFile(s.sources.exportFile(),'admin',true);
-    assert.equal(report.updated.length,155);
+    assert.equal(report.updated.length,162);
     assert.equal(s.sources.get('ghxi',instance()).desiredEnabled,false,'the dry run changed nothing');
     assert.deepEqual(s.sources.rating('nyaa')!.values,{cleanliness:2,directness:null,accessibility:null,titleClarity:null,linkIntegrity:null});
     s.sources.setEnabled('ghxi',{enabled:true},'admin');

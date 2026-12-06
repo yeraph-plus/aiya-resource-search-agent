@@ -111,7 +111,8 @@ export type InstanceView = { registered: string[]; version: string | null; check
 export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; sourcesVersion: string; proxyPolicy: 'off' | 'per-source' | 'all'; proxyConfig: { host: string; keySet: boolean }; builtinEngines: string[]; instance: InstanceView | null; sources: SourceView[] };
 export type CheckReport = { ok: boolean; fatal: number; sourcesVersion: string; manifestVersion: string | null; instance: InstanceView | null; issues: { code: string; sourceId?: string; detail: string }[] };
 export type ProbeResult = { sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: { title: string; url: string }[]; instanceVersion: string | null };
-export type SourceProfileSave = { name: string; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; note: string };
+// The admin only tunes priority and note; name/mediaTypes/forms are catalog/registry seeds shown read-only.
+export type SourceProfileSave = { priority: number; note: string };
 export type SourceBindingSave = { engine: string | null; allowedHosts: string[]; definition?: XpathDefinition; proxy?: 'cf' | null };
 export type SourceCreateSave = { id: string; name: string; hosts: string[]; urls?: string[]; note?: string };
 export type SearxngConfigView = { available: boolean; fileExists?: boolean; matches?: boolean; recipeVersion?: string };

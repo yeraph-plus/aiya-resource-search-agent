@@ -3,7 +3,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -11,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { api, messageFor } from '@/lib/api';
-import type { CheckReport, SearxngConfigView, SourceDetail, SourceProfileSave, SourceState, SourceView, SourcesView } from '@/lib/types';
+import type { CheckReport, SearxngConfigView, SourceDetail, SourceState, SourceView, SourcesView } from '@/lib/types';
 import { FORM_LABELS } from '@/lib/types';
 
 export const MEDIA: Record<string, string> = { anime: '动漫', film: '电影', series: '剧集', game: '游戏', comic: '漫画', book: '小说', audio: '音乐', gallery: '写真', software: '软件' };
@@ -193,41 +192,42 @@ type EditorProps = { source: SourceView; policy: SourcesView['policy']; onSaved:
 type RatingDraft = Record<string, number | null>;
 
 function SourceEditor({ source, policy, onSaved, onError }: EditorProps) {
-  const [tab, setTab] = useState<'profile' | 'rating' | 'audit'>('profile');
   const [detail, setDetail] = useState<SourceDetail | null>(null);
-  const [profile, setProfile] = useState<SourceProfileSave>(profileOf(source));
+  const [priority, setPriority] = useState(String(source.priority));
+  const [note, setNote] = useState(source.note);
   const [rating, setRating] = useState<RatingDraft>(fromRating(null));
   const [evidence, setEvidence] = useState('');
-  const [note, setNote] = useState('');
+  const [ratingNote, setRatingNote] = useState('');
   const [reviewedOn, setReviewedOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    api.source(source.id).then(d => { if (!alive) return; setDetail(d); setRating(fromRating(d.rating)); setEvidence(d.rating?.evidence.join('\n') ?? ''); setNote(d.rating?.note ?? ''); if (d.rating?.reviewedOn) setReviewedOn(d.rating.reviewedOn); }).catch(e => onError(messageFor(e)));
+    api.source(source.id).then(d => { if (!alive) return; setDetail(d); setRating(fromRating(d.rating)); setEvidence(d.rating?.evidence.join('\n') ?? ''); setRatingNote(d.rating?.note ?? ''); if (d.rating?.reviewedOn) setReviewedOn(d.rating.reviewedOn); }).catch(e => onError(messageFor(e)));
     return () => { alive = false; };
   }, [source.id]);
-  useEffect(() => { setProfile(profileOf(source)); }, [source]);
+  useEffect(() => { setPriority(String(source.priority)); setNote(source.note); }, [source]);
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setMessage(null); onError(''); try { await fn(); } catch (e) { onError(messageFor(e)); } finally { setBusy(false); } };
-  const saveProfile = () => run(async () => { const d = await api.updateSource(source.id, { ...profile, priority: Number(profile.priority) }); setDetail(d); onSaved(d); });
+  const saveProfile = () => run(async () => { const d = await api.updateSource(source.id, { priority: Number(priority), note }); setDetail(d); onSaved(d); });
   const saveRating = () => run(async () => {
     const values = Object.fromEntries(DIMENSIONS.map(d => [d, rating[d] ?? null]));
-    const next = await api.rateSource(source.id, { values, evidence: evidence.split('\n').map(s => s.trim()).filter(Boolean), note, reviewedOn });
+    const next = await api.rateSource(source.id, { values, evidence: evidence.split('\n').map(s => s.trim()).filter(Boolean), note: ratingNote, reviewedOn });
     const d = await api.source(source.id); setDetail(d); onSaved(d); setRating(fromRating(next));
     setMessage(next.values && DIMENSIONS.every(k => next.values[k] === null) ? '评分已清除。' : '评分已保存，有效分由服务端计算。');
   });
   const toggleFrom = (enabled: boolean) => run(async () => { const d = await api.setSourceEnabled(source.id, enabled); setDetail(d); onSaved(d); });
 
-  const tabClass = (active: boolean) => `rounded-md px-2 py-1 text-xs whitespace-nowrap ${active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`;
   const notReady = !source.desiredEnabled && !source.assessment.executable;
+  const sectionTitle = 'text-sm font-medium';
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-3">
           <CardTitle className="text-base">{source.name}</CardTitle>
           <StateBadge state={source.assessment.state} />
+          {source.general && <Badge variant="outline" className="font-normal">通用来源</Badge>}
           <span className="text-xs text-muted-foreground">{source.id} · {source.hosts.join(', ') || '无固定域名'}</span>
           <div className="ml-auto flex items-center gap-2 text-sm">
             <span>启用</span>
@@ -242,84 +242,65 @@ function SourceEditor({ source, policy, onSaved, onError }: EditorProps) {
           {source.verifiedOn ? ` · 核验 ${source.verifiedOn}（${source.verifiedBy}，配方 ${source.verifiedRecipeVersion}）` : ' · 尚未核验'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-1">
-          {([['profile', '站点配置'], ['rating', '人工评分'], ['audit', '操作审计']] as const).map(([k, label]) => <button key={k} type="button" className={tabClass(tab === k)} onClick={() => setTab(k)}>{label}</button>)}
-        </div>
+      <CardContent className="space-y-5">
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
 
-        {tab === 'profile' && (
-          <div className="grid gap-4">
-            <div className="space-y-4">
-              <div className="space-y-2"><Label>展示名</Label><Input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} /></div>
-              <div className="space-y-2">
-                <Label>通用发现源</Label>
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={profile.general} onCheckedChange={c => setProfile({ ...profile, general: c === true })} />未选类型时参与搜索的通用网页来源</label>
-                <p className="text-xs text-muted-foreground">用户没有选择类型标签时，只有勾选此项的来源会被查询。</p>
-              </div>
-              <div className="space-y-2"><Label>排序优先级（0～9999，小者在前；只按人工分排序）</Label><Input className="w-32" value={String(profile.priority)} onChange={e => setProfile({ ...profile, priority: Number(e.target.value) })} /></div>
-              <div className="space-y-2"><Label>用户备注</Label><Input value={profile.note} maxLength={120} onChange={e => setProfile({ ...profile, note: e.target.value })} placeholder="例如：注册登录后可免费下载" /><p className="text-xs text-muted-foreground">展示在用户结果卡片上的提示标签；留空不显示。</p></div>
+        {/* 站点配置：媒体类型/资源形态由应用维护的目录写死，这里只读展示；可调的只有优先级与备注 */}
+        <div className="grid gap-4">
+          <div className="space-y-2">
+            <div className={sectionTitle}>站点配置</div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <span className="flex flex-wrap items-center gap-1"><span className="text-xs text-muted-foreground">媒体类型</span>{source.mediaTypes.length ? source.mediaTypes.map(m => <Badge key={m} variant="secondary" className="font-normal">{MEDIA[m] ?? m}</Badge>) : <span className="text-xs text-muted-foreground">未定类型</span>}</span>
+              <span className="flex flex-wrap items-center gap-1"><span className="text-xs text-muted-foreground">资源形态</span>{source.forms.length ? source.forms.map(f => <Badge key={f} variant="secondary" className="font-normal">{FORM[f] ?? f}</Badge>) : <span className="text-xs text-muted-foreground">未定形态</span>}</span>
             </div>
-            <div className="space-y-3">
-              <CheckGroup title="媒体类型" options={MEDIA} value={profile.mediaTypes} onChange={v => setProfile({ ...profile, mediaTypes: v })} />
-              <CheckGroup title="资源形态" options={FORM} value={profile.forms} onChange={v => setProfile({ ...profile, forms: v })} />
-              <p className="text-xs text-muted-foreground">执行配方（引擎、XPath、已核对域名、Worker 代理）属于站点配置数据，经导入接口（sources:import / export）维护，不在页面编辑；调用记录见“日志”页。</p>
+            <p className="text-xs text-muted-foreground">媒体类型、资源形态与展示名属于目录数据（sources/catalog.json），由应用维护，后台只读。</p>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="flex items-center gap-2"><Label htmlFor="prio">优先级</Label><Input id="prio" className="h-8 w-28" value={priority} onChange={e => setPriority(e.target.value)} /></span>
+              <span className="flex items-center gap-2"><Label htmlFor="pnote">备注标签</Label><Input id="pnote" className="h-8 w-64" maxLength={120} value={note} onChange={e => setNote(e.target.value)} placeholder="例如：注册登录后可免费下载" /></span>
+              <Button size="sm" className="h-8" disabled={busy} onClick={() => { void saveProfile(); }}>保存</Button>
             </div>
-            <div><Button size="sm" disabled={busy} onClick={() => { void saveProfile(); }}>保存站点配置</Button></div>
+            <p className="text-xs text-muted-foreground">优先级小者在前（只按人工分排序时生效）；备注展示在用户结果卡片上，留空不显示。执行配方（引擎、XPath、已核对域名、Worker 代理）经导入接口（sources:import / export）维护。</p>
           </div>
-        )}
+        </div>
 
-        {tab === 'rating' && (
-          <div className="grid gap-4">
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">只对实际观察到的维度打分；未观察保持“未观察”。有分值的维度必须附证据链接（每行一个）。</p>
-              {DIMENSIONS.map(d => (
-                <div key={d} className="space-y-1">
-                  <div className="text-sm font-medium">{policy.dimensions[d]?.label ?? d}<span className="ml-2 text-xs font-normal text-muted-foreground">权重 {Math.round((policy.dimensions[d]?.weight ?? 0) * 100)}%</span></div>
-                  <div className="flex flex-wrap gap-1">
-                    <Seg active={rating[d] === null} onClick={() => setRating({ ...rating, [d]: null })}>未观察</Seg>
-                    {[0, 1, 2].map(n => <Seg key={n} active={rating[d] === n} onClick={() => setRating({ ...rating, [d]: n })} title={policy.dimensions[d]?.anchors[n]}>{n} 分</Seg>)}
-                  </div>
-                  {rating[d] !== null && <p className="text-xs text-muted-foreground">{policy.dimensions[d]?.anchors[rating[d] as number]}</p>}
+        {/* 人工评分 */}
+        <div className="grid gap-4 border-t pt-4">
+          <div className={sectionTitle}>人工评分</div>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">只对实际观察到的维度打分；未观察保持“未观察”。有分值的维度必须附证据链接（每行一个）。</p>
+            {DIMENSIONS.map(d => (
+              <div key={d} className="space-y-1">
+                <div className="text-sm font-medium">{policy.dimensions[d]?.label ?? d}<span className="ml-2 text-xs font-normal text-muted-foreground">权重 {Math.round((policy.dimensions[d]?.weight ?? 0) * 100)}%</span></div>
+                <div className="flex flex-wrap gap-1">
+                  <Seg active={rating[d] === null} onClick={() => setRating({ ...rating, [d]: null })}>未观察</Seg>
+                  {[0, 1, 2].map(n => <Seg key={n} active={rating[d] === n} onClick={() => setRating({ ...rating, [d]: n })} title={policy.dimensions[d]?.anchors[n]}>{n} 分</Seg>)}
                 </div>
-              ))}
-            </div>
-            <div className="space-y-3">
-              <div className="space-y-2"><Label>证据（页面地址，每行一个）</Label><Textarea rows={5} value={evidence} onChange={e => setEvidence(e.target.value)} /></div>
-              <div className="space-y-2"><Label>样本说明与局限</Label><Textarea rows={3} value={note} onChange={e => setNote(e.target.value)} /></div>
-              <div className="space-y-2"><Label>评审日期（UTC）</Label><Input type="date" className="w-44" value={reviewedOn} onChange={e => setReviewedOn(e.target.value)} /></div>
-              <Button size="sm" disabled={busy} onClick={() => { void saveRating(); }}>保存评分</Button>
-              <p className="text-xs text-muted-foreground">修改评分不会自动启用来源，也不会改动历史审计记录。</p>
-            </div>
+                {rating[d] !== null && <p className="text-xs text-muted-foreground">{policy.dimensions[d]?.anchors[rating[d] as number]}</p>}
+              </div>
+            ))}
           </div>
-        )}
+          <div className="space-y-3">
+            <div className="space-y-2"><Label>证据（页面地址，每行一个）</Label><Textarea rows={5} value={evidence} onChange={e => setEvidence(e.target.value)} /></div>
+            <div className="space-y-2"><Label>样本说明与局限</Label><Textarea rows={3} value={ratingNote} onChange={e => setRatingNote(e.target.value)} /></div>
+            <div className="space-y-2"><Label>评审日期（UTC）</Label><Input type="date" className="w-44" value={reviewedOn} onChange={e => setReviewedOn(e.target.value)} /></div>
+            <Button size="sm" disabled={busy} onClick={() => { void saveRating(); }}>保存评分</Button>
+            <p className="text-xs text-muted-foreground">修改评分不会自动启用来源，也不会改动历史审计记录。</p>
+          </div>
+        </div>
 
-        {tab === 'audit' && (
-          <div>
-            {!detail ? <p className="text-sm text-muted-foreground">读取中…</p> : detail.audit.length === 0 ? <p className="text-sm text-muted-foreground">暂无记录</p> : (
-              <ul className="space-y-2 text-sm">{detail.audit.map(a => <li key={a.id}><span className="text-muted-foreground">{fmtTime(a.at)}</span> · {a.actor} {ACTION[a.action] ?? a.action}<details className="text-xs text-muted-foreground"><summary className="cursor-pointer">变更前后</summary><pre className="whitespace-pre-wrap break-all">{JSON.stringify(a.before, null, 1)} → {JSON.stringify(a.after, null, 1)}</pre></details></li>)}</ul>
-            )}
-          </div>
-        )}
+        {/* 操作审计 */}
+        <div className="grid gap-2 border-t pt-4">
+          <div className={sectionTitle}>操作审计</div>
+          {!detail ? <p className="text-sm text-muted-foreground">读取中…</p> : detail.audit.length === 0 ? <p className="text-sm text-muted-foreground">暂无记录</p> : (
+            <ul className="space-y-2 text-sm">{detail.audit.map(a => <li key={a.id}><span className="text-muted-foreground">{fmtTime(a.at)}</span> · {a.actor} {ACTION[a.action] ?? a.action}<details className="text-xs text-muted-foreground"><summary className="cursor-pointer">变更前后</summary><pre className="whitespace-pre-wrap break-all">{JSON.stringify(a.before, null, 1)} → {JSON.stringify(a.after, null, 1)}</pre></details></li>)}</ul>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-function profileOf(s: SourceView): SourceProfileSave { return { name: s.name, mediaTypes: [...s.mediaTypes], forms: [...s.forms], general: s.general, priority: s.priority, note: s.note }; }
 function fromRating(r: { values: Record<string, number | null> } | null): RatingDraft { return Object.fromEntries(DIMENSIONS.map(d => [d, r?.values[d] ?? null])); }
-function CheckGroup({ title, options, value, onChange }: { title: string; options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
-  return (
-    <div>
-      <Label>{title}</Label>
-      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-        {Object.entries(options).map(([k, label]) => (
-          <label key={k} className="flex items-center gap-1.5 text-sm"><Checkbox checked={value.includes(k)} onCheckedChange={c => onChange(c === true ? [...value, k] : value.filter(v => v !== k))} />{label}</label>
-        ))}
-      </div>
-    </div>
-  );
-}
 function Seg({ active, onClick, title, children }: { active: boolean; onClick: () => void; title?: string; children: React.ReactNode }) {
   return <button type="button" title={title} aria-pressed={active} onClick={onClick} className={`rounded-md border px-2 py-1 text-xs ${active ? 'border-primary bg-primary/10 text-foreground' : 'text-muted-foreground hover:bg-muted'}`}>{children}</button>;
 }
