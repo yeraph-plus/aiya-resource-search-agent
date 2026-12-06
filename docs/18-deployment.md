@@ -1,33 +1,31 @@
 # 18 部署（R3-E）：容器发布包
 
-状态：2026-12-02。交付可自行部署的独立容器发布包：单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。计划背景见 [15 R3 计划](15-r3-plan.md)。**容器实跑验收已在本机完成首轮**：空数据卷首启（`needs_config` 不崩溃）、管理员首启登录、searxng 内网可达（259 引擎）均通过；本机测试部署位于工作区根目录 `rsa-deploy/`（数据 bind mount 到 `./data`，仓库内的 `compose.yaml` 用命名卷，适合 Linux 部署）。
+状态：2026-12-06 更新为 **GHCR 镜像直拉部署**：GitHub Actions 自动构建并推送 `ghcr.io/yeraph-plus/aiya-resource-search-agent`，VPS 上 `docker compose up -d` 即可、无需本地构建；master key 与首启密码以内联环境变量进 compose（占位假数据，部署前替换），不再需要宿主机 `.secrets/` 文件。单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。计划背景见 [15 R3 计划](15-r3-plan.md)。容器实跑验收（空数据卷首启、管理员首启登录、searxng 内网可达）已于 2026-12-02 在本机完成；原 `rsa-deploy/` 本机测试栈已退役删除，运行态来源快照固化到 `sources/runtime-export.json`。
 
 ## 文件清单
 
 | 文件 | 作用 |
 | --- | --- |
 | `Dockerfile` | 多阶段构建：build 阶段跑 `npm ci`＋Vite 构建＋`sources:build`（确定性生成 SearXNG manifest，不含 secret）；运行阶段 `node:24-slim`，**零运行时 npm 依赖**，非 root 用户，`/app/data` 数据卷，内置 `HEALTHCHECK`。轮次报告目录由 `APP_REPORTS_DIR` 指向 `/app/data/reports`（非 root 进程不能写源码旁目录） |
-| `compose.yaml` | 生产编排：app＋searxng 两容器；secrets 以文件挂载；端口只绑宿主回环 |
+| `.github/workflows/docker.yml` | push main / tag `v*` / 手动触发：构建 `linux/amd64` 镜像推 GHCR（tags：latest＋语义版本＋sha），GHA 层缓存 |
+| `compose.yaml` | 生产编排：app（**直接引用 GHCR 镜像**）＋searxng 两容器；master key／首启密码内联占位（部署前替换）；端口只绑宿主回环 |
+| `sources/runtime-export.json` | 运行态来源快照（无秘密）：新实例 `sources:import` 一键恢复全部来源绑定 |
 | `.dockerignore` | 把 `.env`、`data/`、`docker/searxng/settings.yml`（含 secret）、测试与文档排除在构建上下文外 |
 | `docker/searxng/settings.example.yml` | SearXNG 配置样例（本机开发基线，含占位 secret） |
 
-镜像不包含任何密钥：构建上下文排除了全部 secret 来源；运行时密钥只经 secrets 文件进入容器。
+镜像不包含任何密钥：构建上下文排除了全部 secret 来源；运行时密钥只经环境变量或数据卷进入容器。
 
 ## 首次部署
 
-前置：Docker 与 Compose v2；除本仓库外不需要工作区的其他项目。
+前置：Docker 与 Compose v2（能访问 ghcr.io）；除本仓库外不需要其他项目。若 GHCR 包为 private，先 `docker login ghcr.io` 或把包改为 public。
 
-1. **SearXNG 配置**（R3-G 起可省略）：settings.yml 由应用持有——compose 已把配置目录挂给 app，后台"来源"页可一键写入受管引擎块（无文件时自动生成随机 secret）。也可以手工 `cp docker/searxng/settings.example.yml docker/searxng/settings.yml` 并替换 secret。**公网可达实例必须把 `limiter` 改回 `true`**（样例中的 `false` 只适合本机开发）。该文件不进 git、不进镜像。
-2. **secrets**（compose 强制要求存在，权限 0600）：
-   ```
-   mkdir -p .secrets
-   openssl rand -hex 32 > .secrets/master_key.txt      # 加密 SQLite 中的 API Key
-   printf '%s\n' '<首启密码>' > .secrets/admin_password.txt   # 只在首次初始化管理员时生效
-   ```
-3. **环境**：`cp .env.example .env`，至少设置 `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）。可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联能力（默认 0，前后台完全隐藏，见 [15](15-r3-plan.md)）。
-3a. **恢复来源快照（可选）**：仓库附带 `sources/runtime-export.json`（当前运行态来源快照，**不含秘密**：163 个来源绑定、验证记录、proxy 绑定、评分与标签）。新实例执行 `npm run sources:import sources/runtime-export.json` 即可整体恢复（内置 5 源之外的全部定制来源都来自这里）；之后在后台"来源"页写入 settings.yml 并重启 searxng 容器。
-4. **启动**：`docker compose up -d --build`。app 监听 `127.0.0.1:8798`；searxng 只在 compose 内网（app 通过 `http://searxng:8080/` 访问）。
-5. **首启配置**：空数据卷首次启动时，无模型 Key 也能进入 `/admin/`（首启密码登录），`/health/ready` 返回 503 `needs_config` 但进程不崩溃。在后台填模型 API Key 与搜索设置（首启从环境变量种子初始化），改掉首启密码（会撤销旧会话）。
+1. **clone 仓库**，编辑 `compose.yaml` 顶部占位值：
+   - `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）；可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联（默认 0 完全隐藏，见 [15](15-r3-plan.md)）；
+   - `APP_MASTER_KEY=$(openssl rand -hex 32)`（加密 SQLite 中保存的 API Key；**丢失它 = 已存 Key 全部无法解密**，与数据卷一起备份）。也可以不设：首启时应用在数据卷里自动生成 `master.key`（此时备份=数据卷整体）。文件方式 `APP_MASTER_KEY_FILE` 仍支持（compose secrets 场景）；
+   - `ADMIN_INITIAL_PASSWORD=<首启密码>`（只在首次初始化管理员时生效，首启后在 /admin/ 改掉）。
+2. **启动**：`docker compose up -d`。app 监听 `127.0.0.1:8798`；searxng 只在 compose 内网（app 通过 `http://searxng:8080/` 访问）。
+3. **（可选）恢复来源快照**：`docker compose exec app node scripts/sources.ts import sources/runtime-export.json`，恢复全部 163 个来源绑定（内置 5 源之外的全部定制来源都来自这里）。
+4. **首启配置**：无模型 Key 也能进入 `/admin/`（首启密码登录），`/health/ready` 返回 503 `needs_config` 但进程不崩溃。在后台填模型 API Key 与搜索设置（首启从环境变量种子初始化），改掉首启密码（会撤销旧会话）；"来源"页写入 settings.yml 后 `docker compose restart searxng`。
 
 ## 探活
 
@@ -61,13 +59,13 @@ server {
 
 ## 升级、回滚、备份与恢复
 
-- **升级**：`git pull` → `docker compose build --pull app` → `docker compose up -d`。数据卷不动；SQLite 迁移在应用启动时自动执行（只新增表/列）。有数据的实例升级后设置、评分与扣费状态全部保留。
+- **升级**：`git pull` → `docker compose pull app` → `docker compose up -d`（或 pin 到具体 tag）。数据卷不动；SQLite 迁移在应用启动时自动执行（只新增表/列）。有数据的实例升级后设置、评分与扣费状态全部保留。
 - **回滚**：回退到上一个镜像 tag 重新 `up -d`。迁移只做加法，旧版本镜像一般可读新 schema；不建议跨大版本回滚。
 - **备份**（三样缺一不可，只备份数据库无法恢复）：
   1. `docker run --rm -v resource-search-agent_app-data:/data alpine tar -c -C /data .` 导出 `app.sqlite`（可先用 `sqlite3 .backup` 保证一致性）；
-  2. `.secrets/master_key.txt`——没有它，数据库里加密保存的 API Key 全部不可解密；
+  2. master key——compose 里 `APP_MASTER_KEY` 的值（或 `APP_MASTER_KEY_FILE` 指向的文件；若两者都没设则是数据卷里的 `master.key`，已随第 1 步导出）。没有它，数据库里加密保存的 API Key 全部不可解密；
   3. 管理员在后台导出的自定义来源（`sources:export`，不含秘密）。
-- **恢复**：新机恢复数据卷内容＋同一 `master_key`（`APP_MASTER_KEY_FILE` 指向的文件与原实例不一致时应用拒绝启动，防止误挂空 key 后假恢复）。
+- **恢复**：新机恢复数据卷内容＋同一 master key（以 `APP_MASTER_KEY` env 或 `APP_MASTER_KEY_FILE` 提供；key 与数据库不匹配时加密数据全部不可解密——应用对"有库无 key"直接拒绝启动，防止误配后假恢复）。
 - **管理员重置**（不删库）：
   ```
   docker compose run --rm app node scripts/admin-reset.ts --username admin --password-stdin

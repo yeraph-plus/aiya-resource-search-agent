@@ -1,23 +1,20 @@
 name: resource-search-agent
 
-# R3-E production deployment: two containers, one application instance (SQLite is not a shared
-# ledger; do not scale the app service). The app port is published on the host loopback only —
-# put an HTTPS reverse proxy in front (docs/18-deployment.md).
-# Before first start:
-#   1. cp docker/searxng/settings.example.yml docker/searxng/settings.yml
-#      Set a real secret_key (openssl rand -hex 32) and enable limiter: true for anything
-#      reachable beyond your own machine.
-#   2. mkdir -p .secrets
-#      openssl rand -hex 32 > .secrets/master_key.txt
-#      printf '%s\n' '<first-boot password>' > .secrets/admin_password.txt
-#      The first-boot password initializes the single administrator and is ignored afterwards;
-#      rotate the password in /admin/ (which revokes old sessions). Losing master_key.txt loses
-#      the stored API keys — back it up together with the data volume.
-#   3. cp .env.example .env and set PUBLIC_ORIGIN=https://your.domain
+# 生产编排：ghcr.io 镜像 + SearXNG，单 compose 两容器（单应用实例；SQLite 不做共享账本，不可横向扩容）。
+# app 端口只绑宿主回环——公网请在前面加 HTTPS 反代（docs/18-deployment.md）。
+#
+# 下面三个"假数据"占位值部署前必须替换：
+#   PUBLIC_ORIGIN            改成你的对外域名（决定允许的 Host/Origin 并启用 Secure cookie）
+#   APP_MASTER_KEY           改成 openssl rand -hex 32 的输出（加密 SQLite 里保存的 API Key；
+#                            丢失它 = 数据库里已存 Key 全部无法解密，请与数据卷一起备份）
+#   ADMIN_INITIAL_PASSWORD   改成首启密码（只在首次初始化管理员时生效；首启后在 /admin/ 改掉）
+#
+# 首次启动：docker compose up -d && docker compose exec app node scripts/sources.ts import sources/runtime-export.json
+# （恢复仓库附带的 163 来源快照，可选）；然后在 /admin/ 填模型 Key，"来源"页写入 settings.yml 后
+# docker compose restart searxng。
 services:
   app:
-    build: .
-    image: resource-search-agent:local
+    image: ghcr.io/yeraph-plus/aiya-resource-search-agent:latest
     restart: unless-stopped
     depends_on:
       searxng:
@@ -27,39 +24,32 @@ services:
     environment:
       SEARCH_AGENT_PORT: "8798"
       SEARXNG_BASE_URL: http://searxng:8080/
-      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN=https://your.domain in .env}
+      PUBLIC_ORIGIN: https://search.example.com        # ← 改成你的域名
       APP_SECURE_COOKIES: "1"
-      APP_MASTER_KEY_FILE: /run/secrets/master_key
-      ADMIN_INITIAL_PASSWORD_FILE: /run/secrets/admin_password
-      # Optional main-site association: completely hidden until enabled (docs/15-r3-plan.md).
-      SITE_INTEGRATION_ENABLED: ${SITE_INTEGRATION_ENABLED:-0}
-      SITE_SESSION_COOKIE: ${SITE_SESSION_COOKIE:-aiya_session}
-      # Optional first-boot model seed; daily configuration lives in /admin/.
-      # MODEL_PRESET / MODEL_ENDPOINT / MODEL_NAME / MODEL_API_KEY (see .env.example)
-      # The app owns the SearXNG settings.yml: it writes the managed engine block into this
-      # mounted file ("来源" page → 写入 settings.yml). Restart the searxng container to apply.
+      APP_MASTER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"  # ← openssl rand -hex 32
+      ADMIN_INITIAL_PASSWORD: "change-me-first-boot"   # ← 首启密码
+      # 可选主站关联：改 "1" 后后台"管理"页出现主站选项（docs/15）
+      SITE_INTEGRATION_ENABLED: "0"
+      SITE_SESSION_COOKIE: aiya_session
+      # CF Worker 中继（独立仓库 rsa-edge）：仅当来源绑定 proxy=cf 时需要；HOST 填 worker 域名，
+      # KEY 与 worker 的 PROXY_KEY secret 同值（本机留档 D:/WordPress_Dev/.secrets/rsa-cf-proxy-key.txt）
+      CF_PROXY_HOST: ""
+      CF_PROXY_KEY: ""
+      # 应用持有 SearXNG settings.yml：后台"来源"页把受管引擎块写入挂载文件，改完重启 searxng 生效
       SEARXNG_CONFIG_FILE: /searxng/settings.yml
-      # CF Worker relay (standalone rsa-edge repo): only needed when a source is bound with
-      # proxy=cf. Leave unset otherwise — generation fails closed only if such a source exists.
-      CF_PROXY_HOST: ${CF_PROXY_HOST:-}
-      CF_PROXY_KEY: ${CF_PROXY_KEY:-}
     volumes:
       - app-data:/app/data
-      # Must be writable by the container user (uid 1000): chown 1000 on the host directory.
+      # 必须允许容器用户（uid 1000）写入：宿主机目录 chown 1000
       - ./docker/searxng:/searxng
-    secrets:
-      - master_key
-      - admin_password
     mem_limit: 1g
   searxng:
     image: ghcr.io/searxng/searxng@sha256:932f69dca010db9880bddebb2171f05d8e1a25d04a59149ff65409993d680024
     restart: unless-stopped
-    # Keep SearXNG off the host network by default: the app talks to it over the compose network
-    # only. Uncomment to expose it (loopback only for local debugging; for anything public add a
-    # reverse proxy, enable limiter: true in settings.yml and set a strong secret_key first):
+    # 默认不暴露到主机网络：应用经 compose 内部网络访问 searxng:8080。
+    # 备用暴露配置（按需取消注释；公网必须先配反代 + limiter: true + 强 secret_key）：
     # ports:
-    #   - "127.0.0.1:8797:8080"   # host loopback only
-    #   - "8080:8080"             # public: proxy + limiter required, see docs/18-deployment.md
+    #   - "127.0.0.1:8797:8080"   # 仅主机回环，本地调试用
+    #   - "8080:8080"             # 公网直连（不推荐，需 docs/18 前置条件）
     volumes:
       - ./docker/searxng:/etc/searxng:ro
     mem_limit: 768m
@@ -71,8 +61,3 @@ services:
       start_period: 10s
 volumes:
   app-data:
-secrets:
-  master_key:
-    file: ./.secrets/master_key.txt
-  admin_password:
-    file: ./.secrets/admin_password.txt

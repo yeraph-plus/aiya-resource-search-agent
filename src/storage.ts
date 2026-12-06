@@ -114,12 +114,26 @@ async function exists(path: string){try{await stat(path);return true;}catch(e:an
 export async function openStore(options: {dataDir?:string;env?:Record<string,string|undefined>;now?:()=>number;capabilities?:Capabilities}={}) {
   const env=options.env??process.env,dataDir=resolve(options.dataDir??env.APP_DATA_DIR??new URL('../data/',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
   await mkdir(dataDir,{recursive:true,mode:0o700});
-  const dbPath=resolve(dataDir,'app.sqlite'),existing=await exists(dbPath),keyPath=resolve(env.APP_MASTER_KEY_FILE??resolve(dataDir,'master.key'));
-  if(!await exists(keyPath)){
-    if(existing||env.APP_MASTER_KEY_FILE)throw new Error('master key file missing; restore the original key');
-    await mkdir(dirname(keyPath),{recursive:true,mode:0o700});await writeFile(keyPath,randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
+  const dbPath=resolve(dataDir,'app.sqlite'),existing=await exists(dbPath);
+  // Master key precedence: APP_MASTER_KEY_FILE (compose secrets mount) > APP_MASTER_KEY (inline env,
+  // lets a compose file carry a placeholder without host-side key files) > dataDir/master.key
+  // (auto-generated on first boot, lives with the data volume).
+  let hex:string;
+  if(env.APP_MASTER_KEY_FILE){
+    const keyPath=resolve(env.APP_MASTER_KEY_FILE);
+    if(!await exists(keyPath))throw new Error('master key file missing; restore the original key');
+    hex=(await readFile(keyPath,'utf8')).trim();
+  }else if(env.APP_MASTER_KEY){
+    hex=env.APP_MASTER_KEY.trim();
+  }else{
+    const keyPath=resolve(dataDir,'master.key');
+    if(!await exists(keyPath)){
+      if(existing)throw new Error('master key file missing; restore the original key');
+      await mkdir(dataDir,{recursive:true,mode:0o700});await writeFile(keyPath,randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
+    }
+    hex=(await readFile(keyPath,'utf8')).trim();
   }
-  const hex=(await readFile(keyPath,'utf8')).trim();if(!/^[a-f0-9]{64}$/i.test(hex))throw new Error('master key must contain 64 hex characters');
+  if(!/^[a-f0-9]{64}$/i.test(hex))throw new Error('master key must contain 64 hex characters');
   const db=new DatabaseSync(dbPath),seeds=await loadSeeds(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,seeds.policyBook,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
