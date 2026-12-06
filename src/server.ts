@@ -18,7 +18,7 @@ import type { AppStore, Session } from './storage.ts';
 import type { BeginResult, Owner } from './ledger.ts';
 import { RoundLedger } from './ledger.ts';
 import type { Instance } from './source-store.ts';
-import { AppError } from './settings.ts';
+import { AppError, serviceUrl } from './settings.ts';
 import type { Access } from './settings.ts';
 import { SiteClient, SiteFailure, readSiteToken } from './site.ts';
 import type { SiteConfig, SiteIdentity } from './site.ts';
@@ -271,6 +271,32 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       } finally {budget.close();}
       return;
     }
+    // Remote model discovery (GET /models on the configured OpenAI-compatible endpoint, stored key).
+    // Read-only; any failure returns a reason code and the admin types the model ID by hand. Reads the
+    // saved settings + secrets directly so it works before a model ID has ever been entered.
+    if (path==='/api/admin/settings/model-list' && method==='POST') {
+      const parsed=await readJson(req);if (!parsed.ok) {json(res,parsed.status,{error:parsed.error});return;}
+      const b=parsed.value;
+      const saved=store.snapshot().settings.model;
+      const override=typeof b?.endpoint==='string'&&b.endpoint.trim()?b.endpoint.trim():'',account=typeof b?.accountId==='string'&&b.accountId.trim()?b.accountId.trim():'';
+      let endpoint=override||saved.endpoint;
+      const accountId=account||store.secret('cloudflareAccount');
+      if (endpoint.includes('{account}')) {
+        if (!accountId) {json(res,200,{ok:false,code:'account_required'});return;}
+        endpoint=endpoint.replace('{account}',accountId);
+      }
+      const key=store.secret('modelKey');
+      if (!endpoint||!key) {json(res,200,{ok:false,code:'model_not_configured'});return;}
+      let base:string;try {base=serviceUrl(endpoint).toString().replace(/\/chat\/completions\/?$/,'').replace(/\/+$/,'');}catch {json(res,200,{ok:false,code:'model_invalid_endpoint'});return;}
+      try {
+        const r=await fetch(base+'/models',{headers:{authorization:'Bearer '+key},signal:AbortSignal.timeout(10000)});
+        if (!r.ok) {json(res,200,{ok:false,code:'remote_list_failed',status:r.status});return;}
+        const data=await r.json() as any;
+        const models=(Array.isArray(data?.data)?data.data:[]).map((m:any)=>typeof m?.id==='string'&&m.id.length<=180?m.id:null).filter((m:any):m is string=>Boolean(m)).sort();
+        json(res,200,{ok:true,models});
+      } catch {json(res,200,{ok:false,code:'remote_list_unreachable'});}
+      return;
+    }
     // SearXNG settings.yml owned by the app: the deployment mounts the same config directory here and
     // into the searxng container. Writing keeps everything outside the managed block (secret included);
     // a restart of the searxng container applies it — SearXNG has no hot reload.
@@ -295,12 +321,13 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   async function sourceAdmin(req: IncomingMessage,res: ServerResponse,path: string,method: string|undefined,current: Session) {
     const sources=store!.sources,instance=()=>sources.instance();
     const body=async()=>{const b=await readJson(req);if (!b.ok) {json(res,b.status,{error:b.error});return null;}return b.value;};
-    const view=()=>({policy:sources.policy(),sourcesVersion:sources.sourcesVersion(),builtinEngines:BUILTIN_ENGINES,instance:instance(),sources:sources.list(instance())});
+    const view=()=>({policy:sources.policy(),sourcesVersion:sources.sourcesVersion(),proxyPolicy:sources.proxyMode(),builtinEngines:BUILTIN_ENGINES,instance:instance(),sources:sources.list(instance())});
     try {
       if (path==='/api/admin/sources' && method==='GET') {json(res,200,view());return;}
       // A brand-new draft: catalog candidates already exist as rows; this is for genuinely new sites.
       if (path==='/api/admin/sources' && method==='POST') {const b=await body();if (b===null)return;json(res,200,sources.create(b,current.username));return;}
       if (path==='/api/admin/sources/policy' && method==='PUT') {const b=await body();if (b===null)return;sources.setExpiresAfterDays(b);json(res,200,sources.policy());return;}
+      if (path==='/api/admin/sources/proxy-policy' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.setProxyMode(b));return;}
       if (path==='/api/admin/sources/check' && method==='POST') {
         // One read-only GET /config against the configured instance; no search, no model call. An unreachable instance is reported, not hidden.
         let live: unknown=null, unreachable=false;

@@ -114,6 +114,10 @@ export const api = {
   setSourcesPolicy: (expiresAfterDays: number) => request<SourcesView['policy']>('/api/admin/sources/policy', { method: 'PUT', body: JSON.stringify({ expiresAfterDays }) }),
   siteCheck: () => request<{ ok: boolean; code: string }>('/api/admin/settings/site-check', { method: 'POST' }),
   modelCheck: () => request<{ ok: boolean; code: string; model?: string | null }>('/api/admin/settings/model-check', { method: 'POST' }),
+  modelList: (endpoint?: string, accountId?: string) =>
+    request<{ ok: boolean; models?: string[]; code?: string; status?: number }>('/api/admin/settings/model-list', { method: 'POST', body: JSON.stringify({ endpoint, accountId }) }),
+  setProxyPolicy: (mode: 'off' | 'per-source' | 'all') =>
+    request<{ mode: string; sourcesVersion: string }>('/api/admin/sources/proxy-policy', { method: 'PUT', body: JSON.stringify({ mode }) }),
   searxngConfig: () => request<SearxngConfigView>('/api/admin/searxng-config'),
   writeSearxngConfig: () => request<SearxngConfigView & { written?: true }>('/api/admin/searxng-config', { method: 'POST' }),
 };

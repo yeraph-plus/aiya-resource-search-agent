@@ -47,6 +47,7 @@ export function Sources() {
   const [searxng, setSearxng] = useState<SearxngConfigView | null>(null);
   const [busy, setBusy] = useState(false);
   const [days, setDays] = useState('');
+  const [proxyBusy, setProxyBusy] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const load = async () => {
@@ -120,6 +121,21 @@ export function Sources() {
             <Button size="sm" onClick={() => { void check(); }} disabled={busy}>检查实例与配置漂移</Button>
             <Button size="sm" variant="outline" onClick={() => setCreating(true)}>新建来源</Button>
             <div className="flex items-center gap-2 text-sm"><Label htmlFor="policy-days">评分有效期（天）</Label><Input id="policy-days" className="h-7 w-20" value={days} onChange={e => setDays(e.target.value)} /><Button size="sm" variant="outline" onClick={() => { void savePolicy(); }} disabled={busy}>保存</Button></div>
+            <div className="flex items-center gap-2 text-sm">
+              <Label htmlFor="proxy-policy">Worker 代理</Label>
+              <Select
+                id="proxy-policy"
+                value={view?.proxyPolicy ?? 'per-source'}
+                disabled={proxyBusy || !view}
+                options={[{ value: 'per-source', label: '按站点逐个设置' }, { value: 'all', label: '全部站点经 Worker' }, { value: 'off', label: '全部直连（停用）' }]}
+                onValueChange={async v => {
+                  setProxyBusy(true);
+                  try { const r = await api.setProxyPolicy(v as 'off' | 'per-source' | 'all'); setView(prev => prev ? { ...prev, proxyPolicy: r.mode as 'off' | 'per-source' | 'all', sourcesVersion: r.sourcesVersion } : prev); setNotice(r.mode === 'all' ? '已全局启用 Worker 代理：写入 settings.yml 并重启 searxng 后生效（需部署端已配置 CF_PROXY_HOST/KEY）。' : 'Worker 代理模式已更新，写入 settings.yml 并重启 searxng 后生效。'); }
+                  catch (e) { setError(messageFor(e)); }
+                  finally { setProxyBusy(false); }
+                }}
+              />
+            </div>
             {searxng?.available && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-muted-foreground">settings.yml{searxng.fileExists ? (searxng.matches ? ' 与当前配方一致' : ' 落后于当前配方') : ' 尚未生成'}{searxng.recipeVersion ? ` · 配方 ${searxng.recipeVersion}` : ''}</span>
@@ -316,7 +332,7 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
               )}
               <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} placeholder="例如 example.com, www.example.com" onChange={e => setHosts(e.target.value)} /></div>
               {mode === '__xpath__' && (
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={proxy === 'cf'} onCheckedChange={c => setProxy(c === true ? 'cf' : null)} />经 CF Worker 代理搜索请求（WAF 站点绕过通道，需部署端已配置 CF_PROXY_HOST/KEY）</label>
+                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={proxy === 'cf'} onCheckedChange={c => setProxy(c === true ? 'cf' : null)} />经 CF Worker 代理搜索请求（WAF 站点绕过通道，需部署端已配置 CF_PROXY_HOST/KEY；顶部"Worker 代理"为按站点模式时生效）</label>
               )}
               <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存配方</Button>
               {source.engine && <p className="text-xs text-muted-foreground">当前配方版本 {source.recipeVersion}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}

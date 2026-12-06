@@ -85,15 +85,29 @@ export class SourceStore {
     if (!Number.isInteger(raw.expiresAfterDays) || raw.expiresAfterDays < 7 || raw.expiresAfterDays > 365) throw new AppError(400, 'invalid_source');
     this.setMeta('source_policy', {expiresAfterDays: raw.expiresAfterDays});
   }
+  // Deployment-wide CF relay mode: 'per-source' honors each binding's proxy flag (default), 'all'
+  // relays every xpath recipe, 'off' relays none even if bound. Builtin engines fetch inside
+  // SearXNG, so the relay can only rewrite xpath search_url templates.
+  proxyMode(): 'off' | 'per-source' | 'all' {const m = this.meta<{mode: string}>('source_proxy_policy')?.mode;return m === 'off' || m === 'all' ? m : 'per-source';}
+  setProxyMode(raw: any) {
+    if (!raw || typeof raw !== 'object' || !['off', 'per-source', 'all'].includes(raw.mode)) throw new AppError(400, 'invalid_source');
+    this.setMeta('source_proxy_policy', {mode: raw.mode});
+    return {mode: this.proxyMode(), sourcesVersion: this.sourcesVersion()};
+  }
 
   // Version of the whole recipe set; the manifest is checked against it, exactly like the old bundle version.
   sourcesVersion(): string {
     const rows = this.recipeRecords();
     // Proxy belongs in the version: it rewrites the deployed search_url, so a toggle must flag the manifest stale.
-    return digest({recipes: rows.filter(r => r.recipe).map(r => [r.engine, r.recipe!.engineName, recipeVersionOf(r.recipe!), r.proxy ?? null]).sort()}, 16);
+    return digest({recipes: rows.filter(r => r.recipe).map(r => [r.engine, r.recipe!.engineName, recipeVersionOf(r.recipe!), r.proxy ?? null]).sort(), proxyMode: this.proxyMode()}, 16);
   }
   recipeRecords(): RecipeRecord[] {
-    return (this.db.prepare(`SELECT id,engine,allowed_hosts,recipe,proxy FROM sources ORDER BY id`).all() as any[]).map(r => ({id: r.id, engine: r.engine, allowedHosts: JSON.parse(r.allowed_hosts), recipe: r.recipe ? JSON.parse(r.recipe) : null, proxy: r.proxy ?? null}));
+    const mode = this.proxyMode();
+    return (this.db.prepare(`SELECT id,engine,allowed_hosts,recipe,proxy FROM sources ORDER BY id`).all() as any[]).map(r => {
+      const recipe = r.recipe ? JSON.parse(r.recipe) : null;
+      const proxy = mode === 'off' ? null : mode === 'all' && recipe?.kind === 'xpath' ? 'cf' : r.proxy ?? null;
+      return {id: r.id, engine: r.engine, allowedHosts: JSON.parse(r.allowed_hosts), recipe, proxy};
+    });
   }
   // Admin-facing recipe list and the SearXNG derivation input. recipeRecords is exposed for the dev setup script.
   recipesView() {return this.recipeRecords().filter(r => r.recipe).map(r => ({engineName: r.recipe!.engineName, kind: r.recipe!.kind, recipeVersion: recipeVersionOf(r.recipe!), sourceHosts: [...r.allowedHosts], sourceId: r.id}));}

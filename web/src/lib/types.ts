@@ -31,18 +31,18 @@ export type Settings = {
   search: { baseUrl: string; language: string; timeoutMs: number; sitesPerRound: number };
   site: { serviceUrl: string; loginUrl: string; pricePerRound: number };
 };
-export type ModelPreset = { id: string; label: string; endpoint: string; jsonMode: 'prompt' | 'json_object'; tokenLimitParam: 'max_tokens' | 'max_completion_tokens'; needsAccount?: boolean; local?: boolean; models: string[]; note: string };
+export type ModelPreset = { id: string; label: string; endpoint: string; jsonMode: 'prompt' | 'json_object'; tokenLimitParam: 'max_tokens' | 'max_completion_tokens'; needsAccount?: boolean; local?: boolean; note: string };
 // Mirrors MODEL_PRESETS in src/settings.ts.
 export const MODEL_PRESETS: ModelPreset[] = [
-  { id: 'custom', label: '自定义（OpenAI 兼容）', endpoint: '', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '填 /v1/chat/completions 的完整地址或其 base URL' },
-  { id: 'groq', label: 'Groq', endpoint: 'https://api.groq.com/openai/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['llama-3.3-70b-versatile'], note: '模板未实测' },
-  { id: 'cloudflare', label: 'Cloudflare Workers AI', endpoint: 'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_completion_tokens', needsAccount: true, models: ['@cf/qwen/qwen3.8-27b'], note: '需要账号 ID；@cf/qwen/qwen3.8-27b 已实测' },
-  { id: 'nvidia-nim', label: 'NVIDIA NIM（托管）', endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: ['z-ai/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-30b-a3b'], note: '模板未实测' },
-  { id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '模板未实测' },
-  { id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['deepseek-chat'], note: '模板未实测' },
-  { id: 'siliconflow', label: 'SiliconFlow 硅基流动', endpoint: 'https://api.siliconflow.cn/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '模板未实测' },
-  { id: 'moonshot', label: 'Moonshot Kimi', endpoint: 'https://api.moonshot.cn/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['kimi-k2'], note: '模板未实测' },
-  { id: 'local-openai', label: '本地 vLLM／Ollama／NIM 容器', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', local: true, models: [], note: '仅回环或容器内网地址；模板未实测' },
+  { id: 'custom', label: '自定义（OpenAI 兼容）', endpoint: '', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '填 /v1/chat/completions 的完整地址或其 base URL' },
+  { id: 'groq', label: 'Groq', endpoint: 'https://api.groq.com/openai/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'cloudflare', label: 'Cloudflare Workers AI', endpoint: 'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_completion_tokens', needsAccount: true, note: '需要账号 ID；@cf/qwen/qwen3.8-27b 已实测' },
+  { id: 'nvidia-nim', label: 'NVIDIA NIM（托管）', endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'siliconflow', label: 'SiliconFlow 硅基流动', endpoint: 'https://api.siliconflow.cn/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'moonshot', label: 'Moonshot Kimi', endpoint: 'https://api.moonshot.cn/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测' },
+  { id: 'local-openai', label: '本地 vLLM／Ollama／NIM 容器', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', local: true, note: '仅回环或容器内网地址；模板未实测' },
 ];
 export type SecretName = 'modelKey' | 'cloudflareAccount' | 'searchToken' | 'siteServiceKey';
 export type SettingsView = {
@@ -107,7 +107,7 @@ export type AuditEntry = { id: number; sourceId: string; at: number; actor: stri
 export type HealthEntry = { outcome: string; engine: string | null; recipeVersion: string | null; at: number };
 export type SourceDetail = SourceView & { rating: RatingProfile | null; audit: AuditEntry[]; health: HealthEntry[] };
 export type InstanceView = { registered: string[]; version: string | null; checkedAt: number; url: string };
-export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; sourcesVersion: string; builtinEngines: string[]; instance: InstanceView | null; sources: SourceView[] };
+export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; sourcesVersion: string; proxyPolicy: 'off' | 'per-source' | 'all'; builtinEngines: string[]; instance: InstanceView | null; sources: SourceView[] };
 export type CheckReport = { ok: boolean; fatal: number; sourcesVersion: string; manifestVersion: string | null; instance: InstanceView | null; issues: { code: string; sourceId?: string; detail: string }[] };
 export type ProbeResult = { sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: { title: string; url: string }[]; instanceVersion: string | null };
 export type SourceProfileSave = { name: string; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; note: string };

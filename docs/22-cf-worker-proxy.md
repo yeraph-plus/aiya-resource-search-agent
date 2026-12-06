@@ -1,6 +1,6 @@
-# 22. CF Worker：模型额度渠道 + WAF 代理通道（合并部署）
+# 22. CF Worker：WAF 代理通道（/ai 渠道已取消）
 
-状态：**2026-12-06 已实施上线**（rsa-edge worker 部署并实测；本文件保留契约与实施记录）。前提事实：R3-K 第二批摸底中 4 站被 WAF/TLS 封锁（czzymovie 403、2dfan 403、btsj6 指纹特异 404、dmxq TLS EOF），SearXNG 出站流量被拒而宿主机浏览器可访问。用户实测：**从 Cloudflare 网络侧（Worker）访问可绕开 CF 攻防挑战**。另：[05 提供方](05-providers.md) 已计划用 Workers AI 免费额度（10k Neurons/天）做模型渠道——**两条通道合并到同一个 Worker**，路由独立、配额独立（见下）。
+状态：**2026-12-06 已实施上线**（rsa-edge worker 部署并实测；本文件保留契约与实施记录）。**2026-12-06 收尾修订：`/ai` 路由取消**——Workers AI 可经公开 REST API（`api.cloudflare.com/client/v4/accounts/{account}/ai/...`）直连调用（@cf/qwen/qwen3.8-27b 已实测），worker 内部转发不提供任何必要能力，worker 现为单路由 `/proxy`。前提事实：R3-K 第二批摸底中 4 站被 WAF/TLS 封锁（czzymovie 403、2dfan 403、btsj6 指纹特异 404、dmxq TLS EOF），SearXNG 出站流量被拒而宿主机浏览器可访问。用户实测：**从 Cloudflare 网络侧（Worker）访问可绕开 CF 攻防挑战**。
 
 ## 实施记录（2026-12-06）
 

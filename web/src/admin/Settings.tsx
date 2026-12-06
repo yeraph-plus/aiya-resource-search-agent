@@ -133,6 +133,18 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 export function ModelPanel() {
   const s = useSettings();
   const { view, draft, edits, busy, dirty, modelCheck } = s;
+  const [remoteModels, setRemoteModels] = useState<string[]>([]);
+  const [modelsBusy, setModelsBusy] = useState(false);
+  const [modelsNote, setModelsNote] = useState<string | null>(null);
+  const fetchModels = async () => {
+    setModelsBusy(true); setModelsNote(null);
+    try {
+      const r = await api.modelList(draft.model.endpoint.trim() || undefined);
+      if (r.ok && r.models?.length) { setRemoteModels(r.models); setModelsNote(`获取到 ${r.models.length} 个模型，输入框已可下拉选择。`); }
+      else setModelsNote(r.code === 'account_required' ? '远程获取失败：该平台需要账号 ID，请先填写并保存 Cloudflare Account ID。' : '远程获取失败，请直接手填模型 ID。');
+    } catch { setModelsNote('远程获取失败，请直接手填模型 ID。'); }
+    finally { setModelsBusy(false); }
+  };
   return (
     <div className="space-y-6">
       <Card>
@@ -147,9 +159,13 @@ export function ModelPanel() {
           <Field label="API 端点" htmlFor="endpoint" hint="填 /v1/chat/completions 的完整地址或其 base URL（自动补全路径）；含 {account} 的模板会用账号 ID 替换。仅 HTTPS，回环地址允许 HTTP。">
             <Input id="endpoint" value={draft.model.endpoint} onChange={e => s.patchModel({ endpoint: e.target.value })} placeholder="https://…/v1/chat/completions" maxLength={500} />
           </Field>
-          <Field label="模型 ID" htmlFor="model" hint="填写平台的准确模型名，例如 @cf/qwen/qwen3.8-27b。">
-            <Input id="model" value={draft.model.model} onChange={e => s.patchModel({ model: e.target.value })} placeholder={MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models[0] ?? '模型 ID'} maxLength={180} list="preset-models" />
-            <datalist id="preset-models">{(MODEL_PRESETS.find(p => p.id === draft.model.preset)?.models ?? []).map(m => <option key={m} value={m} />)}</datalist>
+          <Field label="模型 ID" htmlFor="model" hint="预设不带内置模型列表：点「获取模型列表」从端点远程拉取（失败时直接手填准确模型名）。">
+            <div className="flex gap-2">
+              <Input id="model" value={draft.model.model} onChange={e => s.patchModel({ model: e.target.value })} placeholder="模型 ID（可先点右侧按钮远程获取）" maxLength={180} list="remote-models" />
+              <Button type="button" size="sm" variant="outline" className="h-9 shrink-0" disabled={busy || modelsBusy} onClick={() => { void fetchModels(); }}>获取模型列表</Button>
+            </div>
+            <datalist id="remote-models">{remoteModels.map(m => <option key={m} value={m} />)}</datalist>
+            {modelsNote && <p className="text-xs text-muted-foreground">{modelsNote}</p>}
           </Field>
           <SecretField label="API Key" secret={view.secrets.modelKey} edit={edits.modelKey} onChange={e => s.setEdit('modelKey', e)} />
           {draft.model.preset === 'cloudflare' && view.secrets.cloudflareAccount && <SecretField label="Cloudflare Account ID" secret={view.secrets.cloudflareAccount} edit={edits.cloudflareAccount} onChange={e => s.setEdit('cloudflareAccount', e)} />}

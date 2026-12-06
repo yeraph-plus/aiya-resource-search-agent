@@ -14,18 +14,19 @@ export type Settings = {
 };
 // OpenAI-compatible provider templates. Values are defaults the admin can override; none of the
 // unverified presets is presented as tested. {account} in an endpoint is substituted with the
-// account secret at request time (Cloudflare's per-account gateway path).
-export type ModelPreset = {id: string; label: string; endpoint: string; jsonMode: JsonMode; tokenLimitParam: TokenLimitParam; needsAccount?: boolean; local?: boolean; models: string[]; note: string};
+// account secret at request time (Cloudflare's per-account gateway path). No preset ships a model
+// list: the admin UI fetches the platform's GET /models remotely and falls back to manual entry.
+export type ModelPreset = {id: string; label: string; endpoint: string; jsonMode: JsonMode; tokenLimitParam: TokenLimitParam; needsAccount?: boolean; local?: boolean; note: string};
 export const MODEL_PRESETS: ModelPreset[] = [
-  {id: 'custom', label: '自定义（OpenAI 兼容）', endpoint: '', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '填 /v1/chat/completions 的完整地址或其 base URL'},
-  {id: 'groq', label: 'Groq', endpoint: 'https://api.groq.com/openai/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['llama-3.3-70b-versatile'], note: '模板未实测'},
-  {id: 'cloudflare', label: 'Cloudflare Workers AI', endpoint: 'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_completion_tokens', needsAccount: true, models: ['@cf/qwen/qwen3.8-27b'], note: '需要账号 ID；@cf/qwen/qwen3.8-27b 已实测'},
-  {id: 'nvidia-nim', label: 'NVIDIA NIM（托管）', endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: ['z-ai/glm-5.3-flash', 'nvidia/nemotron-3.5-lightning-30b-a3b'], note: '模板未实测'},
-  {id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '模板未实测'},
-  {id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['deepseek-chat'], note: '模板未实测'},
-  {id: 'siliconflow', label: 'SiliconFlow 硅基流动', endpoint: 'https://api.siliconflow.cn/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', models: [], note: '模板未实测'},
-  {id: 'moonshot', label: 'Moonshot Kimi', endpoint: 'https://api.moonshot.cn/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', models: ['kimi-k2'], note: '模板未实测'},
-  {id: 'local-openai', label: '本地 vLLM／Ollama／NIM 容器', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', local: true, models: [], note: '仅回环或容器内网地址；模板未实测'},
+  {id: 'custom', label: '自定义（OpenAI 兼容）', endpoint: '', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '填 /v1/chat/completions 的完整地址或其 base URL'},
+  {id: 'groq', label: 'Groq', endpoint: 'https://api.groq.com/openai/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'cloudflare', label: 'Cloudflare Workers AI', endpoint: 'https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_completion_tokens', needsAccount: true, note: '需要账号 ID；@cf/qwen/qwen3.8-27b 已实测'},
+  {id: 'nvidia-nim', label: 'NVIDIA NIM（托管）', endpoint: 'https://integrate.api.nvidia.com/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'openrouter', label: 'OpenRouter', endpoint: 'https://openrouter.ai/api/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'deepseek', label: 'DeepSeek', endpoint: 'https://api.deepseek.com/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'siliconflow', label: 'SiliconFlow 硅基流动', endpoint: 'https://api.siliconflow.cn/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'moonshot', label: 'Moonshot Kimi', endpoint: 'https://api.moonshot.cn/v1/chat/completions', jsonMode: 'json_object', tokenLimitParam: 'max_tokens', note: '模板未实测'},
+  {id: 'local-openai', label: '本地 vLLM／Ollama／NIM 容器', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', jsonMode: 'prompt', tokenLimitParam: 'max_tokens', local: true, note: '仅回环或容器内网地址；模板未实测'},
 ];
 export const PRESET_IDS = MODEL_PRESETS.map(p => p.id);
 export type SecretName = 'modelKey' | 'cloudflareAccount' | 'searchToken' | 'siteServiceKey';
