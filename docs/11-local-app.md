@@ -2,11 +2,11 @@
 
 状态：2026-11-30，Asia/Shanghai。R2d 已在五源和并列候选基础上接入来源体验评分、排序与解释，完整效果验收未完成。评分规则与最新证据见 [14 来源评分与排序](14-source-ranking.md)。新增实测与时间修正见 [12 小站扩展](12-source-expansion.md)；本文实测表保留 R2 历史证据。AI Search 已由用户延后；发帖器调用、帖子模板和隐藏参考仍属第二批。
 
-**2026-12-01 更新**：R3-A 已把启动方式、配置来源与页面改掉——需要 `npm install`＋`npm run build`，模型／搜索配置改存 SQLite 并在 `/admin/` 维护，用户页改为 React 侧栏＋聊天壳（不再有模式／来源控件），`npm run check` 含 tsc 类型检查。本文的 `web/`、`/api/status`、关键词控件与"无需安装 npm 包"描述为 R2d 历史，当前用法以 [README](../README.md)、[17 前端选型](17-frontend-stack.md) 与 [PLAN](../PLAN.md) 为准。
+**2026-12-01 更新**：R3-A 已把启动方式、配置来源与页面改掉——需要 `npm install`＋`npm run build`，模型／搜索配置改存 SQLite 并在 `/admin/` 维护，用户页改为 React 侧栏＋聊天壳（不再有模式／来源控件），`npm run check` 含 tsc 类型检查。本文的 `web/`、`/api/status`、关键词控件与"无需安装 npm 包"描述为 R2d 历史，当前用法以 [README](../README.md) 与 [17 前端选型](17-frontend-stack.md) 为准。
 
-**2026-12-02 更新（R3-C）**：搜索改为分轮进行，接口只剩 `POST /api/chat/rounds`（roundId＋有限消息＋可选类型／目标＋签名 cursor；SSE `progress`／`result`／`error`）。`/api/search` 与 `/api/status` 已删除，下文 API 表与"首查一个来源、最多补查一次"属于 R2 历史。当前规则：来源先过硬能力过滤，再只按人工有效分降序（同分 sourceId）；每轮取 `search.sitesPerRound`（1～5，默认 3）个未查过的来源、并发 2、每源请求前重过闸门；说"继续"只查未查来源且不做意图提取，"重试"才重新纳入失败源，同目标的追问不搜索，改目标按新任务重置；每轮最多 8 张卡片；会话历史只在浏览器 IndexedDB。实现与证据见 [PLAN](../PLAN.md) 的 R3-C 记录，合同见 [15](15-r3-plan.md)。
+**2026-12-02 更新（R3-C）**：搜索改为分轮进行，接口只剩 `POST /api/chat/rounds`（roundId＋有限消息＋可选类型／目标＋签名 cursor；SSE `progress`／`result`／`error`）。`/api/search` 与 `/api/status` 已删除，下文 API 表与"首查一个来源、最多补查一次"属于 R2 历史。当前规则：来源先过硬能力过滤，再只按人工有效分降序（同分 sourceId）；每轮取 `search.sitesPerRound`（1～5，默认 3）个未查过的来源、并发 2、每源请求前重过闸门；说"继续"只查未查来源且不做意图提取，"重试"才重新纳入失败源，同目标的追问不搜索，改目标按新任务重置；每轮最多 8 张卡片；会话历史只在浏览器 IndexedDB。实现与证据见 [CHANGELOG](CHANGELOG.md) 的 R3-C 记录，当前接口以 `src/server.ts` 为准。
 
-R3 计划已按用户新要求重写，见 [15 容器／后台／chat](15-r3-plan.md) 与 [16 源站维护](16-source-maintenance.md)。下文单源首查、关键词控件、内存会话等仍描述当前原型，R3 新版尚未实现。
+R3 已按用户新要求实现（见 [16 源站维护](16-source-maintenance.md) 与 [CHANGELOG](CHANGELOG.md)）。下文单源首查、关键词控件、内存会话等描述 R2d 原型，仅作历史记录。
 
 ## 启动和配置
 

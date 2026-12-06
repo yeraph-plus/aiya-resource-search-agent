@@ -1,10 +1,10 @@
 # Resource Search Agent 工作约定
 
-本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）、R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）与 R3-E 基础（容器发布包：多阶段零依赖 Dockerfile、compose.yaml、secrets、探活、部署文档）、R3-G 基础（模型平台预设模板＋OpenAI 兼容端点通用化、访问三档在部署开关关闭时彻底隐身、settings.yml 由应用持有并从后台写入、来源备注列 schema v4）已落地；容器内实跑回归与整体验收（F）仍未实现，主站关联未做真实主站在线验收，模型模板除 Cloudflare qwen 外未实测；状态见 PLAN.md、docs/15-r3-plan.md、docs/16-source-maintenance.md、docs/17-frontend-stack.md、docs/18-deployment.md 与 docs/19-next-batch-plan.md。同名、续作、原声带和版本按用户要求并列展示。
+本项目是独立的线上资源搜索应用。2026-12-01 起进入 R3 实施：R3-A 基础（SQLite 持久设置、单管理员会话、后台设置页、React 用户页壳）、R3-B 基础（SQLite 运行站表、配方包与 manifest、来源后台、漂移诊断）、R3-C 基础（分轮搜索、签名 cursor、IndexedDB 本地历史、可选标签）、R3-D 基础（默认隐藏的主站关联：根域 cookie 身份、服务令牌 redeem、持久幂等扣费）与 R3-E 基础（容器发布包：多阶段零依赖 Dockerfile、compose.yaml、探活、部署文档）、R3-G 基础（模型平台预设模板＋OpenAI 兼容端点通用化、访问三档在部署开关关闭时彻底隐身、settings.yml 由应用持有并从后台写入、来源备注列 schema v4）、R3-H（forms 单一标签层）、R3-K（配方收敛：单一验证器＋DB 真源生成管线）、CF Worker 中继（独立仓库 rsa-edge）与 GHCR 直拉部署已落地；容器内实跑回归与整体验收（F）仍未实现，主站关联未做真实主站在线验收，模型模板除 Cloudflare qwen 外未实测；里程碑与决策见 docs/CHANGELOG.md，合同见 docs/16-source-maintenance.md、docs/17-frontend-stack.md、docs/18-deployment.md。同名、续作、原声带和版本按用户要求并列展示。
 
 - 工作范围为本目录。旧参考目录仅用于按需读取：`../search-agent-probe`、`../resource-chat-for-worker`、`../publisher/skills`、`../SKILLS_ME`。不修改、运行或导入它们的实现。
 - 站长指定的方向：面向他人的线上搜索服务；优先 Groq、Cloudflare Workers AI 等免费额度渠道和小模型；本机发帖技能属于第二批。
-- README.md 描述当前交付；PLAN.md 记录批次、进度、待确认和执行结果。docs 下是带状态声明的设计材料，未实现的内容须写为方案，不写成现有能力。
+- README.md 描述项目与部署（英文）；docs/CHANGELOG.md 记录里程碑与已拍板决策。docs 下是带状态声明的设计材料，未实现的内容须写为方案，不写成现有能力。
 - 调研结论区分本地代码事实、旧实验、当前官方文档、设计建议、待实测。来源登记在 research/source-register.json；不把旧探测结果写成当前可用性。
 - 凭据从运行环境取得，不读取其他项目的凭据，不写进文档、数据集或日志。
 - 进入实现批次前读取 docs/03-architecture.md 和 docs/04-routing.md。模型型号、工具调用和结构化输出以具体服务的能力实测为准。
@@ -37,7 +37,7 @@
 - R3-D 主站关联规则（2026-12-02，按用户要求沿用 hah-client 同款设计）：部署开关 `SITE_INTEGRATION_ENABLED=1`（cookie 名 `SITE_SESSION_COOKIE`，默认 `aiya_session`）只决定后台能否选 `access='core'`；关闭时库里若存着 core 按 admin 运行。身份：读主站写在**注册根域**的登录 cookie → `POST /auth/tickets` 签 60 秒一次性票据 → 服务令牌 `redeem`；**没有跳转桥接、没有 `/api/site/*`**。管理员登录沿用 R3-A 应用会话，不与主站身份互通。`src/site.ts` 身份缓存 60 秒／失败 15 秒；`src/ledger.ts` 状态机，dedupe＝`rsr:`＋sha256(instanceId:owner:roundId) 前 48 位、ref＝`search:<roundId>`、source＝`search_round`，`rounds` 表保留 400 天不存原文。扣费点在意图提取后、SearXNG 批次前；refused／unknown 不查来源，unknown 只允许同 roundId 重试 ≤4 次，refused 可重认领 ≤20 次；崩溃后同轮返回 `round_interrupted`，重启后已完成轮次返回 `round_already_completed`，都不再扣费、不重跑。**core 配置失效或主站失联一律 fail-closed，不降级为免费游客**（与 hah-client 的差异，保留）。服务令牌与 bearer 永不进浏览器、不写日志；前端历史按主站用户分库。真实主站在线验收未做，需用户提供测试环境；对主站仓库只读。
 - 来源维护命令：`npm run sources:list|export|import|build|check|probe`（`scripts/sources.ts`）；build 与 search:up 的产物确定性，重复生成必须一致，manifest 不含密钥。容器内 config-init 属 R3-E，Web 进程不持有 Docker socket。
 
-- 2026-11-30 R3 按用户要求重写，详细计划见 docs/15-r3-plan.md、docs/16-source-maintenance.md；后续按 R3-A～F 实施，不能把计划描述成已交付。
+- 2026-11-30 R3 按用户要求重写；批次计划文档已于 2026-12-06 收尾删除，里程碑合并进 docs/CHANGELOG.md，不能把历史描述成未交付。
 - Git：2026-12-01 建立基线提交；仓库本地身份为 `ckmsr <ckmsr@localhost>`（用户未提供全局身份，可按需更正）。
 - 2026-12-01 用户拍板：前端用 shadcn/ui（官方只支持 React，Preact 移植为非官方，故弃用 Preact 方案）并引入 TS 类型检查。栈定为 React 19.3 + Vite 8 + Tailwind 4.3 + shadcn/ui（radix-nova，Lucide）+ TypeScript 7，详见 docs/17。shadcn CLI 访问 ui.shadcn.com 需走本机代理（`NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:10808`）。
 - 前端约定：源码在 `web/src`（`user/` 用户页、`admin/` 后台、`lib/` API 与类型镜像＋`db.ts` IndexedDB 封装、`components/ui/` 为 shadcn 拷贝进来的自有代码）。响应头 CSP 保持 `script-src 'self'; style-src 'self'`，**禁止运行时注入 `<style>`／内联脚本**（已因此移除 sonner、next-themes，不用 import map）。**不用 Radix Select**：它在打开时注入 `<style>`（popper 视口样式、随滚动条宽度变化的滚动锁样式），哈希白名单不可行；`components/ui/select.tsx` 是原生 `<select>` 封装，用法为 `<Select value onValueChange options={[{value,label}]} />`。引入任何会注入样式或需要 nonce 的组件前先用无头 Chrome 实测 CSP。模型输出只有模板卡片与纯文本，不引入 Markdown 渲染。

@@ -1,6 +1,6 @@
 # 18 部署（R3-E）：容器发布包
 
-状态：2026-12-06 更新为 **GHCR 镜像直拉部署**：GitHub Actions 自动构建并推送 `ghcr.io/yeraph-plus/aiya-resource-search-agent`，VPS 上 `docker compose up -d` 即可、无需本地构建；master key 与首启密码以内联环境变量进 compose（占位假数据，部署前替换），不再需要宿主机 `.secrets/` 文件。单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。计划背景见 [15 R3 计划](15-r3-plan.md)。容器实跑验收（空数据卷首启、管理员首启登录、searxng 内网可达）已于 2026-12-02 在本机完成；原 `rsa-deploy/` 本机测试栈已退役删除，运行态来源快照固化到 `sources/runtime-export.json`。
+状态：2026-12-06 更新为 **GHCR 镜像直拉部署**：GitHub Actions 自动构建并推送 `ghcr.io/yeraph-plus/aiya-resource-search-agent`，VPS 上 `docker compose up -d` 即可、无需本地构建；master key 与首启密码以内联环境变量进 compose（占位假数据，部署前替换），不再需要宿主机 `.secrets/` 文件。单应用实例＋独立 SearXNG，数据在 SQLite 数据卷，普通模式完全离线于主站独立工作，主站关联默认隐藏。主站关联语义见 [03 应用架构](03-architecture.md)。容器实跑验收（空数据卷首启、管理员首启登录、searxng 内网可达）已于 2026-12-02 在本机完成；原 `rsa-deploy/` 本机测试栈已退役删除，运行态来源快照固化到 `sources/runtime-export.json`。
 
 ## 文件清单
 
@@ -20,7 +20,7 @@
 前置：Docker 与 Compose v2（能访问 ghcr.io）；除本仓库外不需要其他项目。若 GHCR 包为 private，先 `docker login ghcr.io` 或把包改为 public。
 
 1. **clone 仓库**，编辑 `compose.yaml` 顶部占位值：
-   - `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）；可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联（默认 0 完全隐藏，见 [15](15-r3-plan.md)）；
+   - `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）；可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联（默认 0 完全隐藏，语义见 [03](03-architecture.md)）；
    - `APP_MASTER_KEY=$(openssl rand -hex 32)`（加密 SQLite 中保存的 API Key；**丢失它 = 已存 Key 全部无法解密**，与数据卷一起备份）。也可以不设：首启时应用在数据卷里自动生成 `master.key`（此时备份=数据卷整体）。文件方式 `APP_MASTER_KEY_FILE` 仍支持（compose secrets 场景）；
    - `ADMIN_INITIAL_PASSWORD=<首启密码>`（只在首次初始化管理员时生效，首启后在 /admin/ 改掉）。
 2. **启动**：`docker compose up -d`。app 监听 `127.0.0.1:8798`；searxng 只在 compose 内网（app 通过 `http://searxng:8080/` 访问）。

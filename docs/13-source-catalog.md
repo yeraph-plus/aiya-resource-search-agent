@@ -2,7 +2,7 @@
 
 状态：2026-11-30，Asia/Shanghai。已完成旧 demo 清单的静态合并、别名去重和历史评分留档；本批没有联网复测或启用新增站点。可直接查看 [完整总表](../sources/CATALOG.md)，机器数据在 [catalog.json](../sources/catalog.json)。运行时选源继续读取 [registry.json](../sources/registry.json)。
 
-**R3-K（2026-12-05）起本目录转为只读参考**：catalog.json / CATALOG.md / recipes.json / registry.json 仅作首次启动种子与历史资料，运行真源与应用内验证见 [16 来源维护](16-source-maintenance.md) 与 [21 配方收敛](21-recipe-consolidation-plan.md)。`npm run sources:merge` 已归档，不再重新生成；新站点接入走后台自服务，不再进本目录。
+**R3-K（2026-12-05）起本目录转为只读参考**：catalog.json / CATALOG.md / recipes.json / registry.json 仅作首次启动种子与历史资料，运行真源与应用内验证见 [16 来源维护](16-source-maintenance.md)（配方收敛决策见 [CHANGELOG](CHANGELOG.md)）。`npm run sources:merge` 已归档，不再重新生成；新站点接入走后台自服务，不再进本目录。
 
 ## 输入与合并结果
 

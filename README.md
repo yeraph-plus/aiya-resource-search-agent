@@ -1,128 +1,97 @@
 # Resource Search Agent
 
-面向访客的独立资源搜索 Agent。用户描述目标，应用按意图选择少量来源，必要时补查，再返回带原始链接的候选和限制说明。优先使用 Cloudflare／Groq 等渠道的小模型，本机发帖技能属于第二批。
+A self-hosted, AI-assisted resource search agent. Describe what you are looking for in natural language; the app extracts the intent, picks a small set of matching sources per round, queries them through a private SearXNG instance, and returns candidate cards with original links. Rounds advance on demand ("continue" queries the next batch of sources). Conversation history lives only in the browser (IndexedDB); the server persists settings, source bindings and usage metadata in SQLite.
 
-当前交付为 **R3-A～R3-G 基础版**（2026-12-02）：Node 后端、SQLite 持久设置、单管理员后台（`/admin/`：设置＋来源）、React＋shadcn 用户聊天页、默认隐藏的可选主站关联（凭主站登录使用、每轮扣主站积分），以及容器发布包（`Dockerfile`＋`compose.yaml`＋部署文档，零运行时 npm 依赖）。R3-G 新增：模型服务通用化（OpenAI 兼容端点＋平台预设模板，除 Cloudflare qwen 外模板未实测）、访问三档在部署开关关闭时彻底隐身、settings.yml 由应用持有并从后台写入、来源备注列（用户可见提示标签）。搜索按**轮次**进行：每轮按人工评分查少量未查过的来源，说"继续"再推进下一批；会话历史只保存在浏览器 IndexedDB。来源的启停、引擎绑定、人工评分与核验记录存入 SQLite 并由后台维护。同名作品、续作、原声带和不同版本直接并列展示；保留各自标题与链接，不要求先完成自动消歧。Cloudflare `@cf/qwen/qwen3.8-27b` 已用于真实应用请求。容器内实跑验收与主站关联的真实主站在线验收仍未完成。
+Key properties:
 
-## 下一阶段：R3 计划
+- **Round-based search** — hard capability filtering first, then human-maintained quality scores pick which sources to query (1–5 per round, default 3, concurrency 2). Failed sources are only retried on explicit "retry"; follow-up questions about existing cards do not trigger new searches.
+- **Source registry owned by the app** — every source is a declarative recipe (SearXNG builtin engine or XPath definition) stored in SQLite, verified by a controlled probe (results must come from the allow-listed domains) before it can be enabled. Ratings, notes, enable/disable state and audit history are managed in `/admin/`.
+- **Optional CF Worker relay** — sources blocked by WAFs can be routed through a small Cloudflare Worker (`rsa-edge`, separate repo) that relays signed, host-bound search requests. Optional main-site integration is hidden unless enabled at deploy time.
+- **Single-binary simplicity** — zero runtime npm dependencies, multi-stage Docker image, SQLite storage, one app instance per deployment (SQLite is not a shared ledger; do not scale the app service).
 
-[15 R3 实施计划](docs/15-r3-plan.md)：容器自部署、单管理员后台配置 API、简洁聊天和浏览器持久历史、按人工评分分轮选站，以及默认隐藏的主站子域／令牌关联。R3-A～G 基础已交付，下一步是容器实跑回归与 R3-F 验收（含真实主站下的在线扣费验收）；部署步骤见 [18 部署](docs/18-deployment.md)，前端选型与依赖见 [17 前端选型](docs/17-frontend-stack.md)，进度见 [PLAN.md](PLAN.md)。
+## Deployment (Docker Compose)
 
-## 启动本地预览
+Requirements: Docker + Compose v2 on a host that can reach `ghcr.io`.
 
-需要 Node ≥24.12。首次先安装开发依赖并构建前端（服务端运行时零第三方依赖）：
+1. Clone this repo and edit the three placeholder values at the top of `compose.yaml`:
+   - `PUBLIC_ORIGIN` — your public URL (drives Host/Origin validation and Secure cookies);
+   - `APP_MASTER_KEY` — run `openssl rand -hex 32`. It encrypts API keys stored in SQLite; **losing it means stored keys can never be decrypted**, so back it up together with the data volume. If unset, the app generates `master.key` inside the data volume on first boot.
+   - `ADMIN_INITIAL_PASSWORD` — used only to initialize the administrator on first boot; change it in `/admin/` afterwards.
+2. Start the stack (app + SearXNG, two containers, one compose file):
+   ```
+   docker compose up -d
+   ```
+   The app listens on `127.0.0.1:8798` only — put an HTTPS reverse proxy in front (examples in [docs/18](docs/18-deployment.md)). SearXNG stays on the compose-internal network.
+3. Optionally restore the shipped source snapshot (163 source bindings incl. recipes, probe verification and relay flags; no secrets):
+   ```
+   docker compose exec app node scripts/sources.ts import sources/runtime-export.json
+   ```
+4. Open `/admin/`, sign in with the initial password, fill in the model API key and search settings, change the password, then on the "Sources" page write the managed engine block to `settings.yml` and run `docker compose restart searxng`.
 
-~~~powershell
-Set-Location D:\WordPress_Dev\resource-search-agent
-npm install
-npm run build
-npm run search:up   # 需 Docker 已启动
-npm run dev
-~~~
+### Environment variables
 
-访问 `http://127.0.0.1:8798/`，管理后台在 `http://127.0.0.1:8798/admin/`。首次启动若未设置 `ADMIN_INITIAL_PASSWORD`，初始密码写入被忽略的 `data/bootstrap-admin.txt`；模型与搜索配置在后台填写并加密存入 `data/app.sqlite`，`.env` 中的同名变量只在首次启动作为种子。默认**仅管理员可搜索**，在后台"管理"里改为公开。SearXNG 独立运行在 `127.0.0.1:8797`，启动脚本只管理本项目的容器。前端开发用 `npm run dev:web`（5173 端口，代理 API），改完要 `npm run build`。
-
-- **分轮搜索**：描述目标后，模型提取意图，程序先按能力过滤来源，再**只按人工评分**从高到低，每轮查询 N 个还没查过的来源（后台可设 1～5，默认 3，最多同时 2 个请求）。每张卡片保留原始链接；可选的一次模型复查只用于排序。
-- **继续与追问**：同一目标说"继续"查下一批来源，不再做意图提取；想重查失败的来源说"重试"；只是追问已有卡片不会触发新搜索；换了目标或条件会按新任务从头开始，并在结果里说明。所有合格来源查完会明确提示。
-- **标签**：输入框旁的"类型／目标"是可选的明确条件，优先于模型判断；没有启用来源覆盖的类型会提示覆盖不足。
-- **历史**：会话、结果与进度只保存在本浏览器（IndexedDB），不上传服务器；服务器每轮只记录元数据（状态、所查来源、用量），不保存查询原文。
-- **关键词搜索**：R3 用户页没有该模式；旧的单次关键词编排只供 CLI 探针与样本脚本在进程内使用，零模型调用，HTTP 接口已移除。
-- 当前启用 **Nyaa、Steam、MWMBL、423Down、果核剥壳**，五源都还没有人工评分，按中性分排序。两个软件小站是第三方资源源，不充当官方站。
-- 每轮总等待上限 60 秒，停止会取消后端工作。每轮最多 8 张卡片；复查 ID 用于排序，不据此删除其他观察。
-
-## 合并源站清单
-
-旧 demo 的三份主清单、两份补充收藏及当前五源已合并为 **207 个条目，其中站点 155 个**。完整可读列表见 [源站总表](sources/CATALOG.md)，机器数据见 [catalog.json](sources/catalog.json)，合并范围和旧评分留档方式见 [13 源站合并](docs/13-source-catalog.md)。新清单用于整理候选与后续接入；当前实际查询来源仍是五个。
-
-## 来源评分与排序
-
-已接入五维访问体验评分（广告、跳转、门槛、标题、链接落地）。未评维度按中性处理，默认 30 天后过期（后台可改 7～365 天）；全部 155 个目录站点仍未评，五源不虚填分数。选源先保留用户范围（类型与形态标签）和能力限制，再比较通用发现源加分、体验分和原优先级。卡片先按标题字面层级排序，可展开查看依据；同名、续作、原声带和版本继续保留。规则、维护命令和限制见 [14 来源评分与排序](docs/14-source-ranking.md)。
-
-## 来源后台（R3-B）
-
-后台"来源"页是运行站表的唯一真源：首次启动把目录中的 155 个站点导入为候选，五个现用来源按现状保留。每行有状态（仅目录／待适配／实例缺引擎／待核验／可用／冷却中／已关闭）、有效分和启用开关；只有"可用"进入调度，关闭立即生效，不需要重启 SearXNG。
-
-- **启停**：未接通（没有配方、实例未注册或未核验）的来源打不开开关。
-- **引擎绑定**：只能绑定配方包 `sources/recipes.json` 里的引擎，已核对域名必须包含配方声明域名；绑定一变，旧核验作废。
-- **探针核验**：对一个来源发一次真实请求，只有结果全部来自已核对域名才记为核验通过；正常空结果不算。
-- **人工评分**：五维各自选"未观察／0／1／2"并附证据链接，评审人、日期和总分由服务端给出，每次修改留审计记录。
-- **漂移检查**：比对库内绑定、配方版本、生成的 manifest 与实例注册情况，有问题逐条列出。
-
-~~~powershell
-npm run sources:list                 # 站表与状态；--json、--media=、--state=、--live
-npm run sources:build                # 从配方包生成 manifest（确定性；--apply 同时更新受管区）
-npm run sources:check                # 漂移检查（--offline 跳过读实例）
-npm run sources:probe nyaa --query="naruto"   # 点名探针，通过即记核验
-npm run sources:export               # 导出到 data/sources-export.json（不含密钥）
-npm run sources:import data/sources-export.json --dry-run   # 预演后再去掉 --dry-run 落库
-~~~
-
-设计合同与各项的实现证据见 [16 源站维护](docs/16-source-maintenance.md)。
-
-## 可选主站关联（R3-D）
-
-默认隐藏。部署文件设置 `SITE_INTEGRATION_ENABLED=1` 后，后台"管理"页的访问范围多出"主站关联"选项，并出现"主站"标签页：主站服务地址（不带 `/wp-json`）、登录页地址、每轮积分（0 为免费）、主站服务令牌（只写不回显）与"检查主站连接"（一次假票据兑换探测，不扣积分）。配置完整后才能切换到该模式。
-
-切换后的身份流程与 hah-client 相同：主站前台把登录 cookie 写在注册根域上，子域应用收到后，后端用它签 60 秒一次性票据，再用服务令牌兑换成可信身份；服务令牌与主站 bearer 都不进浏览器。每轮在意图提取之后、发出 SearXNG 查询之前扣费，一轮一批站点只扣一次；扣费键由实例 ID、拥有者与 roundId 派生并持久化在 SQLite，重复提交（刷新、双击、重启）只扣一次。积分不足、未登录、账号停用、服务令牌无效或主站失联时**不搜索、不免费降级**；扣费结果未知时只允许用同一轮重试。管理员自己的搜索不扣积分。本机历史按主站用户分库。
-
-当前证据：离线测试与无头浏览器（假主站）通过；**真实主站下的在线验收未做**。设计合同见 [15 R3 计划](docs/15-r3-plan.md)。
-
-## 当前证据与限制
-
-R2d 五个来源各一次关键词实查：首源、非空、范围与排序记录检查均通过，共 5 次检索，0 次模型调用。Hades 本体先于续作／原声带；Blender 和果核结果仍含无关项。浏览器另查 7-Zip 的四张卡片并展开排序依据。详见 [R2d 记录](research/r2d-live-summary.json)。
-
-R2b 新增 4 条关键词样本：首源正确且非空 4/4，前 3 条有标题相关候选 4/4，零模型调用。浏览器实查 7-Zip，分别显示新版、测试版、SFX 工具和旧版 4 张卡片。该观察不证明详情或文件有效。
-
-新增 3 条智能样本覆盖中文指定来源、排除 Steam、多轮更换目标并撤销旧范围。预设意图字段与首选来源 3/3 符合；共发出 6 次推理，已报告用量 1250.745392 Neurons，另有 1 次复查超时未报告用量，本机保守预留 815 Neurons。保守预留不等于实际账单。来源与意图正确也不代表查到了官方入口。
-
-针对其中一次复查耗尽总时限，已把可选复查限制为最多 25 秒，并在剩余不足 30 秒时跳过，保留候选。此调整有离线测试支持；上述智能样本在调整前执行，不能据此宣称线上延迟已改善。
-
-当前 `npm run check` 通过：tsc 类型检查（服务端与前端两套 tsconfig）0 错误，`node --test` 134 项全部通过（含 R3-C 的分轮编排、签名 cursor 与真实运行时链路，以及 R3-D 的主站适配器、扣费状态机与 core 模式端到端），`verify` 校验 JSON 与本地链接；详见 [批次记录](PLAN.md)。验证不包含线上效果：R3-C／R3-D **没有发起真实模型、SearXNG 或主站调用**，浏览器验证用的是假主站与假运行时；R3-A 仅做 1 次真实模型调用，检索分支因本机 Docker 未运行未取得证据。原 24 题×2 模型评估仍未完成，28 道整场景仍为 `not_run`。不提供详情／文件有效性核实或评论提取。R2 的 12 次关键词请求与早期智能请求保留在 [历史实测](research/r2-live-summary.json)，不合并为新的准确率。
-
-公开服务需要的身份、共享日限额、日志保留和线上出口将在后续落实。**AI Search 已按用户要求延后，本轮不继续调研或接入。**
-
-## 验证与阅读入口
-
-~~~powershell
-npm run doctor
-npm run check        # typecheck + test + verify
-npm run build        # 前端构建到 web/dist（已忽略）
-npm run dev:web      # 前端开发服务器（代理 API 到 8798）
-npm run admin:reset -- --username admin --password-stdin
-npm run sources:rank -- --media=software --task=resource
-npm run eval:app:ranking
-npm run eval:app:expanded
-# 以下命令实际消耗模型额度，已有报告时无需重复运行
-npm run eval:app:expanded:model
-# 只补跑指定题
-npm run eval:app:expanded:model -- --case=B07
-~~~
-
-`doctor` 只显示配置存在性，不发起外部调用。在线样本需先运行本地应用；原始报告在忽略的 `eval/runs/`。
-
-| 文件 | 内容 |
+| Variable | Purpose |
 | --- | --- |
-| [17 前端选型与依赖](docs/17-frontend-stack.md) | React＋shadcn＋Vite＋TS 类型检查的选型依据与依赖清单 |
-| [18 部署](docs/18-deployment.md) | 容器发布包：首启、secrets、探活、反代、升级／回滚／备份恢复（R3-E 基础已交付） |
-| [19 下一批计划](docs/19-next-batch-plan.md) | R3-G：模型服务商通用化、访问三档隐身收尾、SearXNG 维护流程、来源备注（计划已定稿） |
-| [20 资源形态标签计划](docs/20-form-tags-plan.md) | R3-H：任务/资源种类/交付形式三层合并为单一 forms 标签层，取消前台目标与后台角色组（基础已实施 2026-12-03） |
-| [15 R3 实施计划](docs/15-r3-plan.md) | 六个子批次、容器、后台、chat 与可选主站积分合同（A～E 基础已交付） |
-| [16 源站维护](docs/16-source-maintenance.md) | 后台业务表／版本化配方／SearXNG 生成配置的归属（R3-B 基础已实现，容器内应用属 R3-E） |
-| [14 来源评分与排序](docs/14-source-ranking.md) | 五维标准、过期／未评处理、选源和卡片顺序 |
-| [13 源站合并](docs/13-source-catalog.md) | 340 条输入的身份归并、来源追溯与历史评分 |
-| [12 小站扩展与并列候选](docs/12-source-expansion.md) | R2b 用户要求、配方、实测、超时处理与限制 |
-| [11 本地应用](docs/11-local-app.md) | 当前流程、运行配置、API、预算与 R2 历史证据 |
-| [PLAN.md](PLAN.md) | 批次、进度和后续顺序 |
-| [01 现状与缺口](docs/01-findings.md) | 旧参考的静态盘点，不继承 demo 实现 |
-| [02 产品范围](docs/02-product.md) | 结果类型和首批边界 |
-| [03 应用架构](docs/03-architecture.md) | 从 Dify 理解程序与模型的分工 |
-| [04 标签与选源](docs/04-routing.md) | 意图标签、来源能力、补查和停止 |
-| [05 模型与部署](docs/05-providers.md) | 免费渠道与部署考虑 |
-| [06 验证方案](docs/06-evaluation.md) | 评估判据与未执行的完整验收 |
-| [07 探针使用](docs/07-probes.md) | CLI 探针、配置、报告 |
-| [08 首轮样本](docs/08-first-samples.md) | R1 固定选题与调用计划 |
-| [09 首轮实测](docs/09-live-results.md) | R1 超时、429 与 Bing 质量问题的历史记录 |
-| [来源登记](research/source-register.json) | 资料读取状态与限制 |
-| [旧清单盘点](research/legacy-inventory.json) | 静态统计、重复域名和原文件指纹 |
+| `PUBLIC_ORIGIN` | Public URL; allow-lists Host/Origin, enables Secure cookies |
+| `APP_MASTER_KEY` / `APP_MASTER_KEY_FILE` | Inline hex master key, or file path (compose secrets); precedence file > inline > auto-generated `data/master.key` |
+| `ADMIN_INITIAL_PASSWORD` / `ADMIN_INITIAL_PASSWORD_FILE` | First-boot administrator password (inline or file) |
+| `ADMIN_INITIAL_USERNAME` | Administrator login name (default `admin`) |
+| `SEARXNG_BASE_URL` | SearXNG endpoint the app queries (default `http://searxng:8080/`) |
+| `SEARXNG_CONFIG_FILE` | Path of the settings.yml the app owns and writes the managed engine block into (must be mounted into both containers) |
+| `MODEL_PRESET` / `MODEL_ENDPOINT` / `MODEL_NAME` / `MODEL_API_KEY` / `MODEL_ACCOUNT_ID` | Optional first-boot model seed; daily configuration lives in `/admin/` |
+| `SITE_INTEGRATION_ENABLED` / `SITE_SESSION_COOKIE` | Optional main-site association, fully hidden unless enabled (default off) |
+| `CF_PROXY_HOST` / `CF_PROXY_KEY` | CF Worker relay hostname and shared key; required only when a source uses the `proxy=cf` relay |
+| `APP_REPORTS_DIR`, `SEARCH_AGENT_PORT`, `APP_HOST`, `APP_SECURE_COOKIES` | Reports dir (default `/app/data/reports`), port (default 8798), bind address, force-Secure-cookies |
 
-项目开始于 2026-11-29，本批记录日期 2026-12-01，Asia/Shanghai。
+See [.env.example](.env.example) for the full list with comments.
+
+### CF Worker relay
+
+The relay lives in its own repository (`rsa-edge`, deployed with `wrangler deploy`). Set `CF_PROXY_HOST` (worker hostname; `*.workers.dev` is unreachable from mainland China — bind a custom domain there) and `CF_PROXY_KEY` (same value as the worker's `PROXY_KEY` secret). Recipe generation fails closed if relay-bound sources exist but these are unset.
+
+### Operations
+
+- **Health**: `GET /health/live` (process up), `GET /health/ready` (503 `needs_config` until configured).
+- **Upgrade**: `git pull` → `docker compose pull app` → `docker compose up -d`. SQLite migrations run automatically on startup (additive only).
+- **Backup**: the data volume, the master key value, and an admin `sources:export` — see [docs/18](docs/18-deployment.md) for the exact commands and restore procedure.
+- **Admin reset**: `docker compose run --rm app node scripts/admin-reset.ts --username admin --password-stdin`.
+
+## Development
+
+Node ≥ 24.12. The server has zero third-party runtime dependencies; the frontend is React 19 + Vite + Tailwind 4 + shadcn/ui with TypeScript type checking.
+
+```
+npm install
+npm run build        # build the frontend into web/dist
+npm run search:up    # start a local SearXNG container (dev compose, port 8797)
+npm run dev          # run the app on http://127.0.0.1:8798
+npm run check        # typecheck + tests + JSON/link verification
+npm run dev:web      # frontend dev server on 5173 (proxies the API)
+```
+
+Useful source-registry commands: `npm run sources:list|build|check|probe|export|import` (see the admin page or [docs/16](docs/16-source-maintenance.md)).
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/` | Node server (zero runtime deps), SQLite store, round orchestration, source registry, SearXNG settings generator |
+| `web/` | React frontend |
+| `scripts/` | CLI: doctor, probes, source registry, admin reset, eval harness |
+| `sources/` | Read-only reference catalog and shipped runtime snapshot (`runtime-export.json`) |
+| `tests/`, `eval/` | Offline test suite and evaluation harness (reports land in ignored `eval/runs/`) |
+| `docs/` | Design contracts and evidence records (Chinese) |
+
+## Documentation
+
+| Doc | Contents |
+| --- | --- |
+| [docs/18-deployment.md](docs/18-deployment.md) | Deployment: image build (GitHub Actions → GHCR), first boot, reverse proxy, upgrade/rollback, backup & restore |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Milestones and decided trade-offs |
+| [docs/03-architecture.md](docs/03-architecture.md) | Architecture: app ↔ model ↔ SearXNG division of labor, main-site association semantics |
+| [docs/16-source-maintenance.md](docs/16-source-maintenance.md) | Source registry contract: recipes, probe gate, managed settings.yml |
+| [docs/14-source-ranking.md](docs/14-source-ranking.md) | Five-dimension source scoring and ordering rules |
+| [docs/17-frontend-stack.md](docs/17-frontend-stack.md) | Frontend stack choices and dependency list |
+| [docs/04-routing.md](docs/04-routing.md) | Intent tags, source capability filtering, round rules (history) |
+| [docs/22-cf-worker-proxy.md](docs/22-cf-worker-proxy.md) | CF Worker relay contract and implementation record |
+| [docs/13-source-catalog.md](docs/13-source-catalog.md) | Merged candidate catalog (155 sites) provenance |

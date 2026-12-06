@@ -13,7 +13,7 @@
 - **2026-12-02 补充（R3-C）**：shadcn 的 Radix Select 同样违反该约定——打开时会注入两段 `<style>`（popper 视口滚动条样式、随滚动条宽度变化的滚动锁样式），无头 Chrome 实测 2 条 `style-src` 违规；后一段内容不固定，哈希白名单不可行，放宽为 `unsafe-inline` 或加 nonce 又与"不放宽 CSP"冲突。因此 `components/ui/select.tsx` 改为**原生 `<select>` 封装**（外观沿用触发器样式，选项列表由浏览器绘制），`radix-ui` 的 Select 相关依赖不再进入产物，主 chunk 由 352 kB 降到 264 kB。以后引入任何 Radix 浮层组件（Dialog、DropdownMenu、Popover、Tooltip 等）前必须先用无头 Chrome 实测，它们同样依赖 react-remove-scroll 或 popper 注入样式。IndexedDB 用原生封装（`web/src/lib/db.ts`），未引 idb。
 - 沿用第二、三节对其余候选（Vue／Alpine／Solid／Svelte／Tailwind 单独使用）的排除结论；Tailwind 因随 shadcn 一并进入而重新纳入。
 
-实施细节、验证证据与未做项见 [PLAN.md](../PLAN.md) 的"R3-A 实施记录"。
+实施细节、验证证据与未做项见 [CHANGELOG](CHANGELOG.md) 的 R3-A 记录。
 
 ## 一、调研记录（拍板前，2026-12-01）
 
