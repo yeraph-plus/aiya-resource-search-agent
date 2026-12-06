@@ -63,11 +63,12 @@ Node ≥ 24.12. The server has zero third-party runtime dependencies; the fronte
 ```
 npm install
 npm run build        # build the frontend into web/dist
-npm run search:up    # start a local SearXNG container (dev compose, port 8797)
-npm run dev          # run the app on http://127.0.0.1:8798
+npm run dev          # run the app on http://127.0.0.1:8798 (needs SearXNG: see below)
 npm run check        # typecheck + tests + JSON/link verification
 npm run dev:web      # frontend dev server on 5173 (proxies the API)
 ```
+
+For a local SearXNG, run the bundled stack from `compose.yaml` and uncomment its loopback port block (`127.0.0.1:8797:8080`), or point `SEARXNG_BASE_URL` in `.env` at any reachable instance.
 
 Useful source-registry commands: `npm run sources:list|build|check|probe|export|import` (see the admin page or [docs/16](docs/16-source-maintenance.md)).
 

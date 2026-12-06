@@ -25,7 +25,7 @@
 两条配方使用 SearXNG 的 xpath 适配器：aiya423down／aiyaghxi，各有唯一 shortcut。搜索词由 SearXNG 转换后请求公开搜索页；只提取标题、链接、摘要，不读取文章详情或下载内容。配方依据 S29 的官方引擎说明和 S30／S31 的公开搜索页结构；可用性来自本机请求，不能推定选择器长期稳定。
 
 ~~~powershell
-npm run search:up
+docker compose up -d searxng   # 原	search:up 已删除，SearXNG 统一走 compose.yaml
 ~~~
 
 启动脚本校验配方与来源主机，生成／更新私有 settings.yml 内的受管区。保留既有密钥、代理和其他配置；遇到未受管 engines 区或标记异常会报错。内容改变时只重建本项目的 searxng 服务，随后最多等待 20 秒并检查两个引擎已注册。私有配置继续被 Git 忽略。

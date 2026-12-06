@@ -49,7 +49,7 @@
 
 去密钥汇总见 [r1-live-summary.json](../research/r1-live-summary.json)。原始报告路径记录在汇总中，对应文件保留于本机忽略的eval/runs/。题库与期望没有为了本次结果改写，原28道整场景仍为not_run。
 
-`npm run search:up`可恢复本项目容器，`npm run eval:search:samples`可在明确调整出口或引擎配置后再测。不要在同一故障配置下无限重跑。
+本机 SearXNG 经 `docker compose` 恢复（compose.yaml；原 search:up 脚本已删除），`npm run eval:search:samples`可在明确调整出口或引擎配置后再测。不要在同一故障配置下无限重跑。
 
 用户已提供当天用量，无需重复索要。后续模型测试先做一次受控请求，记录可取得的429错误码／等待头并遵守停止规则，不直接重跑48次；服务原因仍需证据。搜索方面需要先处理候选相关性，再建设专项站点能力；聊天UI与多层补查仍属于R2。
 

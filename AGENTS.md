@@ -16,8 +16,8 @@
 - `eval/fixtures/` 全是合成来源，不能当成启用的真实站表；`eval/cases.json` 的 28 个整场景状态与组件测试分别维护。
 - 线上探针只在显式执行 `probe:model`、`eval:model`、`probe:search` 时使用本项目环境变量。不要读取其他目录的 .env 或 .secrets。
 
-- 本机 SearXNG 使用本项目 compose.searxng.yml，127.0.0.1:8797；生成的 docker/searxng/settings.yml 含随机密钥且被 Git 忽略。不要修改或重启其他 SearXNG／WordPress 容器。
-- R3-E 容器发布规则（2026-12-06 更新）：`Dockerfile`＋`compose.yaml` 是生产交付，`compose.searxng.yml` 只管本机开发。构建上下文由 .dockerignore 排除 .env、data/、settings.yml 与测试文档——密钥永不进镜像；运行阶段零 npm 依赖、非 root、数据在 /app/data 卷。**镜像由 `.github/workflows/docker.yml` 构建推 GHCR，compose 直接引用 `ghcr.io/yeraph-plus/aiya-resource-search-agent:latest`（不再本地 build）**；master key／首启密码以占位假数据内联 compose env（部署前替换；`APP_MASTER_KEY_FILE`/`ADMIN_INITIAL_PASSWORD_FILE` 文件方式仍支持），运行态来源快照固化在 `sources/runtime-export.json`。
+- 本机 SearXNG 由 compose.yaml 编排（默认只在 compose 内网；宿主调试取消回环端口块注释后为 127.0.0.1:8797；原 compose.searxng.yml 与 search:up/search:down 已于 2026-12-06 删除）。生成的 docker/searxng/settings.yml 含随机密钥且被 Git 忽略。不要修改或重启其他 SearXNG／WordPress 容器。
+- R3-E 容器发布规则（2026-12-06 更新）：`Dockerfile`＋`compose.yaml` 是生产与开发共用编排（独立的 compose.searxng.yml 已删除）。构建上下文由 .dockerignore 排除 .env、data/、settings.yml 与测试文档——密钥永不进镜像；运行阶段零 npm 依赖、非 root、数据在 /app/data 卷。**镜像由 `.github/workflows/docker.yml` 构建推 GHCR，compose 直接引用 `ghcr.io/yeraph-plus/aiya-resource-search-agent:latest`（不再本地 build）**；master key／首启密码以占位假数据内联 compose env（部署前替换；`APP_MASTER_KEY_FILE`/`ADMIN_INITIAL_PASSWORD_FILE` 文件方式仍支持），运行态来源快照固化在 `sources/runtime-export.json`。
 - 2026-11-30 Cloudflare 实测收到 HTTP429，未完成48次模型题评估。用户随后确认控制台用量318.76／10k，所述观察时点日额度未耗尽；429原因仍未知，不盲目重跑整批。结果见 research/r1-live-summary.json 与 docs/09-live-results.md。
 - `eval:model:samples` 的 Neurons 预算只是本机串行探针记账，不能当成 Cloudflare 账户剩余额度或公共服务原子限额。
 
@@ -27,7 +27,7 @@
 - 应用私有运行报告含查询与裁剪结果，写入被忽略的 eval/runs/；不要作为公开遥测。Neurons 记账只有本机单进程保护，不能替代公开服务的共享原子限额。
 
 - 用户于2026-11-30明确要求：同名作品、续作、原声带和不同版本直接并列列出，不把自动消歧或版本精确匹配当作搜索前置门槛；模型相关ID只用于排序／补查，不能据此隐藏候选。
-- 小站 XPath 定义在 sources/searxng-engines.json，配方包是 sources/recipes.json（内置引擎＋XPath 引用，每条有内容摘要）；search:up 从配方包生成受管区、保留私有密钥／代理，并写 docker/searxng/manifest.json（已忽略）。只管理本项目的独立容器。
+- 小站 XPath 定义在 sources/searxng-engines.json，配方包是 sources/recipes.json（内置引擎＋XPath 引用，每条有内容摘要）；settings.yml 的受管区由应用生成（后台"来源"页写入或 `sources:build --apply`），保留私有密钥／代理，并写 docker/searxng/manifest.json（已忽略）。
 
 - sources/catalog.json 与 sources/CATALOG.md 是旧清单合并产物（R2c）：207 个条目、155 个站点；首次启动导入 SQLite 作为候选，之后启动只补新候选。sources/registry.json 与 ratings.json 只是首次种子（五源现状、五维策略），**运行时来源、启停、绑定、评分、核验与审计的真源是 SQLite（src/source-store.ts）**。旧评分在 provenance[].legacy，未重验且不参与排序。npm run sources:merge 只重建目录文件，不覆盖库内业务设置；操作说明见 docs/13-source-catalog.md。
 
@@ -35,7 +35,7 @@
 - src/ranking.ts 为评分计算与结果排序真源（source-order-r2）；R3-C 起站点调度**只按人工有效分**（`byQuality`：降序，同分 sourceId），R3-H 起唯一的加分项是来源 `general`（通用发现源）布尔，旧 priority、prefer 与角色概念已随 forms 合并删除。sources:rank 离线预览读种子文件，不代表库内评分。
 - R3-C 分轮规则：`src/rounds.ts`（`runRound`）与 `src/cursor.ts`（HMAC cursor，生产密钥由主密钥派生，有效期 12 小时）。每轮取 `search.sitesPerRound`（1～5，默认 3）个未查来源，并发 2，每源请求前重过闸门；纯"继续"不做意图提取，"重试"才重新纳入失败源，同目标的其他话不搜索，改目标按新任务重置。cursor 只带进度，不授权任何东西；`bad_signature` 返回 400 `invalid_cursor`，过期则从头开始并在结果里说明。HTTP 只有 `POST /api/chat/rounds`（`/api/search`、`/api/status` 已删除）；同 roundId 同内容 10 分钟内进程内重放。每轮报告 `eval/runs/*-round-<id>.json` **只含元数据**。轮次幂等自 R3-D 起持久化（见下）；未做：`/api/chat/rounds/{id}`、排队。
 - R3-D 主站关联规则（2026-12-02，按用户要求沿用 hah-client 同款设计）：部署开关 `SITE_INTEGRATION_ENABLED=1`（cookie 名 `SITE_SESSION_COOKIE`，默认 `aiya_session`）只决定后台能否选 `access='core'`；关闭时库里若存着 core 按 admin 运行。身份：读主站写在**注册根域**的登录 cookie → `POST /auth/tickets` 签 60 秒一次性票据 → 服务令牌 `redeem`；**没有跳转桥接、没有 `/api/site/*`**。管理员登录沿用 R3-A 应用会话，不与主站身份互通。`src/site.ts` 身份缓存 60 秒／失败 15 秒；`src/ledger.ts` 状态机，dedupe＝`rsr:`＋sha256(instanceId:owner:roundId) 前 48 位、ref＝`search:<roundId>`、source＝`search_round`，`rounds` 表保留 400 天不存原文。扣费点在意图提取后、SearXNG 批次前；refused／unknown 不查来源，unknown 只允许同 roundId 重试 ≤4 次，refused 可重认领 ≤20 次；崩溃后同轮返回 `round_interrupted`，重启后已完成轮次返回 `round_already_completed`，都不再扣费、不重跑。**core 配置失效或主站失联一律 fail-closed，不降级为免费游客**（与 hah-client 的差异，保留）。服务令牌与 bearer 永不进浏览器、不写日志；前端历史按主站用户分库。真实主站在线验收未做，需用户提供测试环境；对主站仓库只读。
-- 来源维护命令：`npm run sources:list|export|import|build|check|probe`（`scripts/sources.ts`）；build 与 search:up 的产物确定性，重复生成必须一致，manifest 不含密钥。容器内 config-init 属 R3-E，Web 进程不持有 Docker socket。
+- 来源维护命令：`npm run sources:list|export|import|build|check|probe`（`scripts/sources.ts`）；build 产物确定性，重复生成必须一致，manifest 不含密钥。Web 进程不持有 Docker socket。
 
 - 2026-11-30 R3 按用户要求重写；批次计划文档已于 2026-12-06 收尾删除，里程碑合并进 docs/CHANGELOG.md，不能把历史描述成未交付。
 - Git：2026-12-01 建立基线提交；仓库本地身份为 `ckmsr <ckmsr@localhost>`（用户未提供全局身份，可按需更正）。

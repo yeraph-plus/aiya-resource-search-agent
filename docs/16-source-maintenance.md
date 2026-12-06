@@ -78,7 +78,7 @@ manifest 包含 sourcesVersion、generator、预期 SearXNG 镜像、每个引�
 
 Web 进程不得挂 Docker socket 或拿宿主 Docker 管理权限。后台只能保存需要应用的设置和生成受限导出；部署者在宿主运行文档里的配置应用命令。生成失败保留旧配置，启动验证失败可回退上一版，不能把一个空 engines 段写成“成功”。
 
-现有开发脚本 search:up 仍只管理本项目本机独立实例，后续需区分开发快捷命令和线上生成／应用步骤，不让线上镜像假定宿主有源码、Node CLI 或 Docker 命令。
+开发期 SearXNG 由 compose.yaml 编排（原 search:up 已删除）；线上配置应用走后台"来源"页或 `sources:build --apply`，不让线上镜像假定宿主有源码、Node CLI 或 Docker 命令。
 
 ## SearXNG 侧的规定
 

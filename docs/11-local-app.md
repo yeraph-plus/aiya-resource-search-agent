@@ -14,11 +14,10 @@ R3 已按用户新要求实现（见 [16 源站维护](16-source-maintenance.md)
 
 ~~~powershell
 Set-Location D:\WordPress_Dev\resource-search-agent
-npm run search:up
 npm run dev
 ~~~
 
-页面 http://127.0.0.1:8798/，SearXNG http://127.0.0.1:8797/。应用仅绑定回环地址。应用停止用启动终端的 Ctrl+C；npm run search:down 只停止本项目搜索容器。
+页面 http://127.0.0.1:8798/。SearXNG 由 compose.yaml 编排（默认 compose 内网；宿主调试取消回环端口块注释后为 http://127.0.0.1:8797/，原 search:up/search:down 脚本已删除）。应用仅绑定回环地址，应用停止用启动终端的 Ctrl+C。
 
 .env.example 列出配置名；本机 .env 已就绪且被忽略。SEARCH_AGENT_PORT 默认8798。关键词模式不需要模型凭据，但需要搜索配置。SEARXNG_ENGINES 是 CLI 探针的默认名单，应用按来源表中的 engine 单独查询，先从实例注册表确认引擎存在。
 
@@ -61,7 +60,7 @@ npm run dev
 | src/agent.ts | 请求校验、选源、复查验证、至多一次补查、候选输出 |
 | src/runtime.ts | 真实模型／搜索适配、私有报告、本机用量保护 |
 | src/review.ts | 可选复查的时间门槛、独立超时、结构和引用校验 |
-| sources/searxng-engines.json | 小站搜索页转换配方，由 search:up 合入私有配置 |
+| sources/searxng-engines.json | 小站搜索页转换配方（历史：原由 search:up 合入私有配置，该脚本已删除） |
 | src/server.ts | 本地 HTTP、静态文件、SSE、来源检查、并发与取消 |
 | web/ | 输入、关键词条件、阶段反馈、候选卡、新对话、停止和失败提示 |
 | scripts/run-app-samples.ts | 固定样本执行，标题子串相关仅作初筛 |

@@ -74,7 +74,7 @@ switch(command) {
       if(has('apply')) {
         // Only the managed section of an existing private settings file is replaced; secrets and proxies stay untouched.
         let current: string;
-        try {current=await readFile(settings,'utf8');} catch {throw new Error('docker/searxng/settings.yml does not exist; run npm run search:up first');}
+        try {current=await readFile(settings,'utf8');} catch {throw new Error('docker/searxng/settings.yml does not exist; start the bundled compose stack or write it from the admin Sources page');}
         const next=mergeSettings(current,store.sources.managedBlock());
         if(next!==current) await writeFile(settings,next);
         applied=next!==current;

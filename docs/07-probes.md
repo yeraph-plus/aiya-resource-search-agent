@@ -99,15 +99,15 @@ npm run probe:search -- "公开作品名称"
 
 首轮样本、两遍执行顺序和总调用预算见 [08 首轮样本](08-first-samples.md)。`eval:model -- --all` 只跑一遍，两遍需分别执行并保留两份报告。
 
-## 本机独立 SearXNG 与批次入口
+## 本机 SearXNG 与批次入口
 
 ```powershell
-npm run search:up
+docker compose up -d searxng   # 需要宿主访问时取消 compose.yaml 中 127.0.0.1:8797 端口块注释
 npm run doctor
 npm run eval:search:samples
 ```
 
-本机服务只绑定127.0.0.1:8797；compose使用现有官方镜像的固定摘要，pull_policy=never。`search:up` 在缺少settings.yml时依据模板生成随机密钥，然后只启动本项目容器。实际settings.yml被Git忽略，不要将它当作可公开模板。`search:down`只停止该compose项目。
+独立的 compose.searxng.yml 开发栈与 `search:up`／`search:down` 脚本已于 2026-12-06 删除：本机 SearXNG 一律来自 `compose.yaml` 的编排（默认只在 compose 内网，宿主调试取消回环端口块注释）。settings.yml 由应用持有（后台"来源"页写入；无文件时自动生成随机 secret），被 Git 忽略，不要将它当作可公开模板。
 
 当前容器使用本机代理host.docker.internal:10808，配置仅在本项目生成的settings.yml中。本项目.env的Node代理变量用于Cloudflare请求，NO_PROXY保留本机直连；没有变更系统代理。复现时需要该本机代理仍在运行，或在本项目配置中替换为可用出口。模板保留直连默认，代理是本机环境差异，不是必须开启的公共依赖。
 

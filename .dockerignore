@@ -17,7 +17,6 @@ web/dist/
 web/node_modules/
 *.log
 docker/searxng/settings.yml
-compose.searxng.yml
 compose.yaml
 Dockerfile
 .dockerignore
