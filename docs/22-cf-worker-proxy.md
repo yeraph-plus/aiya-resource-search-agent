@@ -4,7 +4,7 @@
 
 ## 实施记录（2026-12-06）
 
-- **部署**：`worker/index.ts` + `wrangler.toml`（name `rsa-edge`），CF API token 来自 `.secrets/resource-chat-for-worker.env`；`https://rsa-edge.yeraphplus.workers.dev`；`PROXY_KEY` 已注入。
+- **部署**：Worker 已拆为独立仓库 `rsa-edge`（与本仓库同级，含 README/部署步骤；本仓库历史上曾内嵌 `worker/` 目录，2026-12-06 收尾拆出），`index.ts` + `wrangler.toml`（name `rsa-edge`），CF API token 来自 `.secrets/resource-chat-for-worker.env`；`https://rsa-edge.yeraphplus.workers.dev`；`PROXY_KEY` 已注入。
 - **app 侧**：schema v7（`sources.proxy` 列）、validateBinding 接受 `proxy:'cf'`（仅限 xpath 配方；改动作废核验）、`definitionsOf` 改写 search_url+timeout 10、`searxng-settings.ts` 校验放行 timeout 10 并校验中继形状（解码 origin host ∈ allowedHosts、worker 域名须匹配 CF_PROXY_HOST）、绑定 UI 加开关、export/import 携带 proxy、sourcesVersion 纳入 proxy。
 - **worker 实测**：404/501/坏签名路由全对；经中继 `btsj6` 返回 200 且含"庆余年"真实结果（此前 curl_cffi 404）；容器→workers.dev 可达（UA 带值即可，空 UA 被 CF 边缘 403）。
 - **站点闭环**：btsj6（proxy=cf）probe **verified**（"庆余年" 2 条全 btsj6.com/subject/*）→ 已启用。dmxq：TLS 封锁解除、可达，但搜索为 JS 渲染，不适用 xpath。2dfan：可达，搜索需登录。4kcz：可达但 SPA，无静态结果结构。三站停回 recipe_pending。

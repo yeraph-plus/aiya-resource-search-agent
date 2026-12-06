@@ -39,6 +39,10 @@ services:
       # The app owns the SearXNG settings.yml: it writes the managed engine block into this
       # mounted file ("来源" page → 写入 settings.yml). Restart the searxng container to apply.
       SEARXNG_CONFIG_FILE: /searxng/settings.yml
+      # CF Worker relay (standalone rsa-edge repo): only needed when a source is bound with
+      # proxy=cf. Leave unset otherwise — generation fails closed only if such a source exists.
+      CF_PROXY_HOST: ${CF_PROXY_HOST:-}
+      CF_PROXY_KEY: ${CF_PROXY_KEY:-}
     volumes:
       - app-data:/app/data
       # Must be writable by the container user (uid 1000): chown 1000 on the host directory.
