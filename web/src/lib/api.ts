@@ -118,6 +118,8 @@ export const api = {
     request<{ ok: boolean; models?: string[]; code?: string; status?: number }>('/api/admin/settings/model-list', { method: 'POST', body: JSON.stringify({ endpoint, accountId }) }),
   setProxyPolicy: (mode: 'off' | 'per-source' | 'all') =>
     request<{ mode: string; sourcesVersion: string }>('/api/admin/sources/proxy-policy', { method: 'PUT', body: JSON.stringify({ mode }) }),
+  setProxyConfig: (host: string, key: string) =>
+    request<{ host: string; keySet: boolean; sourcesVersion: string }>('/api/admin/sources/proxy-config', { method: 'PUT', body: JSON.stringify({ host, key }) }),
   searxngConfig: () => request<SearxngConfigView>('/api/admin/searxng-config'),
   writeSearxngConfig: () => request<SearxngConfigView & { written?: true }>('/api/admin/searxng-config', { method: 'POST' }),
 };

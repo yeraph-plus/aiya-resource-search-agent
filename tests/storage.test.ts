@@ -12,7 +12,7 @@ async function sandbox(env: Record<string,string> = {}) {
   let clock=Date.parse('2026-12-01T00:00:00Z');
   const now=()=>clock;
   const opened: ReturnType<typeof openStore> extends Promise<infer T> ? T[] : never=[] as any;
-  const open=async()=>{const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD,...env},now});opened.push(store);return store;};
+  const open=async()=>{const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD,...env},now});opened.push(store);return store;};
   return {dir,open,now,advance:(ms:number)=>{clock+=ms;},close:async()=>{for(const store of opened){try{store.close();}catch{}}await rm(dir,{recursive:true,force:true});}};
 }
 const status=(e: unknown)=>e instanceof AppError?e.code:String(e);
@@ -123,7 +123,7 @@ test('a pre-v5 database is rebuilt on the v5 shape and reseeded without legacy r
     db.exec(`CREATE TABLE sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,tasks TEXT NOT NULL,resource_kinds TEXT NOT NULL,deliveries TEXT NOT NULL,role TEXT NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
       INSERT INTO sources VALUES('legacy','旧来源','["a.example"]','[]','["anime"]','["resource"]','["full_work"]','["page"]','web_discovery',1,'searchable',NULL,'[]',0,0,'manual',1,2);`);
     db.exec('PRAGMA user_version=4;');db.close();
-    const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+    const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD}});
     try{
       assert.equal((store.db.prepare('PRAGMA user_version').get() as any).user_version,7);
       assert.ok(!store.db.prepare(`SELECT 1 FROM sources WHERE id='legacy'`).get(),'legacy rows must not survive the rebuild');

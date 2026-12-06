@@ -13,10 +13,12 @@ Key properties:
 
 Requirements: Docker + Compose v2 on a host that can reach `ghcr.io`.
 
-1. Clone this repo and edit the three placeholder values at the top of `compose.yaml`:
-   - `PUBLIC_ORIGIN` — your public URL (drives Host/Origin validation and Secure cookies);
-   - `APP_MASTER_KEY` — run `openssl rand -hex 32`. It encrypts API keys stored in SQLite; **losing it means stored keys can never be decrypted**, so back it up together with the data volume. If unset, the app generates `master.key` inside the data volume on first boot.
-   - `ADMIN_INITIAL_PASSWORD` — used only to initialize the administrator on first boot; change it in `/admin/` afterwards.
+1. Clone this repo and create a `.env` next to `compose.yaml` (compose reads it automatically; missing required values refuse to start):
+   - `PUBLIC_ORIGIN` — your public URL (drives Host/Origin validation);
+   - `APP_SECRET` — run `openssl rand -hex 32`. It encrypts API keys stored in SQLite; **losing it means stored keys can never be decrypted**, so back it up together with the data volume. If unset, the app generates `master.key` inside the data volume on first boot.
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD` — used only to initialize the administrator on first boot; change the password in `/admin/` afterwards.
+   - `SECURE_COOKIES` — `true` for HTTPS deployments, `false` for plain HTTP.
+   - For main-site integration: `AIYA_CORE_SERVICE_KEY` in `.env`; `AIYA_CORE_ENABLED` / `AIYA_CORE_BASE_URL` are constants at the top of `compose.yaml`. The Worker relay host/key are **not** deployment constants — configure them on the admin "Sources" page after startup.
 2. Start the stack (app + SearXNG, two containers, one compose file):
    ```
    docker compose up -d
@@ -33,21 +35,20 @@ Requirements: Docker + Compose v2 on a host that can reach `ghcr.io`.
 | Variable | Purpose |
 | --- | --- |
 | `PUBLIC_ORIGIN` | Public URL; allow-lists Host/Origin, enables Secure cookies |
-| `APP_MASTER_KEY` / `APP_MASTER_KEY_FILE` | Inline hex master key, or file path (compose secrets); precedence file > inline > auto-generated `data/master.key` |
-| `ADMIN_INITIAL_PASSWORD` / `ADMIN_INITIAL_PASSWORD_FILE` | First-boot administrator password (inline or file) |
-| `ADMIN_INITIAL_USERNAME` | Administrator login name (default `admin`) |
+| `APP_SECRET` | Inline 64-hex master key (`openssl rand -hex 32`); if unset, auto-generated `data/master.key` on first boot |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | First-boot administrator login and password |
+| `SECURE_COOKIES` | `true`/`false`; force Secure cookies regardless of the origin scheme |
 | `SEARXNG_BASE_URL` | SearXNG endpoint the app queries (default `http://searxng:8080/`) |
 | `SEARXNG_CONFIG_FILE` | Path of the settings.yml the app owns and writes the managed engine block into (must be mounted into both containers) |
 | `MODEL_PRESET` / `MODEL_ENDPOINT` / `MODEL_NAME` / `MODEL_API_KEY` / `MODEL_ACCOUNT_ID` | Optional first-boot model seed; daily configuration lives in `/admin/` |
-| `SITE_INTEGRATION_ENABLED` / `SITE_SESSION_COOKIE` | Optional main-site association, fully hidden unless enabled (default off) |
-| `CF_PROXY_HOST` / `CF_PROXY_KEY` | CF Worker relay hostname and shared key; required only when a source uses the `proxy=cf` relay |
-| `APP_REPORTS_DIR`, `SEARCH_AGENT_PORT`, `APP_HOST`, `APP_SECURE_COOKIES` | Reports dir (default `/app/data/reports`), port (default 8798), bind address, force-Secure-cookies |
+| `AIYA_CORE_ENABLED` / `AIYA_CORE_BASE_URL` / `AIYA_CORE_SERVICE_KEY` / `SITE_SESSION_COOKIE` | Main-site association: enable switch, first-boot seed for the site URL and encrypted service key, session cookie name (default `aiya_session`) |
+| `APP_REPORTS_DIR`, `SEARCH_AGENT_PORT`, `APP_HOST` | Reports dir (default `/app/data/reports`), port (default 8798), bind address |
 
 See [.env.example](.env.example) for the full list with comments.
 
 ### CF Worker relay
 
-The relay lives in its own repository (`rsa-edge`, deployed with `wrangler deploy`). Set `CF_PROXY_HOST` (worker hostname; `*.workers.dev` is unreachable from mainland China — bind a custom domain there) and `CF_PROXY_KEY` (same value as the worker's `PROXY_KEY` secret). Recipe generation fails closed if relay-bound sources exist but these are unset.
+The relay lives in its own repository (`rsa-edge`, deployed with `wrangler deploy`). Its hostname and the shared `PROXY_KEY` are configured on the admin "Sources" page (stored in SQLite, not deployment env). Recipe generation fails closed if relay-bound sources exist but the relay is not configured there. `*.workers.dev` is unreachable from mainland China — bind a custom domain to the worker.
 
 ### Operations
 

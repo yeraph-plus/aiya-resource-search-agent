@@ -1,6 +1,6 @@
 import type { PilotSource } from './agent.ts';
 const start='# BEGIN RESOURCE-SEARCH-AGENT ENGINES',end='# END RESOURCE-SEARCH-AGENT ENGINES';
-export function engineSettings(definitions: any[], sources: PilotSource[]) {
+export function engineSettings(definitions: any[], sources: PilotSource[], proxyHost?: string) {
   if (!Array.isArray(definitions) || new Set(definitions.map(d=>d.name)).size!==definitions.length) throw new Error('duplicate or invalid engines');
   const allowed=new Set(['sourceId','name','shortcut','engine','categories','search_url','results_xpath','url_xpath','title_xpath','content_xpath','paging','disabled','timeout']);
   const engines=definitions.map(d=>{
@@ -14,7 +14,7 @@ export function engineSettings(definitions: any[], sources: PilotSource[]) {
     const relayed = d.timeout===10;
     if (relayed) {
       if (!/^\/proxy\/[0-9a-f]{24}\/[A-Za-z0-9_-]+/.test(url.pathname) || url.protocol!=='https:' || url.username || url.password || url.port) throw new Error('invalid relayed engine url');
-      if (!process.env.CF_PROXY_HOST || url.hostname!==process.env.CF_PROXY_HOST.replace(/^https?:\/\//,'')) throw new Error('relayed host does not match CF_PROXY_HOST');
+      if (!proxyHost || url.hostname!==proxyHost) throw new Error('relayed host does not match the configured Worker relay');
       const seg=url.pathname.split('/')[3], originHost=Buffer.from(seg.replace(/-/g,'+').replace(/_/g,'/'), 'base64').toString();
       if (!source.allowedHosts.includes(originHost)) throw new Error('engine origin outside source');
     } else {

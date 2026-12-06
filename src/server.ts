@@ -321,13 +321,15 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
   async function sourceAdmin(req: IncomingMessage,res: ServerResponse,path: string,method: string|undefined,current: Session) {
     const sources=store!.sources,instance=()=>sources.instance();
     const body=async()=>{const b=await readJson(req);if (!b.ok) {json(res,b.status,{error:b.error});return null;}return b.value;};
-    const view=()=>({policy:sources.policy(),sourcesVersion:sources.sourcesVersion(),proxyPolicy:sources.proxyMode(),builtinEngines:BUILTIN_ENGINES,instance:instance(),sources:sources.list(instance())});
+    const view=()=>({policy:sources.policy(),sourcesVersion:sources.sourcesVersion(),proxyPolicy:sources.proxyMode(),proxyConfig:sources.proxyView(),builtinEngines:BUILTIN_ENGINES,instance:instance(),sources:sources.list(instance())});
     try {
       if (path==='/api/admin/sources' && method==='GET') {json(res,200,view());return;}
       // A brand-new draft: catalog candidates already exist as rows; this is for genuinely new sites.
       if (path==='/api/admin/sources' && method==='POST') {const b=await body();if (b===null)return;json(res,200,sources.create(b,current.username));return;}
       if (path==='/api/admin/sources/policy' && method==='PUT') {const b=await body();if (b===null)return;sources.setExpiresAfterDays(b);json(res,200,sources.policy());return;}
       if (path==='/api/admin/sources/proxy-policy' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.setProxyMode(b));return;}
+      // Worker relay endpoint (rsa-edge): host + PROXY_KEY, stored in the DB instead of deployment env.
+      if (path==='/api/admin/sources/proxy-config' && method==='PUT') {const b=await body();if (b===null)return;json(res,200,sources.setProxyConfig(b));return;}
       if (path==='/api/admin/sources/check' && method==='POST') {
         // One read-only GET /config against the configured instance; no search, no model call. An unreachable instance is reported, not hidden.
         let live: unknown=null, unreachable=false;
@@ -394,7 +396,8 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
   if (!Number.isInteger(port) || port<1024 || port>65535) throw new Error('invalid SEARCH_AGENT_PORT');
   const store=await openStore();
   const runtime=await createRuntime({snapshot:()=>store.snapshot(),sources:store.sources,cursorSecret:createHmac('sha256',store.key).update('resource-search-agent:cursor').digest()});
-  const app=createApp({sources:runtime.sources,readiness:runtime.readiness,round:runtime.round,verifyCursor:runtime.verifyCursor,probe:runtime.probe,refreshInstance:runtime.refreshInstance,recipesVersion:runtime.recipesVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:process.env.APP_SECURE_COOKIES==='1'?true:undefined,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
+  const sc=process.env.SECURE_COOKIES,secureCookiesOpt=sc===undefined||sc===''?undefined:sc==='1'||sc==='true';
+  const app=createApp({sources:runtime.sources,readiness:runtime.readiness,round:runtime.round,verifyCursor:runtime.verifyCursor,probe:runtime.probe,refreshInstance:runtime.refreshInstance,recipesVersion:runtime.recipesVersion,recipes:runtime.recipes},{store,publicOrigin:process.env.PUBLIC_ORIGIN,secureCookies:secureCookiesOpt,manifestPath:process.env.SEARXNG_MANIFEST_PATH});
   const host=process.env.APP_HOST??'127.0.0.1';
   app.listen(port,host,()=>console.log(`Resource Search Agent: http://${host}:${port}`));
 }

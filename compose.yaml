@@ -3,11 +3,15 @@ name: resource-search-agent
 # 生产编排：ghcr.io 镜像 + SearXNG，单 compose 两容器（单应用实例；SQLite 不做共享账本，不可横向扩容）。
 # app 端口只绑宿主回环——公网请在前面加 HTTPS 反代（docs/18-deployment.md）。
 #
-# 下面三个"假数据"占位值部署前必须替换：
-#   PUBLIC_ORIGIN            改成你的对外域名（决定允许的 Host/Origin 并启用 Secure cookie）
-#   APP_MASTER_KEY           改成 openssl rand -hex 32 的输出（加密 SQLite 里保存的 API Key；
+# 凭据等敏感值全部经同目录 .env 提供（compose 自动读取），必填项缺失会拒绝启动：
+#   PUBLIC_ORIGIN            对外域名（决定允许的 Host/Origin）
+#   APP_SECRET               openssl rand -hex 32（加密 SQLite 里保存的 API Key；
 #                            丢失它 = 数据库里已存 Key 全部无法解密，请与数据卷一起备份）
-#   ADMIN_INITIAL_PASSWORD   改成首启密码（只在首次初始化管理员时生效；首启后在 /admin/ 改掉）
+#   ADMIN_USERNAME           管理员用户名（只在首次初始化生效）
+#   ADMIN_PASSWORD           首启密码（只在首次初始化生效；首启后在 /admin/ 改掉）
+#   SECURE_COOKIES           https 部署填 true，纯 http 填 false
+#   AIYA_CORE_SERVICE_KEY    主站服务令牌（AIYA_CORE_ENABLED=true 时必填）
+# Worker 中继（rsa-edge）不在部署常量里：在 /admin/ "来源"页顶部配置地址与 PROXY_KEY。
 #
 # 首次启动：docker compose up -d && docker compose exec app node scripts/sources.ts import sources/runtime-export.json
 # （恢复仓库附带的 163 来源快照，可选）；然后在 /admin/ 填模型 Key，"来源"页写入 settings.yml 后
@@ -24,17 +28,15 @@ services:
     environment:
       SEARCH_AGENT_PORT: "8798"
       SEARXNG_BASE_URL: http://searxng:8080/
-      PUBLIC_ORIGIN: https://search.example.com        # ← 改成你的域名
-      APP_SECURE_COOKIES: "1"
-      APP_MASTER_KEY: "0000000000000000000000000000000000000000000000000000000000000000"  # ← openssl rand -hex 32
-      ADMIN_INITIAL_PASSWORD: "change-me-first-boot"   # ← 首启密码
-      # 可选主站关联：改 "1" 后后台"管理"页出现主站选项（docs/15）
-      SITE_INTEGRATION_ENABLED: "0"
-      SITE_SESSION_COOKIE: aiya_session
-      # CF Worker 中继（独立仓库 rsa-edge）：仅当来源绑定 proxy=cf 时需要；HOST 填 worker 域名，
-      # KEY 与 worker 的 PROXY_KEY secret 同值（本机留档 D:/WordPress_Dev/.secrets/rsa-cf-proxy-key.txt）
-      CF_PROXY_HOST: ""
-      CF_PROXY_KEY: ""
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}
+      APP_SECRET: ${APP_SECRET:?}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      SECURE_COOKIES: ${SECURE_COOKIES:?}
+      # 主站扣分关联（docs/15）：true 开启后可在后台"管理"页选择 core 访问模式
+      AIYA_CORE_ENABLED: "true"
+      AIYA_CORE_BASE_URL: https://admin.catacg.com
+      AIYA_CORE_SERVICE_KEY: ${AIYA_CORE_SERVICE_KEY:?}
       # 应用持有 SearXNG settings.yml：后台"来源"页把受管引擎块写入挂载文件，改完重启 searxng 生效
       SEARXNG_CONFIG_FILE: /searxng/settings.yml
     volumes:

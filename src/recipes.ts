@@ -26,24 +26,25 @@ export type RecipeRecord = {id: string; engine: string; allowedHosts: string[]; 
 // CF Worker relay (docs/22): the worker URL signs the origin host only, so it is computable at generation
 // time. The origin query string (with {query}/{pageno} placeholders intact) becomes the worker's own query
 // string, which SearXNG substitutes on the whole template — no encoding conflicts.
-export function proxiedSearchUrl(searchUrl: string): string {
-  const host = process.env.CF_PROXY_HOST, key = process.env.CF_PROXY_KEY;
-  if (!host || !key || !/^https:\/\/[a-z0-9.-]+$/.test('https://' + host)) throw new Error('proxy=cf needs CF_PROXY_HOST (worker hostname) and CF_PROXY_KEY (same value as the worker PROXY_KEY secret)');
+export function proxiedSearchUrl(searchUrl: string, proxy: {host: string; key: string}): string {
+  const host = proxy?.host, key = proxy?.key;
+  if (!host || !key || !/^https:\/\/[a-z0-9.-]+$/.test('https://' + host)) throw new Error('proxy=cf needs the Worker relay configured in the admin Sources page (worker hostname + PROXY_KEY)');
   const url = new URL(searchUrl);
   const sig = createHmac('sha256', key).update(url.hostname).digest('hex').slice(0, 24);
   return `https://${host}/proxy/${sig}/${Buffer.from(url.hostname).toString('base64url')}${url.pathname}${url.search}`;
 }
-export function definitionsOf(records: RecipeRecord[]): any[] {
+export function definitionsOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null): any[] {
   return records.filter(r => r.recipe?.kind === 'xpath').map(r => {
     const def = r.recipe!.definition!;
     const relayed = r.proxy === 'cf';
+    const searchUrl = relayed ? proxiedSearchUrl(def.searchUrl, proxy!) : def.searchUrl;
     return {
       sourceId: r.id,
       name: r.recipe!.engineName,
       shortcut: def.shortcut,
       engine: 'xpath',
       categories: ['general'],
-      search_url: relayed ? proxiedSearchUrl(def.searchUrl) : def.searchUrl,
+      search_url: searchUrl,
       results_xpath: def.resultsXpath,
       url_xpath: def.urlXpath,
       title_xpath: def.titleXpath,
@@ -55,10 +56,10 @@ export function definitionsOf(records: RecipeRecord[]): any[] {
   });
 }
 // The same generator the pack used: every definition is re-checked against its source's allowed hosts.
-export function managedBlockOf(records: RecipeRecord[]): string {
-  const definitions = definitionsOf(records);
+export function managedBlockOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null): string {
+  const definitions = definitionsOf(records, proxy);
   const sources = definitions.map(d => ({id: d.sourceId, name: d.sourceId, enabled: true, mediaTypes: [], forms: [], general: true, priority: 1000, access: 'searchable', engine: d.name, allowedHosts: records.find(r => r.id === d.sourceId)!.allowedHosts, note: ''} as unknown as PilotSource));
-  return engineSettings(definitions, sources);
+  return engineSettings(definitions, sources, proxy?.host);
 }
 export function manifestOf(records: RecipeRecord[], version: string): Manifest {
   return {sourceBundleVersion: version, generator: GENERATOR, searxngImage: SEARXNG_IMAGE, engines: records.filter(r => r.recipe).map(r => ({engineName: r.recipe!.engineName, kind: r.recipe!.kind, recipeVersion: digest({engineName: r.recipe!.engineName, kind: r.recipe!.kind, definition: r.recipe!.definition ?? null}, 16), sourceHosts: [...r.allowedHosts]}))};

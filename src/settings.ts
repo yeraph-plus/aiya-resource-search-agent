@@ -104,6 +104,9 @@ export function initialSettings(env: Record<string,string|undefined>) {
   settings.model.reasoningEffort=(env.MODEL_REASONING_EFFORT??'').trim();
   settings.search.baseUrl=(env.SEARXNG_BASE_URL??'').trim();settings.search.language=(env.SEARXNG_LANGUAGE??'auto').trim();
   secrets.searchToken=(env.SEARXNG_ACCESS_TOKEN??'').trim();
+  // Main-site association deployment constants (AIYA_CORE_*): first-boot seed only, editable in /admin/ afterwards.
+  settings.site.serviceUrl=(env.AIYA_CORE_BASE_URL??'').trim();
+  secrets.siteServiceKey=(env.AIYA_CORE_SERVICE_KEY??'').trim();
   // Invalid legacy env must not prevent opening the setup page. Never echo values.
   try {return {settings:validateSettings(settings),secrets:validateSecrets(secrets)};}catch {return {settings:validateSettings({...settings,model:{...settings.model,model:'',reasoningEffort:''},search:{baseUrl:'',language:'auto',timeoutMs:6000,sitesPerRound:DEFAULT_SITES_PER_ROUND}}),secrets:{modelKey:'',cloudflareAccount:'',searchToken:'',siteServiceKey:''} as Secrets};}
 }

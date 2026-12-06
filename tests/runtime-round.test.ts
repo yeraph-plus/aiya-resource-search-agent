@@ -25,7 +25,7 @@ type Round = {status: string;reason?: string;cursor: string|null;results: unknow
 
 test('the real runtime runs rounds in manual-score order, continues through unqueried sources and writes a metadata-only report',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'rsa-round-'));
-  const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+  const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD}});
   const searches: string[]=[], extractions: string[]=[];
   // Fake HTTP: SearXNG registration and fixed replies; a model that returns a fixed intent and an empty review.
   const fetcher=(async (input: any,init?: RequestInit)=>{

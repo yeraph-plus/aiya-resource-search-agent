@@ -5,7 +5,7 @@
 ## 实施记录（2026-12-06）
 
 - **部署**：Worker 已拆为独立仓库 `rsa-edge`（与本仓库同级，含 README/部署步骤；本仓库历史上曾内嵌 `worker/` 目录，2026-12-06 收尾拆出），`index.ts` + `wrangler.toml`（name `rsa-edge`），CF API token 来自 `.secrets/resource-chat-for-worker.env`；`https://rsa-edge.yeraphplus.workers.dev`；`PROXY_KEY` 已注入。
-- **app 侧**：schema v7（`sources.proxy` 列）、validateBinding 接受 `proxy:'cf'`（仅限 xpath 配方；改动作废核验）、`definitionsOf` 改写 search_url+timeout 10、`searxng-settings.ts` 校验放行 timeout 10 并校验中继形状（解码 origin host ∈ allowedHosts、worker 域名须匹配 CF_PROXY_HOST）、绑定 UI 加开关、export/import 携带 proxy、sourcesVersion 纳入 proxy。
+- **app 侧**：schema v7（`sources.proxy` 列）、validateBinding 接受 `proxy:'cf'`（仅限 xpath 配方；改动作废核验）、`definitionsOf` 改写 search_url+timeout 10、`searxng-settings.ts` 校验放行 timeout 10 并校验中继形状（解码 origin host ∈ allowedHosts、worker 域名须匹配后台配置的中继地址）、绑定 UI 加开关、export/import 携带 proxy、sourcesVersion 纳入 proxy。**2026-12-06 起 Worker 中继地址与 PROXY_KEY 改存 SQLite（后台"来源"页配置），不再读部署 env。**
 - **worker 实测**：404/501/坏签名路由全对；经中继 `btsj6` 返回 200 且含"庆余年"真实结果（此前 curl_cffi 404）；容器→workers.dev 可达（UA 带值即可，空 UA 被 CF 边缘 403）。
 - **站点闭环**：btsj6（proxy=cf）probe **verified**（"庆余年" 2 条全 btsj6.com/subject/*）→ 已启用。dmxq：TLS 封锁解除、可达，但搜索为 JS 渲染，不适用 xpath。2dfan：可达，搜索需登录。4kcz：可达但 SPA，无静态结果结构。三站停回 recipe_pending。
 
@@ -77,13 +77,13 @@ https://<worker-host>/{sig}/{base64url(host)}/{path-and-query}
 1. **Worker 本体**（单项目两模块：`proxy.ts` 本批交付，`ai.ts` 随提供方批次交付；wrangler 部署或 dashboard 粘贴；`PROXY_KEY` 用 wrangler secret 注入）。建议绑定自定义域名——workers.dev 在中国大陆不可达，若部署机在国内必须用自有 CF 域名。
 2. **schema v7**：`sources` 加 `proxy TEXT NULL`（'cf' 或 NULL）。v6→v7 是纯 ALTER，无回填。
 3. **binding API/UI**：PUT body 加 `proxy?: 'cf'|null`；来源编辑页在 xpath 配方模式显示"经 CF Worker 代理"开关。
-4. **生成器**（`recipes.ts` `definitionsOf`）：`proxy==='cf'` 的源改写 `search_url` 为 Worker 形状、`timeout` 5→10。生成时校验 `CF_PROXY_KEY`/`CF_PROXY_HOST` 环境变量存在，缺失则报错拒绝生成（fail-closed，不产出坏配置）。
+4. **生成器**（`recipes.ts` `definitionsOf`）：`proxy==='cf'` 的源改写 `search_url` 为 Worker 形状、`timeout` 5→10。生成时校验后台配置的 Worker 中继（host＋PROXY_KEY）存在，缺失则报错拒绝生成（fail-closed，不产出坏配置）。
 5. **probe/启用闭环不变**：`sources:build --apply` → 重启 searxng → probe → 人工抽查 → 启用。失败自动停 `verification_pending`。
 6. **文档**：docs/18 部署节补 Worker 部署步骤；docs/05 提供方计划标注模型渠道将走 `/ai` 路由；本文件保留契约。
 
 ## 安全边界
 
-- Worker 不成为通用代理：HMAC 绑定 host，密钥仅存 Worker env + 应用部署 env（`CF_PROXY_KEY`，与 instance secret_key 同级待遇，不进 git/manifest）。
+- Worker 不成为通用代理：HMAC 绑定 host，密钥仅存 Worker env（`PROXY_KEY`）＋应用后台"来源"页配置（SQLite 加密外明文 meta；不进 git/manifest/日志）。
 - 查询词经 Cloudflare 中转：对 CF 橙云站无新增暴露（本来就走 CF）；对直连 nginx 站（btsj6/dmxq）是新引入的第三方可见性——文档明示。
 - 源站侧看到的 UA/IP 是 CF 边缘+伪造 UA：与当前"部署侧全局 curl_cffi impersonate"备选方案同一性质，均不写入配方。两方案互斥时选 Worker：curl_cffi 方案要求升级 SearXNG 镜像与 outgoing 配置，影响所有引擎；Worker 只影响打了开关的源。
 - 密钥轮换：换 `PROXY_KEY` 重新生成 settings.yml + 重启容器 + Worker 侧同步，旧 sig 全部失效（自动 fail-closed）。

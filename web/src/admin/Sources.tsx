@@ -48,10 +48,12 @@ export function Sources() {
   const [busy, setBusy] = useState(false);
   const [days, setDays] = useState('');
   const [proxyBusy, setProxyBusy] = useState(false);
+  const [proxyHost, setProxyHost] = useState('');
+  const [proxyKey, setProxyKey] = useState('');
   const [creating, setCreating] = useState(false);
 
   const load = async () => {
-    try { const v = await api.sources(); setView(v); setDays(String(v.policy.expiresAfterDays)); setError(null); }
+    try { const v = await api.sources(); setView(v); setDays(String(v.policy.expiresAfterDays)); setProxyHost(v.proxyConfig?.host ?? ''); setError(null); }
     catch (e) { setError(messageFor(e)); }
     try { setSearxng(await api.searxngConfig()); } catch { setSearxng({ available: false }); }
   };
@@ -130,11 +132,23 @@ export function Sources() {
                 options={[{ value: 'per-source', label: '按站点逐个设置' }, { value: 'all', label: '全部站点经 Worker' }, { value: 'off', label: '全部直连（停用）' }]}
                 onValueChange={async v => {
                   setProxyBusy(true);
-                  try { const r = await api.setProxyPolicy(v as 'off' | 'per-source' | 'all'); setView(prev => prev ? { ...prev, proxyPolicy: r.mode as 'off' | 'per-source' | 'all', sourcesVersion: r.sourcesVersion } : prev); setNotice(r.mode === 'all' ? '已全局启用 Worker 代理：写入 settings.yml 并重启 searxng 后生效（需部署端已配置 CF_PROXY_HOST/KEY）。' : 'Worker 代理模式已更新，写入 settings.yml 并重启 searxng 后生效。'); }
+                  try { const r = await api.setProxyPolicy(v as 'off' | 'per-source' | 'all'); setView(prev => prev ? { ...prev, proxyPolicy: r.mode as 'off' | 'per-source' | 'all', sourcesVersion: r.sourcesVersion } : prev); setNotice(r.mode === 'all' ? '已全局启用 Worker 代理：写入 settings.yml 并重启 searxng 后生效（需先在下方配置 Worker 中继地址与密钥）。' : 'Worker 代理模式已更新，写入 settings.yml 并重启 searxng 后生效。'); }
                   catch (e) { setError(messageFor(e)); }
                   finally { setProxyBusy(false); }
                 }}
               />
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Label htmlFor="proxy-host">Worker 中继地址</Label>
+              <Input id="proxy-host" className="h-7 w-56" placeholder="rsa-edge.example.com" value={proxyHost} onChange={e => setProxyHost(e.target.value)} maxLength={253} />
+              <Label htmlFor="proxy-key">PROXY_KEY</Label>
+              <Input id="proxy-key" className="h-7 w-56" type="password" placeholder={view?.proxyConfig?.keySet ? '已配置，留空保持不变' : 'worker 的 PROXY_KEY'} value={proxyKey} onChange={e => setProxyKey(e.target.value)} maxLength={128} />
+              <Button size="sm" variant="outline" disabled={proxyBusy} onClick={async () => {
+                setProxyBusy(true); setError(null); setNotice(null);
+                try { const r = await api.setProxyConfig(proxyHost.trim(), proxyKey.trim()); setView(prev => prev ? { ...prev, proxyConfig: { host: r.host, keySet: r.keySet }, sourcesVersion: r.sourcesVersion } : prev); setProxyKey(''); setNotice(r.host ? 'Worker 中继已保存，写入 settings.yml 并重启 searxng 后生效。' : 'Worker 中继配置已清空。'); }
+                catch (e) { setError(messageFor(e)); }
+                finally { setProxyBusy(false); }
+              }}>保存中继</Button>
             </div>
             {searxng?.available && (
               <div className="flex items-center gap-2 text-sm">
@@ -332,7 +346,7 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
               )}
               <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} placeholder="例如 example.com, www.example.com" onChange={e => setHosts(e.target.value)} /></div>
               {mode === '__xpath__' && (
-                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={proxy === 'cf'} onCheckedChange={c => setProxy(c === true ? 'cf' : null)} />经 CF Worker 代理搜索请求（WAF 站点绕过通道，需部署端已配置 CF_PROXY_HOST/KEY；顶部"Worker 代理"为按站点模式时生效）</label>
+                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={proxy === 'cf'} onCheckedChange={c => setProxy(c === true ? 'cf' : null)} />经 CF Worker 代理搜索请求（WAF 站点绕过通道，需顶部已保存 Worker 中继地址与 PROXY_KEY；顶部"Worker 代理"为按站点模式时生效）</label>
               )}
               <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存配方</Button>
               {source.engine && <p className="text-xs text-muted-foreground">当前配方版本 {source.recipeVersion}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}

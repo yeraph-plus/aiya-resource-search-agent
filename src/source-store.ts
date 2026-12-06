@@ -95,11 +95,28 @@ export class SourceStore {
     return {mode: this.proxyMode(), sourcesVersion: this.sourcesVersion()};
   }
 
+  // Worker relay endpoint (rsa-edge), configured in the admin Sources page instead of deployment env.
+  // Empty host clears the config. The key must equal the worker's PROXY_KEY secret.
+  proxyConfig(): {host: string; key: string} | null {
+    const c = this.meta<{host: string; key: string}>('source_proxy_config');
+    return c && typeof c.host === 'string' && typeof c.key === 'string' && c.host ? {host: c.host, key: c.key} : null;
+  }
+  proxyView(): {host: string; keySet: boolean} {const c = this.proxyConfig();return {host: c?.host ?? '', keySet: Boolean(c?.key)};}
+  setProxyConfig(raw: any) {
+    if (!raw || typeof raw !== 'object') throw new AppError(400, 'invalid_source');
+    const host = typeof raw.host === 'string' ? raw.host.trim().replace(/^https?:\/\//, '') : '', key = typeof raw.key === 'string' ? raw.key.trim() : '';
+    if (host && !/^[a-z0-9.-]+$/.test(host)) throw new AppError(400, 'invalid_source');
+    if (host && (!key || key.length < 16 || key.length > 128)) throw new AppError(400, 'invalid_source');
+    this.setMeta('source_proxy_config', {host, key});
+    return {...this.proxyView(), sourcesVersion: this.sourcesVersion()};
+  }
+
   // Version of the whole recipe set; the manifest is checked against it, exactly like the old bundle version.
   sourcesVersion(): string {
-    const rows = this.recipeRecords();
-    // Proxy belongs in the version: it rewrites the deployed search_url, so a toggle must flag the manifest stale.
-    return digest({recipes: rows.filter(r => r.recipe).map(r => [r.engine, r.recipe!.engineName, recipeVersionOf(r.recipe!), r.proxy ?? null]).sort(), proxyMode: this.proxyMode()}, 16);
+    const rows = this.recipeRecords(), cfg = this.proxyConfig();
+    // Proxy belongs in the version: mode, endpoint and key all rewrite the deployed search_url, so any
+    // change must flag the manifest/settings.yml stale.
+    return digest({recipes: rows.filter(r => r.recipe).map(r => [r.engine, r.recipe!.engineName, recipeVersionOf(r.recipe!), r.proxy ?? null]).sort(), proxyMode: this.proxyMode(), proxy: cfg ? [cfg.host, digest(cfg.key, 16)] : null}, 16);
   }
   recipeRecords(): RecipeRecord[] {
     const mode = this.proxyMode();
@@ -111,7 +128,7 @@ export class SourceStore {
   }
   // Admin-facing recipe list and the SearXNG derivation input. recipeRecords is exposed for the dev setup script.
   recipesView() {return this.recipeRecords().filter(r => r.recipe).map(r => ({engineName: r.recipe!.engineName, kind: r.recipe!.kind, recipeVersion: recipeVersionOf(r.recipe!), sourceHosts: [...r.allowedHosts], sourceId: r.id}));}
-  managedBlock(): string {return managedBlockOf(this.recipeRecords());}
+  managedBlock(): string {return managedBlockOf(this.recipeRecords(), this.proxyConfig());}
   manifest(): Manifest {return manifestOf(this.recipeRecords(), this.sourcesVersion());}
 
   // First boot imports catalog sites as candidates and the registry pilot as it stands. Later boots only add new catalog

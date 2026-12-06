@@ -15,7 +15,7 @@ const SESSION_MS=8*60*60*1000;
 export function capabilitiesFromEnv(env: Record<string,string|undefined>): Capabilities {
   const cookie=(env.SITE_SESSION_COOKIE??'aiya_session').trim();
   if(!/^[A-Za-z0-9_-]{1,64}$/.test(cookie))throw new Error('SITE_SESSION_COOKIE must be a cookie name');
-  return {siteIntegration:env.SITE_INTEGRATION_ENABLED==='1',sessionCookie:cookie};
+  return {siteIntegration:env.AIYA_CORE_ENABLED==='1'||env.AIYA_CORE_ENABLED==='true',sessionCookie:cookie};
 }
 function validPassword(value: unknown): asserts value is string {
   if(typeof value!=='string'||value.length<12||value.length>256)throw new AppError(400,'password_length');
@@ -115,16 +115,11 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
   const env=options.env??process.env,dataDir=resolve(options.dataDir??env.APP_DATA_DIR??new URL('../data/',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
   await mkdir(dataDir,{recursive:true,mode:0o700});
   const dbPath=resolve(dataDir,'app.sqlite'),existing=await exists(dbPath);
-  // Master key precedence: APP_MASTER_KEY_FILE (compose secrets mount) > APP_MASTER_KEY (inline env,
-  // lets a compose file carry a placeholder without host-side key files) > dataDir/master.key
+  // Master key precedence: APP_SECRET (inline env from compose/.env) > dataDir/master.key
   // (auto-generated on first boot, lives with the data volume).
   let hex:string;
-  if(env.APP_MASTER_KEY_FILE){
-    const keyPath=resolve(env.APP_MASTER_KEY_FILE);
-    if(!await exists(keyPath))throw new Error('master key file missing; restore the original key');
-    hex=(await readFile(keyPath,'utf8')).trim();
-  }else if(env.APP_MASTER_KEY){
-    hex=env.APP_MASTER_KEY.trim();
+  if(env.APP_SECRET){
+    hex=env.APP_SECRET.trim();
   }else{
     const keyPath=resolve(dataDir,'master.key');
     if(!await exists(keyPath)){
@@ -184,8 +179,8 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       const seed=initialSettings(env);store.transaction(()=>{db.prepare('INSERT INTO settings VALUES(1,1,?)').run(JSON.stringify(seed.settings));for(const name of SECRET_NAMES)if(seed.secrets[name])db.prepare('INSERT INTO secrets VALUES(?,?)').run(name,store.seal(name,seed.secrets[name]));});
     }
     if(!store.admin()){
-      const username=env.ADMIN_INITIAL_USERNAME??'admin';validUsername(username);
-      let password=env.ADMIN_INITIAL_PASSWORD_FILE?(await readFile(env.ADMIN_INITIAL_PASSWORD_FILE,'utf8')).trim():env.ADMIN_INITIAL_PASSWORD;
+      const username=env.ADMIN_USERNAME??'admin';validUsername(username);
+      let password=env.ADMIN_PASSWORD;
       if(!password){password=random();await writeFile(resolve(dataDir,'bootstrap-admin.txt'),password+'\n',{flag:'wx',mode:0o600});}
       const hash=await passwordHash(password);db.prepare('INSERT INTO admin VALUES(1,?,?,1)').run(username,hash);
     }

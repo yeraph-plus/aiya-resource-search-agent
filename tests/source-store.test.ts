@@ -18,7 +18,7 @@ type Sandbox=Awaited<ReturnType<typeof sandbox>>;
 // By default the sandbox pretends an instance check already happened, exactly as the runtime records it after a search.
 async function sandbox(options: {checked?: boolean} = {}) {
   const dir=await mkdtemp(join(tmpdir(),'rsa-sources-'));let clock=Date.parse('2026-12-02T00:00:00Z');
-  const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD},now:()=>clock});
+  const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD},now:()=>clock});
   if(options.checked!==false)store.sources.recordInstance(instance());
   return {store,sources:store.sources,advance:(ms:number)=>{clock+=ms;},close:async()=>{store.close();await rm(dir,{recursive:true,force:true});}};
 }

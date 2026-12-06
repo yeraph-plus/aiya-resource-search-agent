@@ -72,7 +72,7 @@ const fetcher = (async (input: any, init?: RequestInit) => {
 const caps = {siteIntegration: true, sessionCookie: 'aiya_session'}, capsOff = {siteIntegration: false, sessionCookie: 'aiya_session'};
 const model = {preset: 'groq' as const, model: 'fixture-model', endpoint: 'https://api.groq.example/v1/chat/completions', tokenLimitParam: 'max_tokens' as const, jsonMode: 'prompt' as const, reasoningEffort: '', timeoutMs: 3000, maxOutputTokens: 1800};
 async function boot(dir: string, capabilities: {siteIntegration: boolean; sessionCookie: string}) {
-  const store = await openStore({dataDir: dir, env: {ADMIN_INITIAL_PASSWORD: PASSWORD}, capabilities});
+  const store = await openStore({dataDir: dir, env: {ADMIN_PASSWORD: PASSWORD}, capabilities});
   const runtime = await createRuntime({snapshot: () => store.snapshot(), fetcher, sources: store.sources, cursorSecret: SECRET});
   const app = createApp({sources: runtime.sources, readiness: runtime.readiness, round: runtime.round, verifyCursor: runtime.verifyCursor, probe: runtime.probe, recipesVersion: runtime.recipesVersion, recipes: runtime.recipes}, {store, staticDir: null, manifestPath: null, fetcher, siteTimeoutMs: 200});
   app.listen(0, '127.0.0.1'); await once(app, 'listening');

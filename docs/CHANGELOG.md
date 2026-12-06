@@ -22,6 +22,7 @@
 | R3-K | 2026-12-05 | 配方收敛：schema v6 recipe 列、单一验证器、DB 真源生成管线、后台配方编辑；首批 5 站 verified | 三层验证收敛为应用内单一验证器＋受控探针门禁（用户拍板）；不做 searxng 容器自动重启 |
 | CF 中继 | 2026-12-06 | CF Worker `rsa-edge`：/proxy HMAC 中继上线、/ai 预留；schema v7 proxy 列；btsj6 经中继 verified | 只代理搜索请求；签名只覆盖主机名；workers.dev 大陆不可达需自定义域 |
 | 收尾 | 2026-12-06 | 拆分 rsa-edge 独立仓库；运行态快照 `sources/runtime-export.json` 入库；GHCR 直拉部署（Actions 构建、compose 内联占位 env、APP_MASTER_KEY 支持）；删除 PLAN 与批次计划文档 | 部署参数假数据内联 compose，文件式 secrets 仍兼容 |
+| 部署常量改名 | 2026-12-06 | 环境变量改名 `APP_SECRET`/`ADMIN_USERNAME`/`ADMIN_PASSWORD`/`SECURE_COOKIES`（文件式 *_FILE 变体删除）；主站关联改 `AIYA_CORE_ENABLED`/`AIYA_CORE_BASE_URL`/`AIYA_CORE_SERVICE_KEY`（首启种子）；compose 改 `${VAR:?}` 从 .env 取值；Worker 中继地址/PROXY_KEY 移入后台"来源"页（SQLite，计入 sourcesVersion），删除 CF_PROXY_* env | 旧变量名不兼容，需改 .env；已有实例的 site 配置不受影响（种子只在首启生效） |
 | 收尾-2 | 2026-12-06 | 模型面板远程拉取 `/models` 列表（失败手填，预设不再内置模型清单）；来源页 Worker 代理三档全局开关（按站点/全部经 Worker/全部直连，计入 sourcesVersion）；rsa-edge 取消 `/ai` 路由并重部署 | Workers AI 走公开 REST 直连已实测可用，worker 内转无必要 |
 
 历史证据（R1/R2 各轮实测、评估报告）保留在 `research/*.json` 与 docs/01、08、09、12。

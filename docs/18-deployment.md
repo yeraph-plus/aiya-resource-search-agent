@@ -19,10 +19,9 @@
 
 前置：Docker 与 Compose v2（能访问 ghcr.io）；除本仓库外不需要其他项目。若 GHCR 包为 private，先 `docker login ghcr.io` 或把包改为 public。
 
-1. **clone 仓库**，编辑 `compose.yaml` 顶部占位值：
-   - `PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin 并启用 Secure cookie）；可选 `SITE_INTEGRATION_ENABLED=1` 开启主站关联（默认 0 完全隐藏，语义见 [03](03-architecture.md)）；
-   - `APP_MASTER_KEY=$(openssl rand -hex 32)`（加密 SQLite 中保存的 API Key；**丢失它 = 已存 Key 全部无法解密**，与数据卷一起备份）。也可以不设：首启时应用在数据卷里自动生成 `master.key`（此时备份=数据卷整体）。文件方式 `APP_MASTER_KEY_FILE` 仍支持（compose secrets 场景）；
-   - `ADMIN_INITIAL_PASSWORD=<首启密码>`（只在首次初始化管理员时生效，首启后在 /admin/ 改掉）。
+1. **clone 仓库**，创建同目录 `.env`（compose 自动读取，必填缺失拒绝启动），并按需改 `compose.yaml` 顶部常量：
+   - `.env`：`PUBLIC_ORIGIN=https://your.domain`（决定允许的 Host/Origin）、`APP_SECRET=$(openssl rand -hex 32)`（加密 SQLite 中保存的 API Key；**丢失它 = 已存 Key 全部无法解密**，与数据卷一起备份；不设则首启自动生成 `master.key`）、`ADMIN_USERNAME`、`ADMIN_PASSWORD=<首启密码>`（只在首次初始化管理员时生效，首启后在 /admin/ 改掉）、`SECURE_COOKIES=true|false`（https 部署填 true）、主站关联时 `AIYA_CORE_SERVICE_KEY=<服务令牌>`；
+   - `compose.yaml`：`AIYA_CORE_ENABLED=true`＋`AIYA_CORE_BASE_URL=https://...` 为部署常量（服务令牌走 `.env`，不进 git）；不用主站关联就把 `AIYA_CORE_ENABLED` 改 `false` 并删掉 SERVICE_KEY 行。Worker 中继地址/密钥不在这里——部署后在后台"来源"页配置。
 2. **启动**：`docker compose up -d`。app 监听 `127.0.0.1:8798`；searxng 只在 compose 内网（app 通过 `http://searxng:8080/` 访问）。
 3. **（可选）恢复来源快照**：`docker compose exec app node scripts/sources.ts import sources/runtime-export.json`，恢复全部 163 个来源绑定（内置 5 源之外的全部定制来源都来自这里）。
 4. **首启配置**：无模型 Key 也能进入 `/admin/`（首启密码登录），`/health/ready` 返回 503 `needs_config` 但进程不崩溃。在后台填模型 API Key 与搜索设置（首启从环境变量种子初始化），改掉首启密码（会撤销旧会话）；"来源"页写入 settings.yml 后 `docker compose restart searxng`。
@@ -63,9 +62,9 @@ server {
 - **回滚**：回退到上一个镜像 tag 重新 `up -d`。迁移只做加法，旧版本镜像一般可读新 schema；不建议跨大版本回滚。
 - **备份**（三样缺一不可，只备份数据库无法恢复）：
   1. `docker run --rm -v resource-search-agent_app-data:/data alpine tar -c -C /data .` 导出 `app.sqlite`（可先用 `sqlite3 .backup` 保证一致性）；
-  2. master key——compose 里 `APP_MASTER_KEY` 的值（或 `APP_MASTER_KEY_FILE` 指向的文件；若两者都没设则是数据卷里的 `master.key`，已随第 1 步导出）。没有它，数据库里加密保存的 API Key 全部不可解密；
+  2. master key——`.env` 里 `APP_SECRET` 的值（未设则是数据卷里的 `master.key`，已随第 1 步导出）。没有它，数据库里加密保存的 API Key 全部不可解密；
   3. 管理员在后台导出的自定义来源（`sources:export`，不含秘密）。
-- **恢复**：新机恢复数据卷内容＋同一 master key（以 `APP_MASTER_KEY` env 或 `APP_MASTER_KEY_FILE` 提供；key 与数据库不匹配时加密数据全部不可解密——应用对"有库无 key"直接拒绝启动，防止误配后假恢复）。
+- **恢复**：新机恢复数据卷内容＋同一 master key（经 `APP_SECRET` env 提供；key 与数据库不匹配时加密数据全部不可解密——应用对"有库无 key"直接拒绝启动，防止误配后假恢复）。
 - **管理员重置**（不删库）：
   ```
   docker compose run --rm app node scripts/admin-reset.ts --username admin --password-stdin
@@ -76,6 +75,6 @@ server {
 - **单实例**：SQLite 维护共享额度与扣费幂等，应用服务不可横向扩容；`rounds` 表按 400 天清理，`eval/runs` 报告按 14 天清理。
 - **SearXNG 引擎变更流程**（R3-K 起 settings.yml 受管块以应用 SQLite 为真源）：配方在后台"来源"页编辑（内置引擎或声明式 XPath，写 DB）→ 后台"来源"页**写入 settings.yml**（等价 CLI：`npm run sources:build -- --apply`，以 DB 受管块重写文件，保留部署侧 secret）→ `docker compose restart searxng`（SearXNG 无热重载，应用不操作 docker；改配方后必须重启）→ 后台受控探针核验（probe 通过才面向访客）→ 打开启用开关。关站启停与评分是纯业务开关，不需要重启。compose 把 searxng 配置目录同时挂进 app 容器（`SEARXNG_CONFIG_FILE=/searxng/settings.yml`）。宿主机目录需允许容器用户（uid 1000）写入。**searxng 外网可达性**默认关闭（无端口映射），compose 中有注释端口块：本机调试取消 `127.0.0.1:8797:8080` 注释；公网暴露必须先开 `limiter: true` 并换强 secret_key，再加反代。
 - **模型平台**（R3-G 起）：预设模板（Groq／Cloudflare／NVIDIA NIM／OpenRouter／DeepSeek／SiliconFlow／Moonshot／本地 vLLM 等）只是 OpenAI 兼容端点的默认值，后台可改端点、模型 ID、token 上限字段；除 Cloudflare 的 `@cf/qwen/qwen3.8-27b` 外其余模板**未做真实调用验证**，接入新平台用"检查模型连接"按钮验收。首启种子环境变量为 `MODEL_PRESET`／`MODEL_ENDPOINT`／`MODEL_NAME`／`MODEL_API_KEY`／`MODEL_ACCOUNT_ID`。
-- **CF Worker 中继**（docs/22，独立仓库 `rsa-edge`，与主应用仓库同级；单路由 `/proxy`；原预留的 `/ai` Workers AI 渠道已于 2026-12-06 取消——Workers AI 走公开 REST API 直连，无需 worker 内部转发）：给 WAF 站点的执行通道。代理模式在后台"来源"页顶部切换：**按站点逐个设置**（默认，勾选来源绑定的"经 CF Worker 代理"）／**全部站点经 Worker**／**全部直连**；模式计入 sourcesVersion，切换后需重新写入 settings.yml 并重启 searxng。部署：在 rsa-edge 仓库 `npx wrangler deploy` → `npx wrangler secret put PROXY_KEY`（与 app 侧 `CF_PROXY_KEY` 同值）→ 把 worker 域名填入 app env `CF_PROXY_HOST`（compose.yaml 已透传，写进 `.env` 即可）。来源绑定勾选"经 CF Worker 代理"后，`sources:build` 会把该源的 search_url 改写为 `https://<worker>/proxy/{hmac}/{b64host}/...`（签名只覆盖主机名，防开放代理；生成时缺 env 直接 fail-closed）。**workers.dev 在中国大陆不可达**——容器在国内时必须给 Worker 绑自定义域名。注意 `npm run sources:build` 脚本本身不带 env-file，需 `node --env-file-if-exists=.env scripts/sources.ts build --apply`。实测（2026-12-06）：btsj6 经中继 probe verified（此前被 curl_cffi 指纹 404）；dmxq/2dfan/4kcz 变为可达但搜索结果 JS 渲染或登录墙，不适用 xpath。
+- **CF Worker 中继**（docs/22，独立仓库 `rsa-edge`，与主应用仓库同级；单路由 `/proxy`；原预留的 `/ai` Workers AI 渠道已于 2026-12-06 取消——Workers AI 走公开 REST API 直连，无需 worker 内部转发）：给 WAF 站点的执行通道。**中继地址与 PROXY_KEY 在后台"来源"页顶部配置**（存 SQLite，不占部署 env）："来源"页顶部填 Worker 域名＋`PROXY_KEY` 并保存；代理模式同页切换：**按站点逐个设置**（默认，勾选来源绑定的"经 CF Worker 代理"）／**全部站点经 Worker**／**全部直连**。模式与配置均计入 sourcesVersion，改动后需重新写入 settings.yml 并重启 searxng。部署 worker：在 rsa-edge 仓库 `npx wrangler deploy` → `npx wrangler secret put PROXY_KEY`（与后台保存的 key 同值）。来源绑定后生成器把该源的 search_url 改写为 `https://<worker>/proxy/{hmac}/{b64host}/...`（签名只覆盖主机名，防开放代理；绑定了中继但后台没配 Worker 地址/密钥时生成 fail-closed）。**workers.dev 在中国大陆不可达**——容器在国内时必须给 Worker 绑自定义域名。实测（2026-12-06）：btsj6 经中继 probe verified（此前被 curl_cffi 指纹 404）；dmxq/2dfan/4kcz 变为可达但搜索结果 JS 渲染或登录墙，不适用 xpath。
 - **日志**：应用不打印密钥、bearer 或查询原文；轮次报告只含元数据。
 - **主站关联**：默认关闭。开启后服务令牌在后台填写并存 SQLite 加密，永不进入浏览器或日志；主站失联时拒绝收费搜索，不降级为免费游客。

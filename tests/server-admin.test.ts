@@ -18,7 +18,7 @@ async function listen(options: Parameters<typeof createApp>[1], readiness: {mode
 const searchBody={roundId:'round-00000001',messages:[{role:'user',content:'Blender'}]};
 
 test('admin session, settings, CSRF and health endpoints are enforced by the server',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'rsa-http-'));const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+  const dir=await mkdtemp(join(tmpdir(),'rsa-http-'));const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD}});
   const f=await listen({store,staticDir:null});
   const call=(path: string,init: RequestInit = {})=>fetch(f.base+path,{...init,headers:{'content-type':'application/json',...(init.headers as Record<string,string>|undefined)}});
   try{
@@ -62,7 +62,7 @@ test('admin session, settings, CSRF and health endpoints are enforced by the ser
 });
 
 test('a configured public instance accepts search; HTTPS origins get Secure cookies and the public host is accepted',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'rsa-public-'));const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+  const dir=await mkdtemp(join(tmpdir(),'rsa-public-'));const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD}});
   store.save({expectedVersion:1,settings:{...store.view().settings,access:'public'},secrets:{}});
   const f=await listen({store,staticDir:null,publicOrigin:'https://search.example.com'},{model:true,search:true});
   try{
@@ -99,7 +99,7 @@ test('static files come only from web/dist; missing builds and traversal are not
 });
 
 test('source administration is admin-only, CSRF-protected on writes and refuses to enable unconnected sites',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'rsa-sources-api-'));const store=await openStore({dataDir:dir,env:{ADMIN_INITIAL_PASSWORD:PASSWORD}});
+  const dir=await mkdtemp(join(tmpdir(),'rsa-sources-api-'));const store=await openStore({dataDir:dir,env:{ADMIN_PASSWORD:PASSWORD}});
   store.sources.recordInstance({registered:['nyaa','steam','mwmbl','aiya423down','aiyaghxi'],version:'fixture',checkedAt:Date.now(),url:'http://searxng.test/'});
   const f=await listen({store,staticDir:null,manifestPath:null});
   const call=(path: string,init: RequestInit = {},cookie = '',csrf = '')=>fetch(f.base+path,{...init,headers:{'content-type':'application/json',...(cookie?{cookie}:{}),...(csrf?{'x-csrf-token':csrf}:{}),...(init.headers as Record<string,string>|undefined)}});
