@@ -29,4 +29,6 @@
 
 | 标签词表扩展 | 2026-12-07 | 媒体类型新增 `live`（直播）、`doujin`（同人）；catalog 155 站按标签派生资源形态（54 play / 18 magnet / 7 netdisk / 4 store / 3 subtitle，其余 info），种子不再写死 `['info']`，magnet_search 标签正式落入 `magnet` 形态 | forms 由 catalog 标签派生（catalog.ts formMap），后台只读展示；dailymotion/vimeo 手工补 play |
 
+| 站源分层文档 | 2026-12-07 | 新增 docs/23-source-tiers.md：按提取位置把站源分为 L1 内置引擎（11）/L2 自定义 xpath（6）/L3 独立提取脚本（0，未实施，候选 dmxq/2dfan/4kcz）三层，含各层约束、配置存放位置与新站判定顺序 | L3 仅登记判定标准与候选清单，架构决策（进程内 worker vs 独立渲染层）未做 |
+
 历史证据（R1/R2 各轮实测、评估报告）保留在 `research/*.json` 与 docs/01、08、09、12。
