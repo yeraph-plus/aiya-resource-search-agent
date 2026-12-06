@@ -30,6 +30,9 @@ COPY --from=build /app/package.json ./package.json
 COPY sources ./sources
 COPY src ./src
 COPY scripts/admin-reset.ts ./scripts/admin-reset.ts
+# sources.ts (list/import/export/build/check/probe) is documented in compose.yaml as the first-boot
+# restore path; it runs on the shipped sources/ pack and the data volume, no build tooling needed.
+COPY scripts/sources.ts ./scripts/sources.ts
 # The stock image ships a "node" user; the app never runs as root and only /app/data is writable.
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node

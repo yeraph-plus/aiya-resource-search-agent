@@ -1333,7 +1333,9 @@
     {
       "id": "github",
       "name": "GitHub",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "software"
+      ],
       "forms": [
         "info"
       ],
@@ -1436,7 +1438,11 @@
     {
       "id": "hacg",
       "name": "琉璃神社",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "anime",
+        "comic",
+        "gallery"
+      ],
       "forms": [
         "info"
       ],
@@ -2712,7 +2718,11 @@
     {
       "id": "reimu",
       "name": "灵梦御所",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "anime",
+        "gallery",
+        "comic"
+      ],
       "forms": [
         "info"
       ],
