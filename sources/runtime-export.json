@@ -1,14 +1,15 @@
 {
   "format": "resource-search-agent-sources",
   "version": 1,
-  "exportedAt": "2026-12-06T09:54:06.896Z",
-  "sourcesVersion": "06166a63c7618301",
+  "exportedAt": "2026-12-06T16:33:44.786Z",
+  "sourcesVersion": "89754a03f5214fd0",
   "sources": [
     {
       "id": "0cili",
       "name": "ØMagnet 无极磁链",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "gallery",
         "series"
@@ -26,7 +27,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913809
     },
     {
       "id": "103-39-111-180-29",
@@ -36,7 +37,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -48,7 +49,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913809
     },
     {
       "id": "2dfan",
@@ -69,7 +70,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796478957727
+      "updatedAt": 1796565913809
     },
     {
       "id": "4kvm-cc-18",
@@ -79,7 +80,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -91,7 +92,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913809
     },
     {
       "id": "66-dapianwang",
@@ -101,7 +102,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -113,13 +114,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "acgdb",
       "name": "ACGDB",
       "mediaTypes": [
-        "anime"
+        "anime",
+        "doujin"
       ],
       "forms": [
         "info"
@@ -134,7 +136,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "acgrip",
@@ -143,7 +145,7 @@
         "anime"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -155,7 +157,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "ai-movie",
@@ -165,7 +167,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -177,7 +179,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "aidi",
@@ -199,7 +201,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "aikanbot",
@@ -209,7 +211,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -221,14 +223,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "ainunu",
       "name": "爱努努",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -240,7 +242,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913810
     },
     {
       "id": "aipan-me-25",
@@ -250,7 +252,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -262,7 +264,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "anee",
@@ -284,7 +286,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "appmovie",
@@ -294,7 +296,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -306,18 +308,19 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "assrt",
       "name": "伪射手网",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "series"
       ],
       "forms": [
-        "info"
+        "subtitle"
       ],
       "general": true,
       "priority": 1000,
@@ -329,7 +332,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "auete-video",
@@ -339,7 +342,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -351,7 +354,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "bangumi",
@@ -377,14 +380,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "bdflixs",
       "name": "BD电影首发",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -396,7 +399,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "bilibili",
@@ -420,12 +423,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "booth",
       "name": "BOOTH",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -439,7 +444,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913811
     },
     {
       "id": "btbtla",
@@ -450,7 +455,8 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet",
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -462,7 +468,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913812
     },
     {
       "id": "btsj6",
@@ -472,7 +478,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -503,7 +509,7 @@
         "evidence": "受控探针：查询“庆余年”返回 2 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796545591799
+      "updatedAt": 1796565913813
     },
     {
       "id": "bubu-zhuiju",
@@ -513,7 +519,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -525,7 +531,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913814
     },
     {
       "id": "chumenys",
@@ -547,14 +553,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913814
     },
     {
       "id": "cilidi",
       "name": "磁力帝",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -566,7 +572,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913814
     },
     {
       "id": "ciligou",
@@ -577,7 +583,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -589,7 +595,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "cilixiong",
@@ -600,7 +606,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -612,7 +618,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "czzymovie",
@@ -622,7 +628,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -636,7 +642,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796478957692
+      "updatedAt": 1796565913815
     },
     {
       "id": "d1dm",
@@ -657,16 +663,19 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "dailymotion",
-      "name": "Dailymotion 视频",
-      "mediaTypes": [],
-      "forms": [
-        "info"
+      "name": "Dailymotion",
+      "mediaTypes": [
+        "film",
+        "audio"
       ],
-      "general": false,
+      "forms": [
+        "play"
+      ],
+      "general": true,
       "priority": 1000,
       "engine": "dailymotion",
       "allowedHosts": [
@@ -679,23 +688,23 @@
       },
       "proxy": null,
       "desiredEnabled": true,
-      "note": "视频平台（SearXNG 内置 dailymotion 引擎）",
+      "note": "",
       "verification": {
         "engine": "dailymotion",
         "recipeVersion": "7ed7c2536a9800b9",
-        "on": "2026-12-05",
+        "on": "2026-12-06",
         "by": "admin",
-        "evidence": "受控探针：查询“nature”返回 10 条，均来自已核对域名"
+        "evidence": "受控探针：查询“music”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478100236
+      "updatedAt": 1796572508542
     },
     {
       "id": "dandanqi",
       "name": "蛋蛋奇",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -707,7 +716,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "dandanzan",
@@ -729,7 +738,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "dbku",
@@ -739,7 +748,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -751,7 +760,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "ddmf",
@@ -761,7 +770,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -773,7 +782,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913815
     },
     {
       "id": "ddys",
@@ -795,7 +804,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dhvideo",
@@ -805,7 +814,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -817,7 +826,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dianyingim",
@@ -839,7 +848,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "didahd",
@@ -849,7 +858,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -861,7 +870,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dilidili",
@@ -882,7 +891,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dlsite",
@@ -890,10 +899,11 @@
       "mediaTypes": [
         "audio",
         "comic",
+        "doujin",
         "game"
       ],
       "forms": [
-        "info"
+        "store"
       ],
       "general": true,
       "priority": 1000,
@@ -905,7 +915,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dmhy",
@@ -914,7 +924,8 @@
         "anime"
       ],
       "forms": [
-        "info"
+        "magnet",
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -926,7 +937,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "dmxq",
@@ -950,7 +961,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796478957713
+      "updatedAt": 1796565913816
     },
     {
       "id": "douban",
@@ -974,7 +985,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913816
     },
     {
       "id": "down423",
@@ -1016,7 +1027,7 @@
         "evidence": "R2d 本地实测登记：sources/registry.json"
       },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "dsxys",
@@ -1038,14 +1049,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "duonao-video",
       "name": "多瑙影视",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1057,7 +1068,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "duse91",
@@ -1067,7 +1078,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1079,7 +1090,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "dyg22",
@@ -1089,7 +1100,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -1101,7 +1112,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "dyrs",
@@ -1111,7 +1122,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1123,7 +1134,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "erogamescape",
@@ -1142,12 +1153,13 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913817
     },
     {
       "id": "f95zone",
       "name": "F95zone",
       "mediaTypes": [
+        "doujin",
         "game"
       ],
       "forms": [
@@ -1163,7 +1175,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "fanbox",
@@ -1172,7 +1184,7 @@
         "comic"
       ],
       "forms": [
-        "info"
+        "store"
       ],
       "general": true,
       "priority": 1000,
@@ -1184,7 +1196,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "fanza",
@@ -1203,7 +1215,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "fdzys",
@@ -1214,7 +1226,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1226,14 +1238,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "gaoqingzu",
       "name": "高清族",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -1245,7 +1257,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "gaze-red",
@@ -1255,7 +1267,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1267,7 +1279,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913818
     },
     {
       "id": "getchu",
@@ -1286,7 +1298,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913820
     },
     {
       "id": "ghxi",
@@ -1328,7 +1340,7 @@
         "evidence": "R2d 本地实测登记：sources/registry.json"
       },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913820
     },
     {
       "id": "github",
@@ -1360,16 +1372,18 @@
         "evidence": "受控探针：查询“searxng”返回 30 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796467459376
+      "updatedAt": 1796565913822
     },
     {
       "id": "gitlab",
-      "name": "GitLab 项目",
-      "mediaTypes": [],
+      "name": "GitLab",
+      "mediaTypes": [
+        "software"
+      ],
       "forms": [
         "info"
       ],
-      "general": false,
+      "general": true,
       "priority": 1000,
       "engine": "gitlab",
       "allowedHosts": [
@@ -1381,23 +1395,23 @@
       },
       "proxy": null,
       "desiredEnabled": true,
-      "note": "代码托管（SearXNG 内置 gitlab 引擎）",
+      "note": "",
       "verification": {
         "engine": "gitlab",
         "recipeVersion": "25ab90c46e54a3e9",
-        "on": "2026-12-05",
+        "on": "2026-12-06",
         "by": "admin",
-        "evidence": "受控探针：查询“nature”返回 20 条，均来自已核对域名"
+        "evidence": "受控探针：查询“git”返回 20 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478106303
+      "updatedAt": 1796572508508
     },
     {
       "id": "guangsu-yingshi",
       "name": "光速影视",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1409,19 +1423,20 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913822
     },
     {
       "id": "gugeso",
       "name": "谷哥搜",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "gallery",
         "series"
       ],
       "forms": [
-        "info"
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -1433,7 +1448,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913822
     },
     {
       "id": "hacg",
@@ -1476,7 +1491,7 @@
         "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478957665
+      "updatedAt": 1796565913823
     },
     {
       "id": "haohaokan",
@@ -1486,7 +1501,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1498,7 +1513,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913823
     },
     {
       "id": "hdmoli",
@@ -1520,7 +1535,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913823
     },
     {
       "id": "hdzyk",
@@ -1543,42 +1558,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913823
     },
     {
       "id": "huggingface",
-      "name": "Hugging Face 模型",
-      "mediaTypes": [],
-      "forms": [
-        "info"
+      "name": "Hugging Face",
+      "mediaTypes": [
+        "software"
       ],
-      "general": false,
-      "priority": 1000,
-      "engine": "huggingface",
-      "allowedHosts": [
-        "huggingface.co"
-      ],
-      "recipe": {
-        "kind": "builtin",
-        "engineName": "huggingface"
-      },
-      "proxy": null,
-      "desiredEnabled": true,
-      "note": "HF 模型/数据集搜索（SearXNG 内置 huggingface 引擎）",
-      "verification": {
-        "engine": "huggingface",
-        "recipeVersion": "0e916b62cfa94ffa",
-        "on": "2026-12-05",
-        "by": "admin",
-        "evidence": "受控探针：查询“searx”返回 2 条，均来自已核对域名"
-      },
-      "rating": null,
-      "updatedAt": 1796467459407
-    },
-    {
-      "id": "ifn",
-      "name": "IFN",
-      "mediaTypes": [],
       "forms": [
         "info"
       ],
@@ -1592,7 +1579,26 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796573631968
+    },
+    {
+      "id": "ifn",
+      "name": "IFN",
+      "mediaTypes": [],
+      "forms": [
+        "play"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796565913824
     },
     {
       "id": "imdb",
@@ -1614,7 +1620,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913824
     },
     {
       "id": "instagram",
@@ -1635,7 +1641,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913824
     },
     {
       "id": "itch",
@@ -1654,7 +1660,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913824
     },
     {
       "id": "iyf",
@@ -1664,7 +1670,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1676,7 +1682,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913825
     },
     {
       "id": "javbus",
@@ -1697,7 +1703,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913825
     },
     {
       "id": "javlibrary",
@@ -1716,7 +1722,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913825
     },
     {
       "id": "jianyunys",
@@ -1726,7 +1732,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1738,7 +1744,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913826
     },
     {
       "id": "jinyingzy",
@@ -1761,14 +1767,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913826
     },
     {
       "id": "jpyy",
       "name": "金牌影视",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1780,14 +1786,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913826
     },
     {
       "id": "juhebd",
       "name": "BD影视聚合",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -1799,7 +1805,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913826
     },
     {
       "id": "jumi",
@@ -1821,7 +1827,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913826
     },
     {
       "id": "juok",
@@ -1831,7 +1837,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1843,7 +1849,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913827
     },
     {
       "id": "juzong",
@@ -1853,7 +1859,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1865,7 +1871,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913827
     },
     {
       "id": "kanjuba",
@@ -1887,7 +1893,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913827
     },
     {
       "id": "kankanya",
@@ -1897,7 +1903,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1909,7 +1915,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913828
     },
     {
       "id": "kanmovie-com-34",
@@ -1919,7 +1925,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -1931,7 +1937,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913828
     },
     {
       "id": "kchai",
@@ -1952,12 +1958,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913828
     },
     {
       "id": "kemono",
       "name": "Kemono",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -1971,14 +1979,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913828
     },
     {
       "id": "kuakeso",
       "name": "KK网盘搜",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -1990,7 +1998,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913829
     },
     {
       "id": "kxyy",
@@ -2000,7 +2008,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2012,14 +2020,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913829
     },
     {
       "id": "ldysg",
       "name": "找电影时光",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -2031,7 +2039,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913829
     },
     {
       "id": "libvio",
@@ -2041,7 +2049,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2053,7 +2061,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913829
     },
     {
       "id": "maccms-dytt",
@@ -2076,7 +2084,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913829
     },
     {
       "id": "maccms-ffzy",
@@ -2099,7 +2107,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913830
     },
     {
       "id": "maccms-lzi",
@@ -2122,7 +2130,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913830
     },
     {
       "id": "meijumi",
@@ -2144,7 +2152,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913830
     },
     {
       "id": "meijutt",
@@ -2166,7 +2174,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913830
     },
     {
       "id": "mjf2020",
@@ -2176,7 +2184,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -2188,7 +2196,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913830
     },
     {
       "id": "moyu",
@@ -2207,7 +2215,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913831
     },
     {
       "id": "mp4ba",
@@ -2217,7 +2225,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -2229,7 +2237,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913831
     },
     {
       "id": "mwmbl",
@@ -2267,7 +2275,7 @@
         "evidence": "R2d 本地实测登记：sources/registry.json"
       },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913832
     },
     {
       "id": "naifei-fyi-19",
@@ -2277,7 +2285,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2289,7 +2297,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "netflixgc",
@@ -2299,7 +2307,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2311,12 +2319,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "nexusmods",
       "name": "Nexus Mods",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -2330,7 +2340,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "nfyingshi",
@@ -2340,7 +2350,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2352,14 +2362,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "nivod",
       "name": "泥视频",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2371,7 +2381,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "no-video",
@@ -2381,7 +2391,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2393,12 +2403,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913833
     },
     {
       "id": "northplus",
       "name": "南+ South Plus",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -2412,21 +2424,24 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913834
     },
     {
       "id": "npmjs",
-      "name": "npm 软件包",
-      "mediaTypes": [],
+      "name": "npm",
+      "mediaTypes": [
+        "software"
+      ],
       "forms": [
         "info"
       ],
-      "general": false,
+      "general": true,
       "priority": 1000,
       "engine": "npm",
       "allowedHosts": [
         "npmjs.com",
-        "www.npmjs.com"
+        "www.npmjs.com",
+        "registry.npmjs.org"
       ],
       "recipe": {
         "kind": "builtin",
@@ -2434,16 +2449,16 @@
       },
       "proxy": null,
       "desiredEnabled": true,
-      "note": "npm 包搜索（SearXNG 内置 npm 引擎）",
+      "note": "",
       "verification": {
         "engine": "npm",
         "recipeVersion": "ff84b726022846f2",
-        "on": "2026-12-05",
+        "on": "2026-12-06",
         "by": "admin",
         "evidence": "受控探针：查询“react”返回 25 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796467459396
+      "updatedAt": 1796572508524
     },
     {
       "id": "nyaa",
@@ -2478,7 +2493,7 @@
         "evidence": "R2d 本地实测登记：sources/registry.json"
       },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796574152910
     },
     {
       "id": "olevod",
@@ -2500,7 +2515,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "openlibrary",
@@ -2519,7 +2534,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "pansou",
@@ -2530,7 +2545,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -2542,7 +2557,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "patreon",
@@ -2552,7 +2567,7 @@
         "game"
       ],
       "forms": [
-        "info"
+        "store"
       ],
       "general": true,
       "priority": 1000,
@@ -2564,7 +2579,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "pianku",
@@ -2574,7 +2589,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2586,7 +2601,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "pixiv",
@@ -2608,7 +2623,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "pomo",
@@ -2618,7 +2633,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -2630,7 +2645,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913835
     },
     {
       "id": "pornolab",
@@ -2651,7 +2666,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913836
     },
     {
       "id": "ppnix",
@@ -2659,6 +2674,27 @@
       "mediaTypes": [
         "film",
         "series"
+      ],
+      "forms": [
+        "play"
+      ],
+      "general": true,
+      "priority": 1000,
+      "engine": null,
+      "allowedHosts": [],
+      "recipe": null,
+      "proxy": null,
+      "desiredEnabled": false,
+      "note": "",
+      "verification": null,
+      "rating": null,
+      "updatedAt": 1796565913836
+    },
+    {
+      "id": "pypi",
+      "name": "PyPI",
+      "mediaTypes": [
+        "software"
       ],
       "forms": [
         "info"
@@ -2673,7 +2709,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796573631957
     },
     {
       "id": "qidian",
@@ -2694,7 +2730,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913836
     },
     {
       "id": "reddit",
@@ -2713,7 +2749,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913836
     },
     {
       "id": "reimu",
@@ -2755,7 +2791,7 @@
         "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796467459415
+      "updatedAt": 1796565913837
     },
     {
       "id": "renren",
@@ -2777,12 +2813,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913838
     },
     {
       "id": "rule34",
       "name": "Rule34",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -2796,7 +2834,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913838
     },
     {
       "id": "sa-video",
@@ -2807,7 +2845,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2819,7 +2857,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913838
     },
     {
       "id": "sidhub",
@@ -2830,7 +2868,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet"
       ],
       "general": true,
       "priority": 1000,
@@ -2842,7 +2880,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913839
     },
     {
       "id": "skr-skr1-cc-9",
@@ -2851,7 +2889,7 @@
         "anime"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2863,13 +2901,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913839
     },
     {
       "id": "skrbtso",
       "name": "SkrBT",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "gallery",
         "series"
@@ -2887,7 +2926,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913840
     },
     {
       "id": "sndiary",
@@ -2927,7 +2966,7 @@
         "evidence": "受控探针：查询“东方”返回 15 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478957650
+      "updatedAt": 1796565913841
     },
     {
       "id": "sotvla",
@@ -2937,7 +2976,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -2949,16 +2988,18 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913841
     },
     {
       "id": "sourcehut",
-      "name": "Sourcehut 项目",
-      "mediaTypes": [],
+      "name": "Sourcehut",
+      "mediaTypes": [
+        "software"
+      ],
       "forms": [
         "info"
       ],
-      "general": false,
+      "general": true,
       "priority": 1000,
       "engine": "sourcehut",
       "allowedHosts": [
@@ -2970,16 +3011,16 @@
       },
       "proxy": null,
       "desiredEnabled": true,
-      "note": "代码托管（SearXNG 内置 sourcehut 引擎）",
+      "note": "",
       "verification": {
         "engine": "sourcehut",
         "recipeVersion": "7936ccf915a2cce7",
-        "on": "2026-12-05",
+        "on": "2026-12-06",
         "by": "admin",
-        "evidence": "受控探针：查询“nature”返回 6 条，均来自已核对域名"
+        "evidence": "受控探针：查询“todo”返回 15 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478107771
+      "updatedAt": 1796572508562
     },
     {
       "id": "steam",
@@ -3013,18 +3054,19 @@
         "evidence": "R2d 本地实测登记：sources/registry.json"
       },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913842
     },
     {
       "id": "subhd",
       "name": "SubHD",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "series"
       ],
       "forms": [
-        "info"
+        "subtitle"
       ],
       "general": true,
       "priority": 1000,
@@ -3036,12 +3078,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913844
     },
     {
       "id": "sukebei",
       "name": "Sukebei",
-      "mediaTypes": [],
+      "mediaTypes": [
+        "doujin"
+      ],
       "forms": [
         "info"
       ],
@@ -3055,7 +3099,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913844
     },
     {
       "id": "syosetu",
@@ -3076,7 +3120,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913845
     },
     {
       "id": "tdgo",
@@ -3086,7 +3130,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3098,7 +3142,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913845
     },
     {
       "id": "tv-937",
@@ -3108,7 +3152,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3120,7 +3164,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913845
     },
     {
       "id": "tv-lxyy-club-36",
@@ -3130,7 +3174,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3142,71 +3186,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
-    },
-    {
-      "id": "ui-accept-2",
-      "name": "UI 验收草稿二",
-      "mediaTypes": [],
-      "forms": [
-        "info"
-      ],
-      "general": false,
-      "priority": 1000,
-      "engine": "uiaccept2",
-      "allowedHosts": [
-        "example-accept.test"
-      ],
-      "recipe": {
-        "kind": "xpath",
-        "engineName": "uiaccept2",
-        "definition": {
-          "searchUrl": "https://example-accept.test/?s={query}",
-          "resultsXpath": "//ul[@class='post']/li",
-          "urlXpath": "./h2/a/@href",
-          "titleXpath": "./h2/a",
-          "contentXpath": ".//p",
-          "shortcut": "rsauiacc2"
-        }
-      },
-      "proxy": null,
-      "desiredEnabled": false,
-      "note": "",
-      "verification": null,
-      "rating": null,
-      "updatedAt": 1796466080319
-    },
-    {
-      "id": "ui-accept-draft",
-      "name": "UI 验收草稿",
-      "mediaTypes": [],
-      "forms": [
-        "info"
-      ],
-      "general": false,
-      "priority": 1000,
-      "engine": "uiaccept",
-      "allowedHosts": [
-        "example-accept.test"
-      ],
-      "recipe": {
-        "kind": "xpath",
-        "engineName": "uiaccept",
-        "definition": {
-          "searchUrl": "https://example-accept.test/?s={query}",
-          "resultsXpath": "//ul[@class=\"post\"]/li",
-          "urlXpath": "./h2/a/@href",
-          "titleXpath": "./h2/a",
-          "contentXpath": ".//p",
-          "shortcut": "rsauiacc"
-        }
-      },
-      "proxy": null,
-      "desiredEnabled": false,
-      "note": "",
-      "verification": null,
-      "rating": null,
-      "updatedAt": 1796465897322
+      "updatedAt": 1796565913845
     },
     {
       "id": "user-1",
@@ -3225,7 +3205,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913846
     },
     {
       "id": "user-4",
@@ -3244,7 +3224,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913849
     },
     {
       "id": "vcbs",
@@ -3265,20 +3245,24 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913849
     },
     {
       "id": "vimeo",
-      "name": "Vimeo 视频",
-      "mediaTypes": [],
-      "forms": [
-        "info"
+      "name": "Vimeo",
+      "mediaTypes": [
+        "film",
+        "audio"
       ],
-      "general": false,
+      "forms": [
+        "play"
+      ],
+      "general": true,
       "priority": 1000,
       "engine": "vimeo",
       "allowedHosts": [
-        "vimeo.com"
+        "vimeo.com",
+        "www.vimeo.com"
       ],
       "recipe": {
         "kind": "builtin",
@@ -3286,21 +3270,22 @@
       },
       "proxy": null,
       "desiredEnabled": true,
-      "note": "视频平台（SearXNG 内置 vimeo 引擎）",
+      "note": "",
       "verification": {
         "engine": "vimeo",
         "recipeVersion": "f4c146f8ae8266b3",
-        "on": "2026-12-05",
+        "on": "2026-12-06",
         "by": "admin",
-        "evidence": "受控探针：查询“music”返回 20 条，均来自已核对域名"
+        "evidence": "受控探针：查询“nature”返回 20 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796478104235
+      "updatedAt": 1796572508551
     },
     {
       "id": "vndb",
       "name": "VNDB",
       "mediaTypes": [
+        "doujin",
         "game"
       ],
       "forms": [
@@ -3316,7 +3301,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913849
     },
     {
       "id": "wbbb",
@@ -3326,7 +3311,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3338,7 +3323,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913849
     },
     {
       "id": "weibo",
@@ -3357,7 +3342,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913850
     },
     {
       "id": "wikipedia",
@@ -3374,15 +3359,30 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "wikipedia",
+      "allowedHosts": [
+        "zh.wikipedia.org",
+        "en.wikipedia.org",
+        "wikipedia.org",
+        "zh.m.wikipedia.org",
+        "en.m.wikipedia.org"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "wikipedia"
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "wikipedia",
+        "recipeVersion": "052f29fcbc405f4f",
+        "on": "2026-12-06",
+        "by": "admin",
+        "evidence": "受控探针：查询“attribution”返回 1 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796572508493
     },
     {
       "id": "x",
@@ -3405,7 +3405,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913850
     },
     {
       "id": "xiuluo",
@@ -3415,7 +3415,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3427,7 +3427,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913850
     },
     {
       "id": "xl720",
@@ -3437,7 +3437,8 @@
         "series"
       ],
       "forms": [
-        "info"
+        "magnet",
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -3449,7 +3450,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913850
     },
     {
       "id": "yingmao-cangku",
@@ -3459,7 +3460,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3471,14 +3472,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913850
     },
     {
       "id": "yingshidaquan",
       "name": "影视大全",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3490,7 +3491,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913851
     },
     {
       "id": "yingxivod-com-53",
@@ -3500,7 +3501,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3512,7 +3513,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913851
     },
     {
       "id": "ylts",
@@ -3533,7 +3534,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913851
     },
     {
       "id": "ymgal",
@@ -3552,7 +3553,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913851
     },
     {
       "id": "youtube",
@@ -3564,7 +3565,7 @@
         "game"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3588,7 +3589,7 @@
         "evidence": "受控探针：查询“nature 4k”返回 19 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796467459391
+      "updatedAt": 1796565913852
     },
     {
       "id": "ys-cxkjg-cn-39",
@@ -3598,7 +3599,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3610,13 +3611,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "yuhuage",
       "name": "雨花阁",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "gallery",
         "series"
@@ -3634,14 +3636,14 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "zhuiju-us",
       "name": "追剧吧",
       "mediaTypes": [],
       "forms": [
-        "info"
+        "netdisk"
       ],
       "general": true,
       "priority": 1000,
@@ -3653,7 +3655,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "zhuiying",
@@ -3663,7 +3665,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3675,18 +3677,19 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "zimuku",
       "name": "字幕库",
       "mediaTypes": [
         "anime",
+        "doujin",
         "film",
         "series"
       ],
       "forms": [
-        "info"
+        "subtitle"
       ],
       "general": true,
       "priority": 1000,
@@ -3698,7 +3701,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "zip0",
@@ -3708,7 +3711,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3720,7 +3723,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "ziziyy",
@@ -3742,7 +3745,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     },
     {
       "id": "zndy",
@@ -3752,7 +3755,7 @@
         "series"
       ],
       "forms": [
-        "info"
+        "play"
       ],
       "general": true,
       "priority": 1000,
@@ -3764,7 +3767,7 @@
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796228713957
+      "updatedAt": 1796565913852
     }
   ]
 }
