@@ -261,3 +261,16 @@ SKILLS_ME 是旧文章与导出数据，没有独立的源站注册表；本批�
 - **非 HTML**：maccms-ffzy（JSON API）。
 - **无结果查询**：anee 对"庆余年"无结果（导航站，命中但价值有限，未接入）。
 - 其余 62 站不可达（ERR/403/404/挑战页）或 7 种模式均未命中。
+
+## R3-K CF Worker 中继批次记录（2026-12-06）
+
+docs/22 设计实施：`rsa-edge` Worker（`worker/`，/proxy 路由 HMAC 绑定主机名，/ai 留给模型额度批次）部署到用户 CF 账号并实测。应用侧 schema v7 `sources.proxy` 开关、绑定 UI 开关、生成器按源改写 search_url+timeout。经中继重新探测四个 WAF 站：
+
+| ID | 中继结果 | 结论 |
+| --- | --- | --- |
+| btsj6 | probe **verified**（"庆余年" 2 条全 btsj6.com/subject/*） | ready / 启用（proxy=cf，配方 aiyabtsj6） |
+| dmxq | 可达（TLS 封锁解除）但搜索 JS 渲染 | 停回 recipe_pending |
+| 2dfan | 可达但搜索需登录 | 停回 recipe_pending |
+| czzymovie (4kcz) | 可达但 SPA 无静态结果 | 停回 recipe_pending |
+
+结论：Worker 通道把"指纹/IP 封锁"类站点救活（btsj6），但救不了"JS 渲染"类（那是无头浏览器评审项，见 docs/16）。

@@ -1,6 +1,6 @@
 // Recipe helpers (R3-K): the DB is the recipe truth. What remains here is hashing, the seed loader
 // for first boot, the manifest view and the managed SearXNG section derived from DB records.
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { engineSettings } from './searxng-settings.ts';
 import { validateRatings } from './ranking.ts';
@@ -22,23 +22,37 @@ export function canonical(value: unknown): string {
 export const digest = (value: unknown, length = 64) => createHash('sha256').update(canonical(value)).digest('hex').slice(0, length);
 
 // Records needed to derive the SearXNG config: a minimal structural shape, no store import.
-export type RecipeRecord = {id: string; engine: string; allowedHosts: string[]; recipe: Recipe | null};
+export type RecipeRecord = {id: string; engine: string; allowedHosts: string[]; recipe: Recipe | null; proxy: 'cf' | null};
+// CF Worker relay (docs/22): the worker URL signs the origin host only, so it is computable at generation
+// time. The origin query string (with {query}/{pageno} placeholders intact) becomes the worker's own query
+// string, which SearXNG substitutes on the whole template — no encoding conflicts.
+export function proxiedSearchUrl(searchUrl: string): string {
+  const host = process.env.CF_PROXY_HOST, key = process.env.CF_PROXY_KEY;
+  if (!host || !key || !/^https:\/\/[a-z0-9.-]+$/.test('https://' + host)) throw new Error('proxy=cf needs CF_PROXY_HOST (worker hostname) and CF_PROXY_KEY (same value as the worker PROXY_KEY secret)');
+  const url = new URL(searchUrl);
+  const sig = createHmac('sha256', key).update(url.hostname).digest('hex').slice(0, 24);
+  return `https://${host}/proxy/${sig}/${Buffer.from(url.hostname).toString('base64url')}${url.pathname}${url.search}`;
+}
 export function definitionsOf(records: RecipeRecord[]): any[] {
-  return records.filter(r => r.recipe?.kind === 'xpath').map(r => ({
-    sourceId: r.id,
-    name: r.recipe!.engineName,
-    shortcut: r.recipe!.definition!.shortcut,
-    engine: 'xpath',
-    categories: ['general'],
-    search_url: r.recipe!.definition!.searchUrl,
-    results_xpath: r.recipe!.definition!.resultsXpath,
-    url_xpath: r.recipe!.definition!.urlXpath,
-    title_xpath: r.recipe!.definition!.titleXpath,
-    content_xpath: r.recipe!.definition!.contentXpath,
-    paging: false,
-    disabled: false,
-    timeout: 5,
-  }));
+  return records.filter(r => r.recipe?.kind === 'xpath').map(r => {
+    const def = r.recipe!.definition!;
+    const relayed = r.proxy === 'cf';
+    return {
+      sourceId: r.id,
+      name: r.recipe!.engineName,
+      shortcut: def.shortcut,
+      engine: 'xpath',
+      categories: ['general'],
+      search_url: relayed ? proxiedSearchUrl(def.searchUrl) : def.searchUrl,
+      results_xpath: def.resultsXpath,
+      url_xpath: def.urlXpath,
+      title_xpath: def.titleXpath,
+      content_xpath: def.contentXpath,
+      paging: false,
+      disabled: false,
+      timeout: relayed ? 10 : 5,
+    };
+  });
 }
 // The same generator the pack used: every definition is re-checked against its source's allowed hosts.
 export function managedBlockOf(records: RecipeRecord[]): string {

@@ -95,7 +95,7 @@ export type SourceView = {
   id: string; name: string; hosts: string[]; urls: string[];
   mediaTypes: string[]; forms: string[]; general: boolean;
   priority: number; access: string;
-  engine: string | null; allowedHosts: string[]; recipeVersion: string | null;
+  engine: string | null; allowedHosts: string[]; recipeVersion: string | null; proxy: 'cf' | null;
   verifiedRecipeVersion: string | null; verifiedOn: string | null; verifiedBy: string | null; verifiedEvidence: string | null;
   desiredEnabled: boolean; profileConfirmed: boolean; origin: string; note: string; createdAt: number; updatedAt: number;
   assessment: SourceAssessment; recipe: SourceRecipe | null; quality: Quality;
@@ -111,7 +111,7 @@ export type SourcesView = { policy: { dimensions: Record<string, { label: string
 export type CheckReport = { ok: boolean; fatal: number; sourcesVersion: string; manifestVersion: string | null; instance: InstanceView | null; issues: { code: string; sourceId?: string; detail: string }[] };
 export type ProbeResult = { sourceId: string; engine: string; query: string; status: 'verified' | 'failed'; reason: string | null; observedCount: number; rejected: number; engineFailures: number; results: { title: string; url: string }[]; instanceVersion: string | null };
 export type SourceProfileSave = { name: string; mediaTypes: string[]; forms: string[]; general: boolean; priority: number; note: string };
-export type SourceBindingSave = { engine: string | null; allowedHosts: string[]; definition?: XpathDefinition };
+export type SourceBindingSave = { engine: string | null; allowedHosts: string[]; definition?: XpathDefinition; proxy?: 'cf' | null };
 export type SourceCreateSave = { id: string; name: string; hosts: string[]; urls?: string[]; note?: string };
 export type SearxngConfigView = { available: boolean; fileExists?: boolean; matches?: boolean; recipeVersion?: string };
 

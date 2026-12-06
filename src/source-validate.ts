@@ -53,23 +53,30 @@ function validateDefinition(raw: any): XpathDefinition {
 }
 
 // A binding write: engine + allowed hosts plus, for xpath engines, the definition. Returns null to clear.
-export function validateBinding(raw: any): {engine: string | null; allowedHosts: string[]; recipe: Recipe | null} {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['engine', 'allowedHosts', 'definition'].includes(k))) throw new AppError(400, 'invalid_source');
+// proxy='cf' routes the SearXNG search request through the CF Worker relay (docs/22); it is an execution
+// concern, not recipe content, so it never enters recipeVersion. Only xpath engines can be relayed:
+// builtin engines fetch their own targets and have no rewritable search URL.
+export function validateBinding(raw: any): {engine: string | null; allowedHosts: string[]; recipe: Recipe | null; proxy: 'cf' | null} {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k => !['engine', 'allowedHosts', 'definition', 'proxy'].includes(k))) throw new AppError(400, 'invalid_source');
   const allowedHosts = validHosts(raw.allowedHosts);
+  const proxy = raw.proxy === undefined || raw.proxy === null ? null : raw.proxy;
+  if (proxy !== null && proxy !== 'cf') throw new AppError(400, 'invalid_source');
   if (raw.engine === null || raw.engine === '') {
     if (raw.definition !== undefined) throw new AppError(400, 'invalid_recipe');
-    return {engine: null, allowedHosts, recipe: null};
+    if (proxy) throw new AppError(400, 'invalid_source');
+    return {engine: null, allowedHosts, recipe: null, proxy: null};
   }
   const engine = text(raw.engine, 21);
   if (!ENGINE.test(engine)) throw new AppError(400, 'invalid_recipe');
   if (raw.definition !== undefined && raw.definition !== null) {
     const definition = validateDefinition(raw.definition);
     if (!allowedHosts.includes(new URL(definition.searchUrl.replace('{query}', 'probe')).hostname)) throw new AppError(400, 'hosts_outside_recipe');
-    return {engine, allowedHosts, recipe: {kind: 'xpath', engineName: engine, definition}};
+    return {engine, allowedHosts, recipe: {kind: 'xpath', engineName: engine, definition}, proxy};
   }
+  if (proxy) throw new AppError(400, 'invalid_source');
   // Builtin engines are declared in code; binding to anything else would enable a non-existent adapter.
   if (!BUILTIN_ENGINES.includes(engine)) throw new AppError(400, 'recipe_not_in_pack');
-  return {engine, allowedHosts, recipe: {kind: 'builtin', engineName: engine}};
+  return {engine, allowedHosts, recipe: {kind: 'builtin', engineName: engine}, proxy: null};
 }
 
 // Seed-time composition from the versioned pack files: a builtin name or a full xpath definition.

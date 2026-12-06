@@ -211,6 +211,7 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
   const [mode, setMode] = useState(source.recipe ? (source.recipe.kind === 'builtin' ? source.recipe.engineName : '__xpath__') : 'none');
   const [xpath, setXpath] = useState<XpathDraft>(xpathOf(source.recipe));
   const [hosts, setHosts] = useState(source.allowedHosts.join(', '));
+  const [proxy, setProxy] = useState<'cf' | null>(source.proxy ?? null);
   const [rating, setRating] = useState<RatingDraft>(fromRating(null));
   const [evidence, setEvidence] = useState('');
   const [note, setNote] = useState('');
@@ -225,7 +226,7 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
     api.source(source.id).then(d => { if (!alive) return; setDetail(d); setRating(fromRating(d.rating)); setEvidence(d.rating?.evidence.join('\n') ?? ''); setNote(d.rating?.note ?? ''); if (d.rating?.reviewedOn) setReviewedOn(d.rating.reviewedOn); }).catch(e => onError(messageFor(e)));
     return () => { alive = false; };
   }, [source.id]);
-  useEffect(() => { setProfile(profileOf(source)); setMode(source.recipe ? (source.recipe.kind === 'builtin' ? source.recipe.engineName : '__xpath__') : 'none'); setXpath(xpathOf(source.recipe)); setHosts(source.allowedHosts.join(', ')); }, [source]);
+  useEffect(() => { setProfile(profileOf(source)); setMode(source.recipe ? (source.recipe.kind === 'builtin' ? source.recipe.engineName : '__xpath__') : 'none'); setXpath(xpathOf(source.recipe)); setHosts(source.allowedHosts.join(', ')); setProxy(source.proxy ?? null); }, [source]);
 
   const run = async (fn: () => Promise<void>) => { setBusy(true); setMessage(null); onError(''); try { await fn(); } catch (e) { onError(messageFor(e)); } finally { setBusy(false); } };
   const saveProfile = () => run(async () => { const d = await api.updateSource(source.id, { ...profile, priority: Number(profile.priority) }); setDetail(d); onSaved(d); });
@@ -234,7 +235,7 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
     const body: SourceBindingSave = mode === 'none'
       ? { engine: null, allowedHosts: list }
       : mode === '__xpath__'
-        ? { engine: xpath.engineName.trim(), allowedHosts: list, definition: { searchUrl: xpath.searchUrl.trim(), resultsXpath: xpath.resultsXpath.trim(), urlXpath: xpath.urlXpath.trim(), titleXpath: xpath.titleXpath.trim(), contentXpath: xpath.contentXpath.trim(), shortcut: xpath.shortcut.trim() } }
+        ? { engine: xpath.engineName.trim(), allowedHosts: list, definition: { searchUrl: xpath.searchUrl.trim(), resultsXpath: xpath.resultsXpath.trim(), urlXpath: xpath.urlXpath.trim(), titleXpath: xpath.titleXpath.trim(), contentXpath: xpath.contentXpath.trim(), shortcut: xpath.shortcut.trim() }, proxy }
         : { engine: mode, allowedHosts: list };
     const { record, changed } = await api.bindSource(source.id, body);
     setDetail(record); onSaved(record); setMessage(changed ? '配方已保存；此前的核验已作废，需重新探针核验，并写入 settings.yml、重启 searxng 后引擎才注册。' : '配方未变化。');
@@ -314,6 +315,9 @@ function SourceEditor({ source, policy, builtinEngines, instance, onSaved, onErr
                 </div>
               )}
               <div className="space-y-2"><Label>已核对域名（逗号分隔）</Label><Input value={hosts} placeholder="例如 example.com, www.example.com" onChange={e => setHosts(e.target.value)} /></div>
+              {mode === '__xpath__' && (
+                <label className="flex items-center gap-1.5 text-sm"><Checkbox checked={proxy === 'cf'} onCheckedChange={c => setProxy(c === true ? 'cf' : null)} />经 CF Worker 代理搜索请求（WAF 站点绕过通道，需部署端已配置 CF_PROXY_HOST/KEY）</label>
+              )}
               <Button size="sm" disabled={busy} onClick={() => { void saveBinding(); }}>保存配方</Button>
               {source.engine && <p className="text-xs text-muted-foreground">当前配方版本 {source.recipeVersion}{instance ? `；实例${instance.registered.includes(source.engine) ? '已' : '未'}注册该引擎` : '；尚未检查实例'}。</p>}
             </div>

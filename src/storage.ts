@@ -123,7 +123,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
   const db=new DatabaseSync(dbPath),seeds=await loadSeeds(),store=new AppStore(db,Buffer.from(hex,'hex'),dataDir,options.now,seeds.policyBook,options.capabilities??capabilitiesFromEnv(env));
   try {
     db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>6)throw new Error('database version is newer than this app');
+    const version=(db.prepare('PRAGMA user_version').get() as any).user_version;if(version>7)throw new Error('database version is newer than this app');
     // Schema v5 replaces the task/resourceKind/delivery/role columns with the single forms tag layer plus a
     // general-discovery flag. There is no legacy data to keep: pre-v5 source tables are dropped and reseeded.
     // The dependent rating/audit/health tables go too so stale rows for removed ids cannot survive.
@@ -135,7 +135,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE TABLE IF NOT EXISTS admin(id INTEGER PRIMARY KEY CHECK(id=1),username TEXT NOT NULL,password_hash TEXT NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,expires INTEGER NOT NULL,revision INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS login_limits(bucket TEXT PRIMARY KEY,since INTEGER NOT NULL,attempts INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,forms TEXT NOT NULL,general INTEGER NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe TEXT,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,note TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS sources(id TEXT PRIMARY KEY,name TEXT NOT NULL,hosts TEXT NOT NULL,urls TEXT NOT NULL,media_types TEXT NOT NULL,forms TEXT NOT NULL,general INTEGER NOT NULL,priority INTEGER NOT NULL,access TEXT NOT NULL,engine TEXT,allowed_hosts TEXT NOT NULL,recipe TEXT,recipe_version TEXT,verified_recipe_version TEXT,verified_on TEXT,verified_by TEXT,verified_evidence TEXT,desired_enabled INTEGER NOT NULL,profile_confirmed INTEGER NOT NULL,origin TEXT NOT NULL,note TEXT NOT NULL,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,proxy TEXT);
       CREATE TABLE IF NOT EXISTS source_ratings(source_id TEXT PRIMARY KEY,reviewed_on TEXT NOT NULL,reviewer TEXT NOT NULL,basis TEXT NOT NULL,evidence TEXT NOT NULL,note TEXT NOT NULL,dimension_values TEXT NOT NULL,updated_at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS source_audit(id INTEGER PRIMARY KEY,source_id TEXT NOT NULL,at INTEGER NOT NULL,actor TEXT NOT NULL,action TEXT NOT NULL,before TEXT NOT NULL,after TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS source_audit_source ON source_audit(source_id,id);
@@ -145,6 +145,8 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
       CREATE INDEX IF NOT EXISTS rounds_owner_time ON rounds(owner,created_at);`);
     // Schema v6 moves the recipe onto the source row (declarative JSON); a v5 table just gains the column.
     if (!(db.prepare('PRAGMA table_info(sources)').all() as any[]).some(c=>c.name==='recipe')) db.exec('ALTER TABLE sources ADD COLUMN recipe TEXT');
+    // Schema v7 adds the CF Worker relay execution flag (docs/22); pure ALTER, no backfill.
+    if (!(db.prepare('PRAGMA table_info(sources)').all() as any[]).some(c=>c.name==='proxy')) db.exec('ALTER TABLE sources ADD COLUMN proxy TEXT');
     // Seed recipes are known: a v5 binding is backfilled with its recipe and verification carries over
     // (same engine definitions, only the version scheme changed). Unknown engines stay recipe-less.
     if (version<6) {
@@ -157,7 +159,7 @@ export async function openStore(options: {dataDir?:string;env?:Record<string,str
         db.prepare('UPDATE sources SET recipe=?,recipe_version=?,verified_recipe_version=CASE WHEN verified_recipe_version IS NOT NULL THEN ? ELSE NULL END WHERE id=?').run(JSON.stringify(recipe),recipeVersion,recipeVersion,row.id);
       }
     }
-    db.exec('PRAGMA user_version=6;');
+    db.exec('PRAGMA user_version=7;');
     const check=db.prepare("SELECT value FROM meta WHERE name='key_check'").get() as any;
     if(check){let plain: string;try {plain=store.unseal('key_check',check.value);}catch {throw new Error('invalid master key');}if(plain!=='resource-search-agent')throw new Error('invalid master key');}
     else db.prepare("INSERT INTO meta(name,value) VALUES('key_check',?)").run(store.seal('key_check','resource-search-agent'));
