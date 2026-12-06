@@ -105,6 +105,7 @@ export type SourceRecipe = { kind: 'builtin' | 'xpath'; engineName: string; defi
 export type RatingProfile = { reviewedOn: string | null; reviewer: string | null; basis: string; evidence: string[]; note: string; values: Record<string, number | null> };
 export type AuditEntry = { id: number; sourceId: string; at: number; actor: string; action: string; before: unknown; after: unknown };
 export type HealthEntry = { outcome: string; engine: string | null; recipeVersion: string | null; at: number };
+export type HealthLogEntry = HealthEntry & { sourceId: string; sourceName: string };
 export type SourceDetail = SourceView & { rating: RatingProfile | null; audit: AuditEntry[]; health: HealthEntry[] };
 export type InstanceView = { registered: string[]; version: string | null; checkedAt: number; url: string };
 export type SourcesView = { policy: { dimensions: Record<string, { label: string; weight: number; anchors: string[] }>; neutralValue: number; expiresAfterDays: number }; sourcesVersion: string; proxyPolicy: 'off' | 'per-source' | 'all'; proxyConfig: { host: string; keySet: boolean }; builtinEngines: string[]; instance: InstanceView | null; sources: SourceView[] };

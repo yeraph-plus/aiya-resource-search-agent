@@ -340,6 +340,8 @@ export function createApp(runtime: AppRuntime,options: AppOptions = {}) {
       }
       if (path==='/api/admin/sources/export' && method==='GET') {res.setHeader('content-disposition','attachment; filename="sources-export.json"');json(res,200,sources.exportFile());return;}
       if (path==='/api/admin/sources/import' && method==='POST') {const b=await body();if (b===null)return;const report=sources.importFile(b,current.username);json(res,200,{report,sources:sources.list(instance())});return;}
+      // Cross-source call log; must come before the per-source id match below ('health' is a valid id shape).
+      if (path==='/api/admin/sources/health' && method==='GET') {const q=new URL(req.url??'/','http://localhost').searchParams;json(res,200,{entries:sources.healthAll({sourceId:q.get('sourceId')??undefined,outcome:q.get('outcome')??undefined,limit:q.get('limit')?Number(q.get('limit')):undefined})});return;}
       const match=path.match(/^\/api\/admin\/sources\/([A-Za-z0-9-]{1,41})(?:\/(profile|enabled|binding|rating|probe))?$/);
       if (!match) {json(res,404,{error:'not_found'});return;}
       const id=match[1]!,sub=match[2];

@@ -195,6 +195,16 @@ export class SourceStore {
   }
   audit(id: string, limit = 30): AuditEntry[] {return (this.db.prepare('SELECT id,source_id,at,actor,action,before,after FROM source_audit WHERE source_id=? ORDER BY id DESC LIMIT ?').all(id, limit) as any[]).map(r => ({id: r.id, sourceId: r.source_id, at: r.at, actor: r.actor, action: r.action, before: JSON.parse(r.before), after: JSON.parse(r.after)}));}
   health(id: string, limit = 10): HealthEntry[] {return (this.db.prepare('SELECT outcome,engine,recipe_version,at FROM source_health WHERE source_id=? ORDER BY id DESC LIMIT ?').all(id, limit) as any[]).map(r => ({outcome: r.outcome, engine: r.engine, recipeVersion: r.recipe_version, at: r.at}));}
+  // Cross-source call log for the admin "日志" page; records only live for 24 h (see recordHealth).
+  healthAll(filter: {sourceId?: string; outcome?: string; limit?: number} = {}): (HealthEntry & {sourceId: string; sourceName: string})[] {
+    const limit = Math.min(Math.max(Number.isFinite(filter.limit) ? filter.limit! : 200, 1), 1000);
+    const where: string[] = [], args: (string | number)[] = [];
+    if (filter.sourceId) {where.push('h.source_id=?');args.push(filter.sourceId);}
+    if (filter.outcome) {where.push('h.outcome=?');args.push(filter.outcome);}
+    args.push(limit);
+    const rows = this.db.prepare(`SELECT h.source_id,h.outcome,h.engine,h.recipe_version,h.at,s.name FROM source_health h LEFT JOIN sources s ON s.id=h.source_id ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY h.id DESC LIMIT ?`).all(...args) as any[];
+    return rows.map(r => ({sourceId: r.source_id, sourceName: r.name ?? r.source_id, outcome: r.outcome, engine: r.engine, recipeVersion: r.recipe_version, at: r.at}));
+  }
   // Runtime gate: evaluated again before every actual request so that closing a source stops new scheduling immediately.
   gate(id: string, instance: Instance | null) {
     const rec = this.row(id);

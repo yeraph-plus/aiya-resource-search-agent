@@ -1,4 +1,4 @@
-import type { Bootstrap, Charge, CheckReport, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SearxngConfigView, SourceBindingSave, SourceCreateSave, SourceDetail, SourceProfileSave, SourcesView } from './types';
+import type { Bootstrap, Charge, CheckReport, HealthLogEntry, ProbeResult, RatingProfile, SessionView, SettingsSave, SettingsView, SearxngConfigView, SourceBindingSave, SourceCreateSave, SourceDetail, SourceProfileSave, SourcesView } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -111,6 +111,8 @@ export const api = {
     request<RatingProfile>(`/api/admin/sources/${encodeURIComponent(id)}/rating`, { method: 'PUT', body: JSON.stringify(body) }),
   probeSource: (id: string, query: string) => request<{ probe: ProbeResult; source: SourceDetail }>(`/api/admin/sources/${encodeURIComponent(id)}/probe`, { method: 'POST', body: JSON.stringify({ query }) }),
   checkSources: () => request<CheckReport>('/api/admin/sources/check', { method: 'POST' }),
+  healthLog: (filter: { sourceId?: string; outcome?: string; limit?: number } = {}) =>
+    request<{ entries: HealthLogEntry[] }>(`/api/admin/sources/health?${new URLSearchParams(Object.entries(filter).filter(([, v]) => v !== undefined && v !== '' && v !== null) as [string, string][])}`, { method: 'GET' }),
   setSourcesPolicy: (expiresAfterDays: number) => request<SourcesView['policy']>('/api/admin/sources/policy', { method: 'PUT', body: JSON.stringify({ expiresAfterDays }) }),
   siteCheck: () => request<{ ok: boolean; code: string }>('/api/admin/settings/site-check', { method: 'POST' }),
   modelCheck: () => request<{ ok: boolean; code: string; model?: string | null }>('/api/admin/settings/model-check', { method: 'POST' }),
