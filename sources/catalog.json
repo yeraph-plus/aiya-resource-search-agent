@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "recordedOn": "2026-11-30",
+  "recordedOn": "2026-12-06",
   "timezone": "Asia/Shanghai",
   "purpose": "Merged source inventory; only registry.json controls live selection. No old configuration or score is executed.",
   "mergePolicy": {
@@ -16,15 +16,15 @@
     "inputCatalogRecords": 340,
     "primaryLegacyRecords": 178,
     "supplementalRecords": 157,
-    "currentRecords": 5,
-    "entries": 207,
+    "currentRecords": 214,
+    "entries": 214,
     "collapsedRecords": 133,
     "kinds": {
       "feed": 21,
       "local_service": 1,
       "project": 17,
       "search_aggregate": 1,
-      "site": 155,
+      "site": 162,
       "tool_page": 12
     },
     "enabledCurrent": 5,
@@ -22544,6 +22544,407 @@
             },
             "featured": true,
             "featured_order": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "gitlab",
+      "name": "GitLab",
+      "kind": "site",
+      "identityKey": "site:gitlab.com",
+      "hosts": [
+        "gitlab.com"
+      ],
+      "urls": [
+        "https://gitlab.com/"
+      ],
+      "aliases": {
+        "ids": [
+          "gitlab"
+        ],
+        "names": [
+          "GitLab"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "software"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "gitlab",
+          "name": "GitLab",
+          "urls": [
+            "https://gitlab.com/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face",
+      "kind": "site",
+      "identityKey": "site:huggingface.co",
+      "hosts": [
+        "huggingface.co"
+      ],
+      "urls": [
+        "https://huggingface.co/"
+      ],
+      "aliases": {
+        "ids": [
+          "huggingface"
+        ],
+        "names": [
+          "Hugging Face"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "software"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "huggingface",
+          "name": "Hugging Face",
+          "urls": [
+            "https://huggingface.co/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "npmjs",
+      "name": "npm",
+      "kind": "site",
+      "identityKey": "site:npmjs.com",
+      "hosts": [
+        "npmjs.com"
+      ],
+      "urls": [
+        "https://www.npmjs.com/"
+      ],
+      "aliases": {
+        "ids": [
+          "npmjs"
+        ],
+        "names": [
+          "npm"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "software"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "npmjs",
+          "name": "npm",
+          "urls": [
+            "https://www.npmjs.com/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pypi",
+      "name": "PyPI",
+      "kind": "site",
+      "identityKey": "site:pypi.org",
+      "hosts": [
+        "pypi.org"
+      ],
+      "urls": [
+        "https://pypi.org/"
+      ],
+      "aliases": {
+        "ids": [
+          "pypi"
+        ],
+        "names": [
+          "PyPI"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "software"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "pypi",
+          "name": "PyPI",
+          "urls": [
+            "https://pypi.org/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dailymotion",
+      "name": "Dailymotion",
+      "kind": "site",
+      "identityKey": "site:dailymotion.com",
+      "hosts": [
+        "dailymotion.com"
+      ],
+      "urls": [
+        "https://www.dailymotion.com/"
+      ],
+      "aliases": {
+        "ids": [
+          "dailymotion"
+        ],
+        "names": [
+          "Dailymotion"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "film",
+          "audio"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "dailymotion",
+          "name": "Dailymotion",
+          "urls": [
+            "https://www.dailymotion.com/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vimeo",
+      "name": "Vimeo",
+      "kind": "site",
+      "identityKey": "site:vimeo.com",
+      "hosts": [
+        "vimeo.com"
+      ],
+      "urls": [
+        "https://vimeo.com/"
+      ],
+      "aliases": {
+        "ids": [
+          "vimeo"
+        ],
+        "names": [
+          "Vimeo"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "film",
+          "audio"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "vimeo",
+          "name": "Vimeo",
+          "urls": [
+            "https://vimeo.com/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sourcehut",
+      "name": "Sourcehut",
+      "kind": "site",
+      "identityKey": "site:sr.ht",
+      "hosts": [
+        "sr.ht"
+      ],
+      "urls": [
+        "https://sr.ht/"
+      ],
+      "aliases": {
+        "ids": [
+          "sourcehut"
+        ],
+        "names": [
+          "Sourcehut"
+        ]
+      },
+      "tagHints": {
+        "status": "imported_hints_only",
+        "mediaTypes": [
+          "software"
+        ],
+        "labels": [],
+        "unmappedLabels": [],
+        "roles": [
+          "code"
+        ]
+      },
+      "integration": {
+        "sourceId": null,
+        "enabled": false,
+        "priority": null,
+        "verifiedOn": null
+      },
+      "validation": "not_revalidated",
+      "conflicts": [],
+      "provenance": [
+        {
+          "catalog": "builtin-batch",
+          "file": "sources/catalog.json",
+          "pointer": "",
+          "originalId": "sourcehut",
+          "name": "Sourcehut",
+          "urls": [
+            "https://sr.ht/"
+          ],
+          "hostAliases": [],
+          "legacy": {
+            "note": "2026-12-06 builtin 批次：SearXNG 内置引擎可直达的站点，随 builtin 绑定接入",
+            "access": "http",
+            "egress": "direct"
           }
         }
       ]

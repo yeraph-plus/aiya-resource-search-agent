@@ -24,5 +24,6 @@
 | 收尾 | 2026-12-06 | 拆分 rsa-edge 独立仓库；运行态快照 `sources/runtime-export.json` 入库；GHCR 直拉部署（Actions 构建、compose 内联占位 env、APP_MASTER_KEY 支持）；删除 PLAN 与批次计划文档 | 部署参数假数据内联 compose，文件式 secrets 仍兼容 |
 | 部署常量改名 | 2026-12-06 | 环境变量改名 `APP_SECRET`/`ADMIN_USERNAME`/`ADMIN_PASSWORD`/`SECURE_COOKIES`（文件式 *_FILE 变体删除）；主站关联改 `AIYA_CORE_ENABLED`/`AIYA_CORE_BASE_URL`/`AIYA_CORE_SERVICE_KEY`（首启种子）；compose 改 `${VAR:?}` 从 .env 取值；Worker 中继地址/PROXY_KEY 移入后台"来源"页（SQLite，计入 sourcesVersion），删除 CF_PROXY_* env | 旧变量名不兼容，需改 .env；已有实例的 site 配置不受影响（种子只在首启生效） |
 | 收尾-2 | 2026-12-06 | 模型面板远程拉取 `/models` 列表（失败手填，预设不再内置模型清单）；来源页 Worker 代理三档全局开关（按站点/全部经 Worker/全部直连，计入 sourcesVersion）；rsa-edge 取消 `/ai` 路由并重部署 | Workers AI 走公开 REST 直连已实测可用，worker 内转无必要 |
+| builtin 批次 | 2026-12-06 | 新增 gitlab/huggingface/npmjs/pypi/dailymotion/vimeo/sourcehut 7 个站点条目并绑定 SearXNG 内置引擎；wikipedia 绑定启用；searxng 需 `SEARXNG_CONTACT_URL` 否则 wikipedia/wikidata/openstreetmap 注册失败；npmjs/pypi/dailymotion/vimeo/sourcehut/gitlab/wikipedia 探针 verified，启用源 5→17 | 受管块只写自定义 xpath 引擎，builtin 引擎检索时显式传 `engines=` 参数；pypi 引擎在镜像内空结果（上游 API 已废）、huggingface 探针失败，两者绑定保留待验证 |
 
 历史证据（R1/R2 各轮实测、评估报告）保留在 `research/*.json` 与 docs/01、08、09、12。

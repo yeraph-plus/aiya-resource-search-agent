@@ -4,6 +4,8 @@
 
 原三份主清单 178 条，补充收藏 157 条，当前集成 5 条；共 340 条记录，合并为 207 个条目，其中站点 155 个。当前启用仍为 5 个。
 
+2026-12-06 builtin 批次：catalog.json 追加 7 个站点条目（gitlab、huggingface、npmjs、pypi、dailymotion、vimeo、sourcehut，`provenance.catalog='builtin-batch'`），它们不在本表生成范围（非旧清单来源），由 SearXNG 内置引擎绑定接入。
+
 同域名仅去除 www 差异；其他域名仅在旧表显式列为别名或同一行多地址时合并。不同子域、GitHub 不同仓库、共享介绍平台的不同页面不会仅凭名称合并。所有旧评分均为历史资料；本次没有联网复测。
 
 | ID | 名称 | 类型 | 域名／位置 | 当前启用 | 旧清单出处 | 历史评分 |

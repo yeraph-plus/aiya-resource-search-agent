@@ -2,6 +2,8 @@
 use_default_settings: true
 general:
   instance_name: Resource Search Agent R1
+  # wikipedia/wikidata/openstreetmap refuse to register without it; set a real URL for public deployments.
+  contact_url: https://example.invalid/contact
 search:
   safe_search: 0
   formats:
