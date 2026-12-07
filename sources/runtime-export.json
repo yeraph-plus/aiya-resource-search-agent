@@ -1,8 +1,8 @@
 {
   "format": "resource-search-agent-sources",
   "version": 1,
-  "exportedAt": "2026-12-06T16:33:44.786Z",
-  "sourcesVersion": "89754a03f5214fd0",
+  "exportedAt": "2026-12-07T08:00:19.851Z",
+  "sourcesVersion": "230f64f9c5bcf703",
   "sources": [
     {
       "id": "0cili",
@@ -149,15 +149,34 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "aiyaacgrip",
+      "allowedHosts": [
+        "acg.rip"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyaacgrip",
+        "definition": {
+          "searchUrl": "https://acg.rip/?term={query}",
+          "resultsXpath": "//table[contains(@class,\"post-index\")]//tr[td]",
+          "urlXpath": ".//td[@class=\"title\"]//a/@href",
+          "titleXpath": ".//td[@class=\"title\"]//a",
+          "contentXpath": ".//td[1]",
+          "shortcut": "rsacgrip"
+        }
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "aiyaacgrip",
+        "recipeVersion": "db530f90700f34b1",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“fate”返回 30 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796565913810
+      "updatedAt": 1796629800946
     },
     {
       "id": "ai-movie",
@@ -460,15 +479,35 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
-      "proxy": null,
-      "desiredEnabled": false,
+      "engine": "aiyabtbtla",
+      "allowedHosts": [
+        "btbtla.com",
+        "www.btbtla.com"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyabtbtla",
+        "definition": {
+          "searchUrl": "https://www.btbtla.com/search/{query}",
+          "resultsXpath": "//div[contains(@class,\"module-item\")][./div[@class=\"module-item-cover\"]]",
+          "urlXpath": ".//div[@class=\"module-item-pic\"]/a/@href",
+          "titleXpath": ".//div[@class=\"module-item-pic\"]/a/@title",
+          "contentXpath": ".//span[@class=\"video-class\"]",
+          "shortcut": "rsabtbtla"
+        }
+      },
+      "proxy": "cf",
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "aiyabtbtla",
+        "recipeVersion": "906f01fb9158d1bc",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“fate”返回 32 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796565913812
+      "updatedAt": 1796630263009
     },
     {
       "id": "btsj6",
@@ -504,12 +543,12 @@
       "verification": {
         "engine": "aiyabtsj6",
         "recipeVersion": "315bbbef112b0ded",
-        "on": "2026-12-06",
+        "on": "2026-12-07",
         "by": "admin",
         "evidence": "受控探针：查询“庆余年”返回 2 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913813
+      "updatedAt": 1796630327544
     },
     {
       "id": "bubu-zhuiju",
@@ -686,18 +725,18 @@
         "kind": "builtin",
         "engineName": "dailymotion"
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "dailymotion",
         "recipeVersion": "7ed7c2536a9800b9",
-        "on": "2026-12-06",
+        "on": "2026-12-07",
         "by": "admin",
         "evidence": "受控探针：查询“music”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796572508542
+      "updatedAt": 1796630306661
     },
     {
       "id": "dandanqi",
@@ -929,15 +968,34 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "aiyadmhy",
+      "allowedHosts": [
+        "share.dmhy.org"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyadmhy",
+        "definition": {
+          "searchUrl": "https://share.dmhy.org/topics/list?keyword={query}",
+          "resultsXpath": "//table[@id=\"topic_list\"]//tbody/tr",
+          "urlXpath": ".//td[@class=\"title\"]/a/@href",
+          "titleXpath": ".//td[@class=\"title\"]/a",
+          "contentXpath": ".//td[1]",
+          "shortcut": "rsadmhy"
+        }
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "aiyadmhy",
+        "recipeVersion": "508420e7b2c9ea2d",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“fate”返回 80 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796565913816
+      "updatedAt": 1796629802509
     },
     {
       "id": "dmxq",
@@ -1361,18 +1419,18 @@
         "kind": "builtin",
         "engineName": "github"
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "github",
         "recipeVersion": "7c0859cfaf288c4a",
-        "on": "2026-12-05",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“searxng”返回 30 条，均来自已核对域名"
+        "evidence": "受控探针：查询“react”返回 30 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913822
+      "updatedAt": 1796630295923
     },
     {
       "id": "gitlab",
@@ -1399,12 +1457,12 @@
       "verification": {
         "engine": "gitlab",
         "recipeVersion": "25ab90c46e54a3e9",
-        "on": "2026-12-06",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“git”返回 20 条，均来自已核对域名"
+        "evidence": "受控探针：查询“gitlab”返回 20 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796572508508
+      "updatedAt": 1796627847077
     },
     {
       "id": "guangsu-yingshi",
@@ -1480,18 +1538,18 @@
           "shortcut": "rsahacg"
         }
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "aiyahacg",
         "recipeVersion": "61e0555c8c658719",
-        "on": "2026-12-05",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
+        "evidence": "受控探针：查询“検索”返回 5 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913823
+      "updatedAt": 1796630322407
     },
     {
       "id": "haohaokan",
@@ -1571,15 +1629,26 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "huggingface",
+      "allowedHosts": [
+        "huggingface.co"
+      ],
+      "recipe": {
+        "kind": "builtin",
+        "engineName": "huggingface"
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "huggingface",
+        "recipeVersion": "0e916b62cfa94ffa",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“whisper”返回 1000 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796573631968
+      "updatedAt": 1796628711693
     },
     {
       "id": "ifn",
@@ -1950,15 +2019,36 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "aiyakchai",
+      "allowedHosts": [
+        "kchai.org",
+        "kkkhai.org",
+        "www.kkkhai.org"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyakchai",
+        "definition": {
+          "searchUrl": "https://www.kkkhai.org/?s={query}",
+          "resultsXpath": "//posts[contains(@class,\"posts-item\")]",
+          "urlXpath": ".//h2[@class=\"item-heading\"]/a/@href",
+          "titleXpath": ".//h2[@class=\"item-heading\"]/a",
+          "contentXpath": ".//p[@class=\"flex jsb\"]",
+          "shortcut": "rsakchai"
+        }
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "aiyakchai",
+        "recipeVersion": "648d1167acff8ae9",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“写真”返回 10 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796565913828
+      "updatedAt": 1796629809212
     },
     {
       "id": "kemono",
@@ -2264,18 +2354,18 @@
         "kind": "builtin",
         "engineName": "mwmbl"
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "mwmbl",
         "recipeVersion": "c2fb766c6f2a6e79",
-        "on": "2026-11-30",
-        "by": "seed",
-        "evidence": "R2d 本地实测登记：sources/registry.json"
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“rust”返回 118 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913832
+      "updatedAt": 1796630321183
     },
     {
       "id": "naifei-fyi-19",
@@ -2447,18 +2537,18 @@
         "kind": "builtin",
         "engineName": "npm"
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "npm",
         "recipeVersion": "ff84b726022846f2",
-        "on": "2026-12-06",
+        "on": "2026-12-07",
         "by": "admin",
         "evidence": "受控探针：查询“react”返回 25 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796572508524
+      "updatedAt": 1796630304908
     },
     {
       "id": "nyaa",
@@ -2488,12 +2578,12 @@
       "verification": {
         "engine": "nyaa",
         "recipeVersion": "ea4536839b7d1388",
-        "on": "2026-11-30",
-        "by": "seed",
-        "evidence": "R2d 本地实测登记：sources/registry.json"
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“frieren”返回 75 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796574152910
+      "updatedAt": 1796630315160
     },
     {
       "id": "olevod",
@@ -2702,14 +2792,16 @@
       "general": true,
       "priority": 1000,
       "engine": null,
-      "allowedHosts": [],
+      "allowedHosts": [
+        "pypi.org"
+      ],
       "recipe": null,
       "proxy": null,
       "desiredEnabled": false,
       "note": "",
       "verification": null,
       "rating": null,
-      "updatedAt": 1796573631957
+      "updatedAt": 1796628631292
     },
     {
       "id": "qidian",
@@ -2780,18 +2872,18 @@
           "shortcut": "rsareimu"
         }
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "aiyareimu",
         "recipeVersion": "44a6f6767efb552e",
-        "on": "2026-12-05",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“东方”返回 10 条，均来自已核对域名"
+        "evidence": "受控探针：查询“资源”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913837
+      "updatedAt": 1796630324043
     },
     {
       "id": "renren",
@@ -2955,18 +3047,18 @@
           "shortcut": "rsasnd"
         }
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "aiyasndiary",
         "recipeVersion": "25adf9a36f569368",
-        "on": "2026-12-05",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“东方”返回 15 条，均来自已核对域名"
+        "evidence": "受控探针：查询“日常”返回 20 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913841
+      "updatedAt": 1796630329628
     },
     {
       "id": "sotvla",
@@ -3015,12 +3107,12 @@
       "verification": {
         "engine": "sourcehut",
         "recipeVersion": "7936ccf915a2cce7",
-        "on": "2026-12-06",
+        "on": "2026-12-07",
         "by": "admin",
         "evidence": "受控探针：查询“todo”返回 15 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796572508562
+      "updatedAt": 1796630313839
     },
     {
       "id": "steam",
@@ -3049,12 +3141,12 @@
       "verification": {
         "engine": "steam",
         "recipeVersion": "261018df0230f792",
-        "on": "2026-11-30",
-        "by": "seed",
-        "evidence": "R2d 本地实测登记：sources/registry.json"
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“portal”返回 10 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913842
+      "updatedAt": 1796630317032
     },
     {
       "id": "subhd",
@@ -3091,15 +3183,34 @@
       ],
       "general": true,
       "priority": 1000,
-      "engine": null,
-      "allowedHosts": [],
-      "recipe": null,
+      "engine": "aiyasukebei",
+      "allowedHosts": [
+        "sukebei.nyaa.si"
+      ],
+      "recipe": {
+        "kind": "xpath",
+        "engineName": "aiyasukebei",
+        "definition": {
+          "searchUrl": "https://sukebei.nyaa.si/?f=0&c=0_0&q={query}",
+          "resultsXpath": "//table[contains(@class,\"torrent-list\")]//tr[td]",
+          "urlXpath": ".//a[starts-with(@href,\"/view/\")]/@href",
+          "titleXpath": ".//a[starts-with(@href,\"/view/\")]",
+          "contentXpath": ".//td[4]",
+          "shortcut": "rsasukebei"
+        }
+      },
       "proxy": null,
-      "desiredEnabled": false,
+      "desiredEnabled": true,
       "note": "",
-      "verification": null,
+      "verification": {
+        "engine": "aiyasukebei",
+        "recipeVersion": "a09ed666758e381c",
+        "on": "2026-12-07",
+        "by": "admin",
+        "evidence": "受控探针：查询“fate”返回 75 条，均来自已核对域名"
+      },
       "rating": null,
-      "updatedAt": 1796565913844
+      "updatedAt": 1796629799392
     },
     {
       "id": "syosetu",
@@ -3271,15 +3382,9 @@
       "proxy": null,
       "desiredEnabled": true,
       "note": "",
-      "verification": {
-        "engine": "vimeo",
-        "recipeVersion": "f4c146f8ae8266b3",
-        "on": "2026-12-06",
-        "by": "admin",
-        "evidence": "受控探针：查询“nature”返回 20 条，均来自已核对域名"
-      },
+      "verification": null,
       "rating": null,
-      "updatedAt": 1796572508551
+      "updatedAt": "2026-12-07T06:34:52.754Z"
     },
     {
       "id": "vndb",
@@ -3578,18 +3683,18 @@
         "kind": "builtin",
         "engineName": "youtube"
       },
-      "proxy": null,
+      "proxy": "cf",
       "desiredEnabled": true,
       "note": "",
       "verification": {
         "engine": "youtube",
         "recipeVersion": "2d30a3a78f56890c",
-        "on": "2026-12-05",
+        "on": "2026-12-07",
         "by": "admin",
-        "evidence": "受控探针：查询“nature 4k”返回 19 条，均来自已核对域名"
+        "evidence": "受控探针：查询“lofi”返回 18 条，均来自已核对域名"
       },
       "rating": null,
-      "updatedAt": 1796565913852
+      "updatedAt": 1796630303213
     },
     {
       "id": "ys-cxkjg-cn-39",

@@ -13,6 +13,27 @@ export const MANIFEST_NAME = 'manifest.json';
 export const SEARXNG_IMAGE = 'ghcr.io/searxng/searxng@sha256:932f69dca010db9880bddebb2171f05d8e1a25d04a59149ff65409993d680024';
 export type Manifest = {sourceBundleVersion: string; generator: string; searxngImage: string; engines: {engineName: string; kind: Recipe['kind']; recipeVersion: string; sourceHosts: string[]}[]};
 
+// Builtin engines fetch fixed targets inside their SearXNG engine modules. These are the module
+// attributes a settings.yml entry may override to reroute the fetch through the CF Worker relay:
+// SearXNG merges a same-name engine entry attribute-by-attribute, so one entry per relayed engine
+// is enough. Engines absent here (wikipedia derives its request host from language traits) cannot
+// be relayed. Extending this list is a code change on purpose, like BUILTIN_ENGINES itself.
+//
+// Applicability (2026-12-07 probe evidence, docs/22): an engine is relayable only when (a) its
+// result URLs come from the response payload (JSON fields / absolute links) and never from
+// base_url concatenation — steam/nyaa/sourcehut build result URLs from base_url, so overriding it
+// corrupts every result — and (b) the request needs no custom headers (vimeo sends a JWT
+// authorization header the relay does not forward). gitlab.com additionally 429s the worker's
+// shared CF egress IP permanently (direct fetch works fine), so relay buys nothing there.
+// See docs/22 for the full matrix.
+export const BUILTIN_RELAY: Record<string, {attr: 'search_url' | 'base_url' | 'search_api' | 'api_url'; url: string}> = {
+  github: {attr: 'search_url', url: 'https://api.github.com/search/repositories?sort=stars&order=desc&{query}'},
+  youtube: {attr: 'search_url', url: 'https://www.youtube.com/results?search_query={query}&page={page}'},
+  npm: {attr: 'search_api', url: 'https://api.npms.io/v2/search?'},
+  dailymotion: {attr: 'search_url', url: 'https://api.dailymotion.com/videos?'},
+  mwmbl: {attr: 'api_url', url: 'https://api.mwmbl.org/api/v1'},
+};
+
 // Key order never changes the meaning of a recipe, so digests are computed over sorted keys.
 export function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -31,13 +52,26 @@ export function proxiedSearchUrl(searchUrl: string, proxy: {host: string; key: s
   if (!host || !key || !/^https:\/\/[a-z0-9.-]+$/.test('https://' + host)) throw new Error('proxy=cf needs the Worker relay configured in the admin Sources page (worker hostname + PROXY_KEY)');
   const url = new URL(searchUrl);
   const sig = createHmac('sha256', key).update(url.hostname).digest('hex').slice(0, 24);
-  return `https://${host}/proxy/${sig}/${Buffer.from(url.hostname).toString('base64url')}${url.pathname}${url.search}`;
+  // A bare trailing "?" is meaningful: several stock engines (npm, dailymotion) build the request by
+  // string concatenation, so the relayed template must keep the separator or the query glues onto the path.
+  // A bare "/" is the opposite: engines append "/api/..." to base_url, and a trailing slash on the
+  // relayed template would produce "//api/..." on the origin (gitlab answered 429/404 to that).
+  // WHATWG URL percent-encodes "{" "}" in the path, so the {query} placeholder is restored afterwards.
+  const path = (url.pathname === '/' ? '' : url.pathname).replace(/%7B/g, '{').replace(/%7D/g, '}');
+  const tail = url.search.replace(/%7B/g, '{').replace(/%7D/g, '}') || (searchUrl.endsWith('?') ? '?' : '');
+  return `https://${host}/proxy/${sig}/${Buffer.from(url.hostname).toString('base64url')}${path}${tail}`;
 }
-export function definitionsOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null): any[] {
-  return records.filter(r => r.recipe?.kind === 'xpath').map(r => {
+export function definitionsOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null, relayProxy?: string) {
+  // SearXNG-side egress proxy for relayed engines only (env SEARXNG_RELAY_PROXY, e.g. a local
+  // HTTP proxy the Worker relay host is reachable through). Never applied to direct engines.
+  const mounts = relayProxy ? {proxies: {'all://': [relayProxy]}} : {};
+  if (relayProxy) {try {const u=new URL(relayProxy); if (u.protocol!=='http:'&&u.protocol!=='https:') throw 0;} catch {throw new Error('SEARXNG_RELAY_PROXY must be an http(s) proxy URL');}}
+  const definitions: any[] = records.filter(r => r.recipe?.kind === 'xpath').map(r => {
     const def = r.recipe!.definition!;
     const relayed = r.proxy === 'cf';
-    const searchUrl = relayed ? proxiedSearchUrl(def.searchUrl, proxy!) : def.searchUrl;
+    // _abs=1 asks the worker to rewrite relative links to the origin (worker contract docs/22);
+    // through the relay SearXNG would otherwise resolve them against the worker's own domain.
+    const searchUrl = relayed ? proxiedSearchUrl(def.searchUrl, proxy!) + (proxiedSearchUrl(def.searchUrl, proxy!).includes('?') ? '&_abs=1' : '?_abs=1') : def.searchUrl;
     return {
       sourceId: r.id,
       name: r.recipe!.engineName,
@@ -52,14 +86,24 @@ export function definitionsOf(records: RecipeRecord[], proxy: {host: string; key
       paging: false,
       disabled: false,
       timeout: relayed ? 10 : 5,
+      ...(relayed ? mounts : {}),
     };
   });
+  // Relayed builtin engines become same-name override entries: SearXNG patches the stock engine
+  // config attribute-by-attribute, so only the fetch URL and timeout change — everything else
+  // (parsers, categories, shortcuts) stays whatever the image ships.
+  for (const r of records.filter(r => r.recipe?.kind === 'builtin' && r.proxy === 'cf')) {
+    const relay = BUILTIN_RELAY[r.recipe!.engineName];
+    if (!relay) throw new Error('builtin engine cannot use the worker relay: ' + r.recipe!.engineName);
+    definitions.push({sourceId: r.id, name: r.recipe!.engineName, disabled: false, timeout: 10, [relay.attr]: proxiedSearchUrl(relay.url, proxy!), ...mounts});
+  }
+  return definitions;
 }
 // The same generator the pack used: every definition is re-checked against its source's allowed hosts.
-export function managedBlockOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null): string {
-  const definitions = definitionsOf(records, proxy);
+export function managedBlockOf(records: RecipeRecord[], proxy: {host: string; key: string} | null = null, relayProxy?: string): string {
+  const definitions = definitionsOf(records, proxy, relayProxy);
   const sources = definitions.map(d => ({id: d.sourceId, name: d.sourceId, enabled: true, mediaTypes: [], forms: [], general: true, priority: 1000, access: 'searchable', engine: d.name, allowedHosts: records.find(r => r.id === d.sourceId)!.allowedHosts, note: ''} as unknown as PilotSource));
-  return engineSettings(definitions, sources, proxy?.host);
+  return engineSettings(definitions, sources, proxy?.host, BUILTIN_RELAY);
 }
 export function manifestOf(records: RecipeRecord[], version: string): Manifest {
   return {sourceBundleVersion: version, generator: GENERATOR, searxngImage: SEARXNG_IMAGE, engines: records.filter(r => r.recipe).map(r => ({engineName: r.recipe!.engineName, kind: r.recipe!.kind, recipeVersion: digest({engineName: r.recipe!.engineName, kind: r.recipe!.kind, definition: r.recipe!.definition ?? null}, 16), sourceHosts: [...r.allowedHosts]}))};

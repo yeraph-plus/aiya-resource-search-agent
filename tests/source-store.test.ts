@@ -89,8 +89,10 @@ test('bindings validate the recipe, uniqueness and verified hosts; any change vo
     const rebound=s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com','github.io']},'admin');
     assert.equal(rebound.changed,true);assert.equal(rebound.record.assessment.state,'verification_pending');assert.equal(rebound.record.verifiedRecipeVersion,null);
     assert.throws(()=>s.sources.bind('bangumi',{engine:'github',allowedHosts:['bad host']},'admin'),(e: unknown)=>status(e)==='invalid_source');
-    // proxy=cf is an execution flag for xpath recipes only (docs/22): builtin engines have no rewritable search URL.
-    assert.throws(()=>s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com'],proxy:'cf'},'admin'),(e: unknown)=>status(e)==='invalid_source');
+    // proxy=cf is an execution flag: xpath recipes and relayable builtin engines (BUILTIN_RELAY) accept it,
+    // builtin engines without a rewritable fetch URL (wikipedia) stay direct.
+    assert.equal(s.sources.bind('bangumi',{engine:'github',allowedHosts:['github.com'],proxy:'cf'},'admin').record.proxy,'cf');
+    assert.throws(()=>s.sources.bind('bangumi',{engine:'wikipedia',allowedHosts:['wikipedia.org'],proxy:'cf'},'admin'),(e: unknown)=>status(e)==='invalid_source');
     assert.throws(()=>s.sources.bind('bangumi',{engine:null,allowedHosts:[],proxy:'cf'},'admin'),(e: unknown)=>status(e)==='invalid_source');
     s.sources.create({id:'pxtest',name:'PX 测试',hosts:['px.example.com']},'admin');
     const def={searchUrl:'https://px.example.com/?s={query}',resultsXpath:'//li',urlXpath:'.//a/@href',titleXpath:'.//a',contentXpath:'.//p',shortcut:'pxtest'};

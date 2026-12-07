@@ -5,7 +5,7 @@ import { FORMS, MEDIA } from './contracts.ts';
 import { DIMENSIONS, sourceQuality, validateRatings } from './ranking.ts';
 import type { RatingBook, RatingProfile } from './ranking.ts';
 import type { PilotSource } from './agent.ts';
-import { canonical, digest, manifestOf, managedBlockOf } from './recipes.ts';
+import { canonical, digest, manifestOf, managedBlockOf, BUILTIN_RELAY } from './recipes.ts';
 import type { Manifest, RecipeRecord } from './recipes.ts';
 import { isValidId, recipeVersionOf, validateBinding, validateProfile } from './source-validate.ts';
 import type { Recipe } from './source-validate.ts';
@@ -122,13 +122,13 @@ export class SourceStore {
     const mode = this.proxyMode();
     return (this.db.prepare(`SELECT id,engine,allowed_hosts,recipe,proxy FROM sources ORDER BY id`).all() as any[]).map(r => {
       const recipe = r.recipe ? JSON.parse(r.recipe) : null;
-      const proxy = mode === 'off' ? null : mode === 'all' && recipe?.kind === 'xpath' ? 'cf' : r.proxy ?? null;
+      const proxy = mode === 'off' ? null : mode === 'all' && (recipe?.kind === 'xpath' || (recipe?.kind === 'builtin' && recipe.engineName in BUILTIN_RELAY)) ? 'cf' : r.proxy ?? null;
       return {id: r.id, engine: r.engine, allowedHosts: JSON.parse(r.allowed_hosts), recipe, proxy};
     });
   }
   // Admin-facing recipe list and the SearXNG derivation input. recipeRecords is exposed for the dev setup script.
   recipesView() {return this.recipeRecords().filter(r => r.recipe).map(r => ({engineName: r.recipe!.engineName, kind: r.recipe!.kind, recipeVersion: recipeVersionOf(r.recipe!), sourceHosts: [...r.allowedHosts], sourceId: r.id}));}
-  managedBlock(): string {return managedBlockOf(this.recipeRecords(), this.proxyConfig());}
+  managedBlock(): string {return managedBlockOf(this.recipeRecords(), this.proxyConfig(), process.env.SEARXNG_RELAY_PROXY?.trim() || undefined);}
   manifest(): Manifest {return manifestOf(this.recipeRecords(), this.sourcesVersion());}
 
   // First boot imports catalog sites as candidates and the registry pilot as it stands. Later boots only add new catalog

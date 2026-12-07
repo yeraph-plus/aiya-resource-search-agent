@@ -31,7 +31,10 @@ export class SearxngClient {
     const url = new URL('search', this.config.base);
     url.search = new URLSearchParams({ q, engines: engines.join(','), format: 'json', language: this.config.language, safesearch: '0' }).toString();
     const raw = await jsonRequest(url, this.auth(), budget, this.fetcher, 1_000_000, this.config.timeoutMs ?? 6000);
-    if (!Array.isArray(raw.results) || raw.results.length > 500 || (raw.unresponsive_engines != null && !Array.isArray(raw.unresponsive_engines))) throw new Error('invalid search response');
+    // Sanity guard against malformed responses: JSON APIs with no page limit (e.g. the Hugging
+    // Face engine) legitimately return >500 entries, so the hard failure threshold sits above
+    // that; oversized replies are cropped to the same working set the round pipeline uses.
+    if (!Array.isArray(raw.results) || raw.results.length > 2000 || (raw.unresponsive_engines != null && !Array.isArray(raw.unresponsive_engines))) throw new Error('invalid search response');
     const failures = (raw.unresponsive_engines ?? []).map((e: any) => {
       if (!Array.isArray(e) || !engines.includes(e[0])) throw new Error('unexpected failure engine');
       // Do not persist upstream text, which may contain URLs or secrets.

@@ -39,6 +39,10 @@ services:
       AIYA_CORE_SERVICE_KEY: ${AIYA_CORE_SERVICE_KEY:?}
       # 应用持有 SearXNG settings.yml：后台"来源"页把受管引擎块写入挂载文件，改完重启 searxng 生效
       SEARXNG_CONFIG_FILE: /searxng/settings.yml
+      # 配方清单与 settings.yml 同处挂载目录，来源变更重建后即刻生效
+      SEARXNG_MANIFEST_PATH: /searxng/manifest.json
+      # 可选：中继引擎（走 Worker relay 的条目）在 SearXNG 侧经此代理出口，用于 worker 域名本机不可达时
+      SEARXNG_RELAY_PROXY: ${SEARXNG_RELAY_PROXY:-}
     volumes:
       - app-data:/app/data
       # 必须允许容器用户（uid 1000）写入：宿主机目录 chown 1000
@@ -50,6 +54,9 @@ services:
     # 公开实例必须填真实联系方式；不填会导致 wikipedia/wikidata/openstreetmap 等引擎注册失败。
     environment:
       SEARXNG_CONTACT_URL: ${SEARXNG_CONTACT_URL:-https://example.invalid/contact}
+    # Linux 引擎上 host.docker.internal 不内置；Docker Desktop 自带，此处保证两态都可解析
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # 默认不暴露到主机网络：应用经 compose 内部网络访问 searxng:8080。
     # 备用暴露配置（按需取消注释；公网必须先配反代 + limiter: true + 强 secret_key）：
     # ports:
